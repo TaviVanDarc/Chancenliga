@@ -79,6 +79,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 /* Vereinswappen-Streifen */
 .crest { display: inline-block; width: 1.6rem; height: 1.05rem; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); vertical-align: -.15rem; flex: none; }
 .club { display: inline-flex; align-items: center; gap: .45rem; }
+.vlogo { width: 1.6rem; height: 1.6rem; object-fit: contain; vertical-align: middle; flex: none; }
+.logo-gross { width: 4rem; height: 4rem; object-fit: contain; flex: none; }
+.titel { display: flex; align-items: center; gap: .8rem; }
+.farbe { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
+.farbe input[type=color] { width: 2.6rem; height: 2rem; padding: 0; border: 1px solid #b9c6be; border-radius: 4px; background: none; }
+.vorschau { display: flex; align-items: center; gap: .6rem; font: 700 1.3rem/1 var(--cond); }
+.logo-wahl { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: -.5rem 0 1.25rem; }
+.datei input[type=file] { font-size: .9rem; }
 
 /* Budget */
 .konto { background: var(--weiss); border: 1px solid var(--linie); border-radius: 6px; padding: 1rem 1.1rem; display: grid; gap: .8rem; }
@@ -231,6 +239,11 @@ async function makeApi() {
       if (error) throw new Error(authMessage(error));
       return { user: data.user, session: data.session };
     },
+    async uploadLogo(path, blob, type) {
+      const { error } = await sb.storage.from('logos').upload(path, blob, { contentType: type, upsert: false });
+      if (error) throw new Error(/mime|type/i.test(error.message) ? 'Bitte ein PNG- oder JPG-Bild wählen.' : /size|large/i.test(error.message) ? 'Das Bild ist zu groß.' : error.message);
+    },
+    logoUrl(path) { return `${CONFIG.url}/storage/v1/object/public/logos/${path}`; },
     async signOut() { await sb.auth.signOut(); },
     async currentUser() {
       const { data } = await sb.auth.getSession();
@@ -278,26 +291,62 @@ function isoToBerlinLocal(iso) {
   return shifted.toISOString().slice(0, 16);
 }
 
-const CLUB_COLORS = {
-  BMG: ['#000000', '#ffffff', '#1e8c3a'],
-  S04: ['#004d9d', '#ffffff'],
-  BVB: ['#fde100', '#000000'],
-  KOE: ['#ffffff', '#ed1c24'],
-};
+const HEX = /^#[0-9a-fA-F]{6}$/;
+function clubColors(c) {
+  const cols = (c && Array.isArray(c.colors) ? c.colors : []).filter(x => HEX.test(x));
+  if (cols.length) return cols;
+  let h = 0;
+  for (const ch of (c && c.short_name) || '?') h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return [`hsl(${h} 55% 36%)`, '#ffffff'];
+}
+function crestBg(cols) {
+  if (cols.length === 1) return cols[0];
+  if (cols.length === 2) return `linear-gradient(90deg, ${cols[0]} 0 58%, ${cols[1]} 58%)`;
+  return `linear-gradient(90deg, ${cols[0]} 0 34%, ${cols[1]} 34% 66%, ${cols[2]} 66%)`;
+}
 function crest(c) {
   if (!c) return '';
-  let cols = CLUB_COLORS[c.short_name];
-  if (!cols) {
-    let h = 0;
-    for (const ch of c.short_name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-    cols = [`hsl(${h} 55% 36%)`, '#ffffff'];
-  }
-  const bg = cols.length === 3
-    ? `linear-gradient(90deg, ${cols[0]} 0 34%, ${cols[1]} 34% 66%, ${cols[2]} 66%)`
-    : `linear-gradient(90deg, ${cols[0]} 0 58%, ${cols[1]} 58%)`;
-  return `<span class="crest" style="background:${bg}" aria-hidden="true"></span>`;
+  return `<span class="crest" style="background:${crestBg(clubColors(c))}" aria-hidden="true"></span>`;
 }
-const clubLabel = (c, full = true) => c ? `<span class="club">${crest(c)}${esc(full ? c.name : c.short_name)}</span>` : '<span class="muted">unbekannt</span>';
+const logoImg = (c, cls = 'vlogo') => c && c.logo_path ? `<img class="${cls}" src="${esc(api.logoUrl(c.logo_path))}" alt="" loading="lazy">` : '';
+const badge = c => (c && c.logo_path) ? logoImg(c) : crest(c);
+const clubLabel = (c, full = true) => c ? `<span class="club">${badge(c)}${esc(full ? c.name : c.short_name)}</span>` : '<span class="muted">unbekannt</span>';
+
+// Bild verkleinern (max. 256 px), PNG bleibt PNG, sonst JPG
+async function prepareLogo(file) {
+  if (!file || !['image/png', 'image/jpeg'].includes(file.type)) throw new Error('Bitte ein PNG- oder JPG-Bild wählen.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('Das Bild ließ sich nicht öffnen.')); i.src = url; });
+    const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    let blob = await new Promise(ok => cv.toBlob(ok, type, 0.88));
+    if (blob.size > 1000000) blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.75));
+    return { blob, type: blob.type, ext: blob.type === 'image/png' ? 'png' : 'jpg' };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadClubLogo(clubId, file) {
+  const { blob, type, ext } = await prepareLogo(file);
+  const path = `${clubId}/logo-${Date.now()}.${ext}`;
+  await api.uploadLogo(path, blob, type);
+  await api.rpc('set_club_logo', { p_club: clubId, p_path: path });
+}
+
+// Farbfelder (1 Pflichtfarbe, 2 und 3 optional)
+function colorFields(cols) {
+  const c = cols && cols.length ? cols : ['#1f5b3a', '#ffffff'];
+  const f = (i, val, on) => `<label class="farbe">${i === 1 ? '' : `<input type="checkbox" name="use${i}"${on ? ' checked' : ''} aria-label="Farbe ${i} verwenden">`}Farbe ${i}<input type="color" name="c${i}" value="${val}"></label>`;
+  return `<div class="checks">${f(1, c[0], true)}${f(2, c[1] || '#ffffff', c.length >= 2)}${f(3, c[2] || '#000000', c.length >= 3)}</div>`;
+}
+function readColors(fd) {
+  const out = [fd.get('c1')];
+  if (fd.get('use2')) out.push(fd.get('c2'));
+  if (fd.get('use3')) out.push(fd.get('c3'));
+  return out;
+}
 const byShort = (a, b) => a.short_name.localeCompare(b.short_name);
 
 let toastTimer;
@@ -313,15 +362,15 @@ const empty = (title, text) => `<div class="empty"><h2>${esc(title)}</h2>${text 
 // ---------- Zustand ----------
 const S = {
   user: null, profile: null, clubs: [], clubById: {}, seasons: [], season: null,
-  myClubs: [], actClub: null, view: 'verein', authMode: 'login', moveOpen: null,
+  myClubs: [], actClub: null, view: 'verein', authMode: 'login', moveOpen: null, editClub: null,
 };
 const VIEWS_ALLOWED = ['verein', 'tabelle', 'spieltage', 'admin'];
 
 async function loadBase() {
   const [prof, clubs, seasons] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
-    api.select('clubs', 'id,short_name,name,manager_id', { order: [['short_name', true]] }),
-    api.select('seasons', 'id,name,status,start_at,created_at,max_per_week', { order: [['created_at', false]] }),
+    api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path', { order: [['short_name', true]] }),
+    api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme', { order: [['created_at', false]] }),
   ]);
   S.profile = prof[0] || { display_name: S.user.email, is_admin: false };
   S.clubs = clubs;
@@ -386,8 +435,10 @@ async function viewVerein() {
     }
   }
   const club = S.clubById[S.actClub];
-  const head = c => `<div class="view-head"><h1>${c ? clubLabel(c) : 'Mein Verein'}</h1>${switcher}</div>`;
-  if (!club) return head(null) + empty('Dir ist noch kein Verein zugeordnet', S.profile.is_admin ? 'Nimm in der Verwaltung Vereine in die Saison auf.' : 'Der Administrator ordnet dich einem Verein zu.');
+  const head = c => `<div class="view-head"><h1 class="titel">${c ? (c.logo_path ? logoImg(c, 'logo-gross') : crest(c)) + esc(c.name) : 'Mein Verein'}</h1>${switcher}</div>
+    ${c ? `<div class="logo-wahl"><label class="datei small">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)<input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}"></label></div>` : ''}`;
+  if (!club && !S.profile.is_admin) return foundClubForm();
+  if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
   if (s.status === 'planung') return head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.');
 
   const [mds, scRows, avail, ledger] = await Promise.all([
@@ -397,7 +448,7 @@ async function viewVerein() {
     api.select('budget_ledger', 'id,kind,amount,reason,created_at', { eq: { season_id: s.id, club_id: club.id }, order: [['id', true]] }),
   ]);
   const scr = scRows[0];
-  if (!scr) return head(club) + empty('Dein Verein spielt in dieser Saison nicht mit', '');
+  if (!scr) return head(club) + empty('Dein Verein spielt in dieser Saison nicht mit', 'Der Administrator nimmt die Vereine vor jedem Saisonstart auf. Sobald dein Verein dabei ist, trägst du hier deine Chancen ein.');
 
   const matches = mds.length ? await api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals,home_missed,away_missed', { in: { matchday_id: mds.map(d => d.id) } }) : [];
   const mine = matches.filter(m => m.home_club_id === club.id || m.away_club_id === club.id);
@@ -482,6 +533,26 @@ async function viewVerein() {
     </section>`;
 }
 
+function foundClubForm() {
+  return `<div class="view-head"><h1>Gründe deinen Verein</h1></div>
+  <form class="stack box" data-submit="foundclub" style="max-width:36rem">
+    <p class="muted">Denk dir einen eigenen Verein aus. Name, Kürzel und Farben legst du einmalig fest, danach kann sie nur der Administrator ändern. Das Logo kannst du jederzeit neu hochladen.</p>
+    <label>Vereinsname<input type="text" name="name" required minlength="2" maxlength="40" data-input="preview"></label>
+    <label>Kürzel für die Tabelle (2 bis 5 Zeichen)<input type="text" name="short" required minlength="2" maxlength="5" pattern="[A-Za-z0-9ÄÖÜäöü]{2,5}" style="text-transform:uppercase;width:8rem" data-input="preview"></label>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Vereinsfarben (1 bis 3)</legend>${colorFields()}</fieldset>
+    <label class="datei">Logo (optional, PNG oder JPG)<input type="file" name="logo" accept="image/png,image/jpeg"></label>
+    <div class="vorschau" id="vorschau" aria-hidden="true"></div>
+    <div><button class="primary" type="submit">Verein gründen</button></div>
+  </form>`;
+}
+function updatePreview(form) {
+  const el = form.querySelector('#vorschau');
+  if (!el) return;
+  const fd = new FormData(form);
+  const fake = { short_name: String(fd.get('short') || '').toUpperCase(), colors: readColors(fd) };
+  el.innerHTML = `${crest(fake)}<span>${esc(fake.short_name || 'KÜRZEL')}</span><span style="font-weight:500">${esc(fd.get('name') || 'Vereinsname')}</span>`;
+}
+
 // ---------- Tabelle ----------
 async function viewTabelle() {
   const s = S.season;
@@ -495,7 +566,7 @@ async function viewTabelle() {
       const c = S.clubById[r.club_id] || { short_name: r.short_name, name: r.name };
       return `<tr class="${r.rank === 1 && r.played > 0 ? 'meister' : ''}">
         <td class="platz">${r.rank}</td>
-        <td class="verein">${crest(c)} <span class="kurz">${esc(r.short_name)}</span>${esc(r.name)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
+        <td class="verein">${crest(c)} ${logoImg(c)} <span class="kurz">${esc(r.short_name)}</span>${esc(r.name)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
         <td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td>
         <td>${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td>
         <td class="pkt">${r.points}</td></tr>`;
@@ -537,7 +608,7 @@ const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const AKTION = {
   saison_angelegt: 'Saison angelegt', manager_zugeordnet: 'Manager zugeordnet', teilnehmer_hinzugefuegt: 'Verein aufgenommen',
   teilnehmer_entfernt: 'Verein entfernt', spielplan_erstellt: 'Spielplan erstellt', saison_gestartet: 'Saison gestartet',
-  saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', spieltag_verschoben: 'Spieltag verschoben', spieltage_pro_woche: 'Spieltage pro Woche geändert',
+  saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', verein_gegruendet: 'Verein gegründet', verein_angelegt: 'Verein angelegt', verein_bearbeitet: 'Verein bearbeitet', spieltag_verschoben: 'Spieltag verschoben', spieltage_pro_woche: 'Spieltage pro Woche geändert',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
@@ -569,13 +640,27 @@ async function viewAdmin() {
       <div class="checks">${[...inSeason].map(id => S.clubById[id]).filter(Boolean).sort(byShort).map(c => `<span class="club">${crest(c)}${esc(c.name)}</span>`).join('')}</div></div>`);
   }
 
-  // Manager
-  parts.push(`<div class="box"><h2>Manager zuordnen</h2><p>Jeder Manager registriert sich selbst auf dieser Seite. Danach ordnest du ihn hier seinem Verein zu.</p>
-    <table class="adm"><thead><tr><th>Verein</th><th>Manager</th></tr></thead><tbody>
-    ${S.clubs.map(c => `<tr><td>${clubLabel(c)}</td><td><select data-change="manager" data-club="${c.id}" aria-label="Manager für ${esc(c.name)}">
+  // Vereine
+  parts.push(`<div class="box"><h2>Vereine</h2><p>Manager gründen ihren Verein nach der Registrierung selbst. Hier bearbeitest du Vereine, änderst den Manager oder legst einen Verein ohne Manager an.</p>
+    <table class="adm"><thead><tr><th>Verein</th><th>Kürzel</th><th>Manager</th><th></th></tr></thead><tbody>
+    ${S.clubs.map(c => `<tr><td>${clubLabel(c)}</td><td>${esc(c.short_name)}</td><td><select data-change="manager" data-club="${c.id}" aria-label="Manager für ${esc(c.name)}">
       <option value="">kein Manager</option>
       ${profiles.map(p => `<option value="${p.user_id}"${c.manager_id === p.user_id ? ' selected' : ''}>${esc(p.display_name)}${p.is_admin ? ' (Admin)' : ''}</option>`).join('')}
-    </select></td></tr>`).join('')}</tbody></table></div>`);
+    </select></td><td class="num"><button class="link" data-act="editclub" data-club="${c.id}">Bearbeiten</button></td></tr>
+    ${S.editClub === c.id ? `<tr><td colspan="4"><form class="stack" data-submit="editclub" data-club="${c.id}" style="padding:.5rem 0">
+      <div class="row"><label style="flex:1 1 14rem">Vereinsname<input type="text" name="name" required minlength="2" maxlength="40" value="${esc(c.name)}"></label>
+      <label>Kürzel<input type="text" name="short" required minlength="2" maxlength="5" pattern="[A-Za-z0-9ÄÖÜäöü]{2,5}" value="${esc(c.short_name)}" style="text-transform:uppercase;width:7rem"></label></div>
+      ${colorFields(c.colors)}
+      <label class="datei small">${c.logo_path ? 'Logo ersetzen' : 'Logo hochladen'} (optional)<input type="file" name="logo" accept="image/png,image/jpeg"></label>
+      <div class="row"><button class="primary" type="submit">Speichern</button><button class="link" type="button" data-act="editclose">Abbrechen</button></div>
+    </form></td></tr>` : ''}`).join('')}</tbody></table>
+    <form class="stack" data-submit="newclub" style="margin-top:1.25rem">
+      <h3>Verein ohne Manager anlegen</h3>
+      <div class="row"><label style="flex:1 1 14rem">Vereinsname<input type="text" name="name" required minlength="2" maxlength="40"></label>
+      <label>Kürzel<input type="text" name="short" required minlength="2" maxlength="5" pattern="[A-Za-z0-9ÄÖÜäöü]{2,5}" style="text-transform:uppercase;width:7rem"></label></div>
+      ${colorFields()}
+      <div><button class="secondary" type="submit">Verein anlegen</button></div>
+    </form></div>`);
 
   // Spieltage pro Woche
   if (s.status !== 'beendet') {
@@ -598,10 +683,14 @@ async function viewAdmin() {
         </form></div>`);
     } else {
       const fertig = S.seasons.filter(x => x.status === 'beendet' && x.id !== s.id);
+      const last = (S.seasons.find(x => Array.isArray(x.bonus_scheme) && x.bonus_scheme.length === 5) || {}).bonus_scheme || [3, 1, 0, 0, 0];
       parts.push(`<div class="box"><h2>Saison starten</h2><p>Der Spielplan steht: ${mds.length} Spieltage, erster Abgabeschluss ${esc(deadlineText(mds[0].deadline))}. Mit dem Start erhält jeder Verein sein Startbudget von ${(inSeason.size - 1) * 5} Chancen.</p>
-        <form class="row" data-submit="start">
-          ${fertig.length ? `<label>Bonus aus Vorsaison<select name="prev"><option value="">keine</option>${fertig.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-          <button class="primary" type="submit">Saison starten</button></form></div>`);
+        <form class="stack" data-submit="start">
+          ${fertig.length ? `<label>Bonus aus der Vorsaison<select name="prev" data-change="prevsel">${fertig.map((x, i) => `<option value="${x.id}"${i === 0 ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="">keine</option></select></label>
+          <fieldset class="bonus" style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Bonuschancen nach Platz der Vorsaison (0 bis 10, ein hinterer Platz nie mehr als ein vorderer)</legend>
+            <div class="row">${last.map((v, i) => `<label>Platz ${i + 1}<input type="number" name="b${i + 1}" min="0" max="10" step="1" required value="${v}" style="width:4.5rem"></label>`).join('')}</div>
+          </fieldset>` : '<p class="small muted">Es gibt noch keine beendete Saison, daher keinen Bonus.</p>'}
+          <div><button class="primary" type="submit">Saison starten</button></div></form></div>`);
     }
   }
 
@@ -672,7 +761,11 @@ async function render() {
   const seq = ++renderSeq;
   try {
     const html = await VIEWS[S.view]();
-    if (seq === renderSeq) $app.innerHTML = html;
+    if (seq === renderSeq) {
+      $app.innerHTML = html;
+      const ff = $app.querySelector('form[data-submit=foundclub]');
+      if (ff) updatePreview(ff);
+    }
   } catch (e) {
     if (seq === renderSeq) $app.innerHTML = `<div class="empty"><h2>Das hat nicht geklappt</h2><p class="error">${esc(e.message)}</p><p><button class="secondary" data-act="reload">Neu laden</button></p></div>`;
   }
@@ -707,6 +800,8 @@ document.addEventListener('click', async ev => {
   if (a === 'reload') { await reloadBase(); return render(); }
   if (a === 'delsub') return act(el, () => api.rpc('delete_submission', { p_match: el.dataset.match, p_club: S.actClub }), r => `Abgabe gelöscht. Frei: ${r} Chancen.`);
   if (a === 'reentry') return act(el, () => api.rpc('request_reentry', { p_season: S.season.id, p_club: S.actClub }), 'Wiedereinstieg beantragt. Der Administrator muss ihn bestätigen.');
+  if (a === 'editclub') { S.editClub = el.dataset.club; return render(); }
+  if (a === 'editclose') { S.editClub = null; return render(); }
   if (a === 'moveopen') { S.moveOpen = el.dataset.md; return render(); }
   if (a === 'moveclose') { S.moveOpen = null; return render(); }
   if (a === 'evaluate') {
@@ -733,10 +828,32 @@ document.addEventListener('change', async ev => {
     const fn = el.checked ? 'admin_add_club_to_season' : 'admin_remove_club_from_season';
     return act(el, () => api.rpc(fn, { p_season: S.season.id, p_club: el.value }), el.checked ? 'Verein aufgenommen.' : 'Verein entfernt.');
   }
+  if (c === 'logo') {
+    const file = el.files && el.files[0];
+    if (!file) return;
+    return act(el, async () => { await uploadClubLogo(el.dataset.club, file); await reloadBase(); }, 'Logo gespeichert.');
+  }
+  if (c === 'prevsel') {
+    const fs = el.closest('form').querySelector('fieldset.bonus');
+    if (fs) fs.disabled = !el.value;
+    return;
+  }
   if (c === 'manager') {
     return act(el, async () => { await api.rpc('admin_assign_manager', { p_club: el.dataset.club, p_user: el.value || null }); await reloadBase(); }, 'Manager gespeichert.');
   }
 });
+
+document.addEventListener('input', ev => {
+  const f = ev.target.closest('form[data-submit=foundclub]');
+  if (f) updatePreview(f);
+});
+
+function readClubForm(fd) {
+  const name = String(fd.get('name') || '').trim();
+  const short = String(fd.get('short') || '').trim().toUpperCase();
+  if (!/^[A-Z0-9ÄÖÜ]{2,5}$/.test(short)) throw new Error('Das Kürzel braucht 2 bis 5 Großbuchstaben oder Ziffern.');
+  return { name, short, colors: readColors(fd) };
+}
 
 document.addEventListener('submit', async ev => {
   const f = ev.target.closest('form[data-submit]');
@@ -781,11 +898,44 @@ document.addEventListener('submit', async ev => {
     return act(btn, () => api.rpc('admin_generate_schedule', { p_season: S.season.id, p_start: fd.get('start'), p_weekdays: wd, p_time: fd.get('time') }), r => `Spielplan mit ${r} Spieltagen erstellt.`);
   }
   if (t === 'start') {
+    const prev = fd.get('prev') || null;
+    let bonus = null;
+    if (prev) {
+      bonus = [1, 2, 3, 4, 5].map(i => String(fd.get('b' + i) ?? '').trim());
+      if (bonus.some(v => !/^(10|[0-9])$/.test(v))) { toast('Bitte für jeden Platz eine ganze Zahl von 0 bis 10 eingeben.', 'err'); return; }
+      bonus = bonus.map(Number);
+      const bad = bonus.findIndex((v, i) => i > 0 && v > bonus[i - 1]);
+      if (bad > 0) { toast(`Platz ${bad + 1} darf nicht mehr Bonuschancen bekommen als Platz ${bad}.`, 'err'); return; }
+    }
     if (!confirm('Saison jetzt starten? Danach ist die Teilnehmerliste eingefroren.')) return;
     return act(btn, async () => {
-      await api.rpc('admin_start_season', { p_season: S.season.id, p_previous_season: fd.get('prev') || null });
+      await api.rpc('admin_start_season', { p_season: S.season.id, p_previous_season: prev, p_bonus: bonus });
       await reloadBase();
     }, 'Saison gestartet. Die Vereine können jetzt ihre Chancen eintragen.');
+  }
+  if (t === 'foundclub') {
+    let v; try { v = readClubForm(fd); } catch (e) { toast(e.message, 'err'); return; }
+    const file = fd.get('logo');
+    let logoErr = null;
+    return act(btn, async () => {
+      const id = await api.rpc('create_my_club', { p_name: v.name, p_short: v.short, p_colors: v.colors });
+      if (file && file.size) { try { await uploadClubLogo(id, file); } catch (e) { logoErr = e.message; } }
+      await reloadBase();
+    }, () => logoErr ? `Verein gegründet. Das Logo hat nicht geklappt: ${logoErr}` : 'Verein gegründet. Willkommen in der Liga!');
+  }
+  if (t === 'editclub') {
+    let v; try { v = readClubForm(fd); } catch (e) { toast(e.message, 'err'); return; }
+    const file = fd.get('logo');
+    return act(btn, async () => {
+      await api.rpc('admin_update_club', { p_club: f.dataset.club, p_name: v.name, p_short: v.short, p_colors: v.colors });
+      if (file && file.size) await uploadClubLogo(f.dataset.club, file);
+      S.editClub = null;
+      await reloadBase();
+    }, 'Verein gespeichert.');
+  }
+  if (t === 'newclub') {
+    let v; try { v = readClubForm(fd); } catch (e) { toast(e.message, 'err'); return; }
+    return act(btn, async () => { await api.rpc('admin_create_club', { p_name: v.name, p_short: v.short, p_colors: v.colors }); await reloadBase(); }, 'Verein angelegt.');
   }
   if (t === 'maxweek') {
     const n = String(fd.get('max')).trim();
