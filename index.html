@@ -321,7 +321,7 @@ async function loadBase() {
   const [prof, clubs, seasons] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
     api.select('clubs', 'id,short_name,name,manager_id', { order: [['short_name', true]] }),
-    api.select('seasons', 'id,name,status,start_at,created_at', { order: [['created_at', false]] }),
+    api.select('seasons', 'id,name,status,start_at,created_at,max_per_week', { order: [['created_at', false]] }),
   ]);
   S.profile = prof[0] || { display_name: S.user.email, is_admin: false };
   S.clubs = clubs;
@@ -537,7 +537,7 @@ const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const AKTION = {
   saison_angelegt: 'Saison angelegt', manager_zugeordnet: 'Manager zugeordnet', teilnehmer_hinzugefuegt: 'Verein aufgenommen',
   teilnehmer_entfernt: 'Verein entfernt', spielplan_erstellt: 'Spielplan erstellt', saison_gestartet: 'Saison gestartet',
-  saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', spieltag_verschoben: 'Spieltag verschoben',
+  saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', spieltag_verschoben: 'Spieltag verschoben', spieltage_pro_woche: 'Spieltage pro Woche geändert',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
@@ -577,16 +577,23 @@ async function viewAdmin() {
       ${profiles.map(p => `<option value="${p.user_id}"${c.manager_id === p.user_id ? ' selected' : ''}>${esc(p.display_name)}${p.is_admin ? ' (Admin)' : ''}</option>`).join('')}
     </select></td></tr>`).join('')}</tbody></table></div>`);
 
+  // Spieltage pro Woche
+  if (s.status !== 'beendet') {
+    parts.push(`<div class="box"><h2>Spieltage pro Woche</h2><p>Standard sind höchstens 2. Mehr lohnt sich bei vielen Teilnehmern oder wenn ihr schneller spielen wollt. Der Wert gilt für den Spielplan und beim Verschieben, du kannst ihn auch während der Saison ändern.</p>
+      <form class="row" data-submit="maxweek"><label>Höchstens<input type="number" name="max" min="1" max="7" step="1" required value="${s.max_per_week ?? 2}" style="width:5rem"></label><button class="secondary" type="submit">Speichern</button></form></div>`);
+  }
+
   // Spielplan und Start
   if (s.status === 'planung') {
     if (!mds.length) {
       const morgen = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      parts.push(`<div class="box"><h2>Spielplan erstellen</h2><p>Der Plan entsteht automatisch: jeder gegen jeden, Hin- und Rückrunde. Wähle ein oder zwei feste Wochentage für den Abgabeschluss.</p>
+      const maxWd = s.max_per_week ?? 2;
+      parts.push(`<div class="box"><h2>Spielplan erstellen</h2><p>Der Plan entsteht automatisch: jeder gegen jeden, Hin- und Rückrunde. Wähle feste Wochentage für den Abgabeschluss.</p>
         <form class="stack" data-submit="schedule">
           <div class="row"><label>Erster möglicher Tag<input type="date" name="start" required value="${morgen}"></label>
           <label>Abgabeschluss um<input type="time" name="time" required value="20:00"></label></div>
-          <fieldset class="checks" style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.3rem">Wochentage (höchstens zwei)</legend>
-            ${WOCHENTAGE.map((t, i) => `<label><input type="checkbox" name="wd" value="${i + 1}"${i === 1 || i === 4 ? ' checked' : ''}>${t}</label>`).join('')}</fieldset>
+          <fieldset class="checks" style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.3rem">Wochentage (höchstens ${maxWd})</legend>
+            ${WOCHENTAGE.map((t, i) => `<label><input type="checkbox" name="wd" value="${i + 1}"${i === 1 || (i === 4 && maxWd >= 2) ? ' checked' : ''}>${t}</label>`).join('')}</fieldset>
           <div><button class="primary" type="submit"${inSeason.size < 4 ? ' disabled' : ''}>Spielplan erstellen</button>${inSeason.size < 4 ? ' <span class="small muted">Erst mindestens 4 Vereine auswählen.</span>' : ''}</div>
         </form></div>`);
     } else {
@@ -769,7 +776,8 @@ document.addEventListener('submit', async ev => {
   }
   if (t === 'schedule') {
     const wd = fd.getAll('wd').map(Number);
-    if (wd.length < 1 || wd.length > 2) { toast('Bitte einen oder zwei Wochentage wählen.', 'err'); return; }
+    const maxWd = S.season.max_per_week ?? 2;
+    if (wd.length < 1 || wd.length > maxWd) { toast(`Bitte 1 bis ${maxWd} Wochentage wählen. Den Höchstwert änderst du unter „Spieltage pro Woche".`, 'err'); return; }
     return act(btn, () => api.rpc('admin_generate_schedule', { p_season: S.season.id, p_start: fd.get('start'), p_weekdays: wd, p_time: fd.get('time') }), r => `Spielplan mit ${r} Spieltagen erstellt.`);
   }
   if (t === 'start') {
@@ -778,6 +786,11 @@ document.addEventListener('submit', async ev => {
       await api.rpc('admin_start_season', { p_season: S.season.id, p_previous_season: fd.get('prev') || null });
       await reloadBase();
     }, 'Saison gestartet. Die Vereine können jetzt ihre Chancen eintragen.');
+  }
+  if (t === 'maxweek') {
+    const n = String(fd.get('max')).trim();
+    if (!/^[1-7]$/.test(n)) { toast('Bitte eine Zahl von 1 bis 7 eingeben.', 'err'); return; }
+    return act(btn, async () => { await api.rpc('admin_set_max_per_week', { p_season: S.season.id, p_max: Number(n) }); await reloadBase(); }, `Gespeichert: höchstens ${n} Spieltage pro Woche.`);
   }
   if (t === 'move') {
     return act(btn, async () => {
