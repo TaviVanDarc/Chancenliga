@@ -138,7 +138,6 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 .steck td.verein { text-align: left; font-weight: 600; }
 .steck td.pkt { font: 700 1.25rem/1 var(--cond); border-radius: 0 3px 3px 0; }
 .steck .inaktiv { font-weight: 400; color: var(--grau); font-size: .85rem; margin-left: .35rem; }
-.steck .kurz { font: 700 1.1rem/1 var(--cond); margin-right: .4rem; }
 .regel { margin-top: .75rem; font-size: .85rem; color: var(--grau); max-width: 46rem; }
 
 /* Spieltage aller Vereine */
@@ -566,12 +565,19 @@ async function viewTabelle() {
       const c = S.clubById[r.club_id] || { short_name: r.short_name, name: r.name };
       return `<tr class="${r.rank === 1 && r.played > 0 ? 'meister' : ''}">
         <td class="platz">${r.rank}</td>
-        <td class="verein">${crest(c)} ${logoImg(c)} <span class="kurz">${esc(r.short_name)}</span>${esc(r.name)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
+        <td class="verein"><span class="club">${badge(c)}${esc(r.name)}</span>${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
         <td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td>
         <td>${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td>
         <td class="pkt">${r.points}</td></tr>`;
     }).join('')}</tbody></table></div>
-  <p class="regel">Bei Punktgleichheit entscheiden nacheinander: Tordifferenz, Anzahl Siege, direkter Vergleich, höchster Saisonsieg, geringste Saisonniederlage. Bleibt es gleich, teilen sich die Vereine den Platz.</p>`;
+  ${praemienText(s)}<p class="regel">Bei Punktgleichheit entscheiden nacheinander: Tordifferenz, Anzahl Siege, direkter Vergleich, höchster Saisonsieg, geringste Saisonniederlage. Bleibt es gleich, teilen sich die Vereine den Platz.</p>`;
+}
+
+function praemienText(s) {
+  const b = Array.isArray(s.bonus_scheme) ? s.bonus_scheme : null;
+  if (!b || s.status === 'planung') return '';
+  const teile = b.map((v, i) => v > 0 ? `Platz ${i + 1}: ${v}` : '').filter(Boolean);
+  return `<p class="regel"><strong>Meisterprämie:</strong> ${teile.length ? esc(teile.join(', ')) + ' Zusatzchancen zum Start der nächsten Saison, sofern der Verein wieder dabei ist.' : 'In dieser Saison gibt es keine Prämien.'}</p>`;
 }
 
 // ---------- Spieltage aller Vereine ----------
@@ -683,13 +689,14 @@ async function viewAdmin() {
         </form></div>`);
     } else {
       const fertig = S.seasons.filter(x => x.status === 'beendet' && x.id !== s.id);
-      const last = (S.seasons.find(x => Array.isArray(x.bonus_scheme) && x.bonus_scheme.length === 5) || {}).bonus_scheme || [3, 1, 0, 0, 0];
+      const last = (S.seasons.find(x => x.id !== s.id && Array.isArray(x.bonus_scheme) && x.bonus_scheme.length === 5) || {}).bonus_scheme || [3, 1, 0, 0, 0];
+      const schemaText = x => Array.isArray(x.bonus_scheme) && x.bonus_scheme.length === 5 ? x.bonus_scheme.map((v, i) => `${i + 1}.: ${v}`).join(', ') : 'keine Prämien festgelegt';
       parts.push(`<div class="box"><h2>Saison starten</h2><p>Der Spielplan steht: ${mds.length} Spieltage, erster Abgabeschluss ${esc(deadlineText(mds[0].deadline))}. Mit dem Start erhält jeder Verein sein Startbudget von ${(inSeason.size - 1) * 5} Chancen.</p>
         <form class="stack" data-submit="start">
-          ${fertig.length ? `<label>Bonus aus der Vorsaison<select name="prev" data-change="prevsel">${fertig.map((x, i) => `<option value="${x.id}"${i === 0 ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="">keine</option></select></label>
-          <fieldset class="bonus" style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Bonuschancen nach Platz der Vorsaison (0 bis 10, ein hinterer Platz nie mehr als ein vorderer)</legend>
+          ${fertig.length ? `<label>Prämien der Vorsaison auszahlen<select name="prev">${fertig.map((x, i) => `<option value="${x.id}"${i === 0 ? ' selected' : ''}>${esc(x.name)} (${esc(schemaText(x))})</option>`).join('')}<option value="">aussetzen, niemand bekommt eine Prämie</option></select></label>` : ''}
+          <fieldset style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Meisterprämie dieser Saison: Zusatzchancen für Platz 1 bis 5 zum Start der nächsten Saison (0 bis 10, ein hinterer Platz nie mehr als ein vorderer)</legend>
             <div class="row">${last.map((v, i) => `<label>Platz ${i + 1}<input type="number" name="b${i + 1}" min="0" max="10" step="1" required value="${v}" style="width:4.5rem"></label>`).join('')}</div>
-          </fieldset>` : '<p class="small muted">Es gibt noch keine beendete Saison, daher keinen Bonus.</p>'}
+          </fieldset>
           <div><button class="primary" type="submit">Saison starten</button></div></form></div>`);
     }
   }
@@ -833,11 +840,6 @@ document.addEventListener('change', async ev => {
     if (!file) return;
     return act(el, async () => { await uploadClubLogo(el.dataset.club, file); await reloadBase(); }, 'Logo gespeichert.');
   }
-  if (c === 'prevsel') {
-    const fs = el.closest('form').querySelector('fieldset.bonus');
-    if (fs) fs.disabled = !el.value;
-    return;
-  }
   if (c === 'manager') {
     return act(el, async () => { await api.rpc('admin_assign_manager', { p_club: el.dataset.club, p_user: el.value || null }); await reloadBase(); }, 'Manager gespeichert.');
   }
@@ -899,14 +901,11 @@ document.addEventListener('submit', async ev => {
   }
   if (t === 'start') {
     const prev = fd.get('prev') || null;
-    let bonus = null;
-    if (prev) {
-      bonus = [1, 2, 3, 4, 5].map(i => String(fd.get('b' + i) ?? '').trim());
-      if (bonus.some(v => !/^(10|[0-9])$/.test(v))) { toast('Bitte für jeden Platz eine ganze Zahl von 0 bis 10 eingeben.', 'err'); return; }
-      bonus = bonus.map(Number);
-      const bad = bonus.findIndex((v, i) => i > 0 && v > bonus[i - 1]);
-      if (bad > 0) { toast(`Platz ${bad + 1} darf nicht mehr Bonuschancen bekommen als Platz ${bad}.`, 'err'); return; }
-    }
+    let bonus = [1, 2, 3, 4, 5].map(i => String(fd.get('b' + i) ?? '').trim());
+    if (bonus.some(v => !/^(10|[0-9])$/.test(v))) { toast('Bitte für jeden Platz eine ganze Zahl von 0 bis 10 eingeben.', 'err'); return; }
+    bonus = bonus.map(Number);
+    const bad = bonus.findIndex((v, i) => i > 0 && v > bonus[i - 1]);
+    if (bad > 0) { toast(`Platz ${bad + 1} darf keine höhere Prämie bekommen als Platz ${bad}.`, 'err'); return; }
     if (!confirm('Saison jetzt starten? Danach ist die Teilnehmerliste eingefroren.')) return;
     return act(btn, async () => {
       await api.rpc('admin_start_season', { p_season: S.season.id, p_previous_season: prev, p_bonus: bonus });
