@@ -220,6 +220,20 @@ button.clublink:hover .cn { text-decoration: underline; }
 .minitab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .zeitung .link { font-family: var(--body); }
 
+/* Vereinsfarbe als Akzent */
+.vf button.primary { background: var(--vc); color: var(--vct); }
+.vf button.primary:hover { filter: brightness(.9); background: var(--vc); }
+.vf .pip.free { background: var(--vc); }
+.vf .konto-zahl { color: var(--vc); }
+.vf .konto { border-top: 4px solid var(--vc); }
+.vf .mdlist { border-top-color: var(--vc); }
+.vf .fakt { border-top: 4px solid var(--vc); background: color-mix(in srgb, var(--vc) 7%, #fff); }
+.vf section > h2 { border-bottom: 3px solid var(--vc); padding-bottom: .2rem; display: inline-block; }
+.meldung h3, .aufmacher.meldung-auf h2 { color: var(--rot); font-weight: 800; }
+.aufmacher .rubrik-meister { font: 700 .85rem/1 var(--body); color: var(--gold); letter-spacing: .06em; margin-bottom: .4rem; display: block; }
+.nick-vorschau { font-size: .9rem; color: var(--grau); background: #f1f4f2; border-radius: 4px; padding: .5rem .7rem; }
+.nick-vorschau b { color: var(--tinte); font-weight: 600; }
+
 /* Info */
 .info { max-width: 44rem; }
 .info h2 { margin: 1.75rem 0 .5rem; }
@@ -406,6 +420,53 @@ function textFarbe(hex) {
   const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? '#ffffff' : '#17221d';
 }
+function kontrast(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (L + 0.05);
+}
+// Vereinsfarbe, die auf Weiß gut lesbar ist (sonst Zweitfarbe oder abgedunkelt)
+function akzent(c) {
+  const cols = clubColors(c).filter(x => HEX.test(x));
+  if (!cols.length) return clubColors(c)[0];
+  const ok = cols.find(x => kontrast(x) >= 3);
+  if (ok) return ok;
+  let [r, g, b] = [1, 3, 5].map(i => parseInt(cols[0].slice(i, i + 2), 16));
+  let hex = cols[0];
+  for (let k = 0; k < 20 && kontrast(hex) < 3; k++) {
+    r = Math.round(r * .85); g = Math.round(g * .85); b = Math.round(b * .85);
+    hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  return hex;
+}
+const vfStyle = c => { const a = akzent(c); return `--vc:${a};--vct:${textFarbe(a)}`; };
+// Spitzname mit Artikel im gewünschten Fall (gleiche Regeln wie in der Datenbank)
+function nickForm(c, kasus) {
+  if (!c || !c.nick) return c ? c.name : '';
+  const art = { m: ['der', 'den', 'dem', 'des'], f: ['die', 'die', 'der', 'der'], n: ['das', 'das', 'dem', 'des'], pl: ['die', 'die', 'den', 'der'] }[c.nick_genus] || ['die', 'die', 'den', 'der'];
+  const i = { n: 0, a: 1, d: 2, g: 3 }[kasus];
+  let w = c.nick;
+  if (kasus === 'd' && c.nick_genus === 'pl' && !/[nsNS]$/.test(w)) w += 'n';
+  if (kasus === 'g' && ['m', 'n'].includes(c.nick_genus) && !/[sxzßSXZ]$/.test(w) && w !== w.toUpperCase()) w += 's';
+  return art[i] + ' ' + w;
+}
+const gross = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const GENUS = [['pl', 'die (Mehrzahl), z. B. die Huskies'], ['m', 'der, z. B. der BMG'], ['f', 'die, z. B. die Elf'], ['n', 'das, z. B. das Kleeblatt']];
+function nickFields(c) {
+  return `<div class="row"><label style="flex:1 1 12rem">Spitzname für die Zeitung (freiwillig, ohne Artikel)<input type="text" name="nick" maxlength="30" value="${esc(c && c.nick || '')}" placeholder="z. B. Huskies" data-input="nick"></label>
+    <label>Artikel<select name="genus" data-input="nick">${GENUS.map(([v, l]) => `<option value="${v}"${(c && c.nick_genus || 'pl') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <p class="nick-vorschau" data-nickvorschau></p>`;
+}
+function nickVorschau(form) {
+  const el = form.querySelector('[data-nickvorschau]');
+  if (!el) return;
+  const fd = new FormData(form);
+  const nick = String(fd.get('nick') || '').trim();
+  if (!nick) { el.textContent = 'Ohne Spitzname verwendet die Zeitung immer den vollen Vereinsnamen.'; return; }
+  const c = { name: fd.get('name') || 'Verein', nick, nick_genus: fd.get('genus') };
+  const pl = c.nick_genus === 'pl';
+  el.innerHTML = `So steht es in der Zeitung: <b>${esc(gross(nickForm(c, 'n')))} ${pl ? 'gewinnen' : 'gewinnt'} 3:1.</b> · <b>Niederlage gegen ${esc(nickForm(c, 'a'))}.</b> · <b>Ein Punkt für ${esc(nickForm(c, 'a'))}.</b> · <b>Der Trainer ${esc(nickForm(c, 'g'))}.</b> · <b>Remis bei ${esc(nickForm(c, 'd'))}.</b>`;
+}
 function vereinsBanner(c, meta = '') {
   const cols = clubColors(c);
   const c1 = cols[0], c2 = cols[1] || cols[0], c3 = cols[2] || c2;
@@ -473,13 +534,15 @@ const S = {
 const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'admin'];
 
 async function loadBase() {
-  const [prof, clubs, seasons, mgr, champs] = await Promise.all([
+  const [prof, clubs, seasons, mgr, champs, derbies] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
-    api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path', { order: [['short_name', true]] }),
+    api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path,nick,nick_genus', { order: [['short_name', true]] }),
     api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme', { order: [['created_at', false]] }),
     api.select('v_club_managers', 'club_id,display_name'),
     api.rpc('champions'),
+    api.select('club_derbies', 'club_id,rival_id,rank'),
   ]);
+  S.derbies = derbies || [];
   S.managers = Object.fromEntries(mgr.map(m => [m.club_id, m.display_name]));
   S.champions = champs || [];
   S.titles = {};
@@ -551,7 +614,7 @@ async function viewVerein() {
     ${c ? `<div class="logo-wahl"><label class="datei small">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)<input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}"></label></div>` : ''}`;
   if (!club && !S.profile.is_admin) return foundClubForm();
   if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
-  if (s.status === 'planung') return head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.');
+  if (s.status === 'planung') return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.') + '</div>';
 
   const [mds, scRows, avail, ledger] = await Promise.all([
     api.select('matchdays', 'id,number,round,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] }),
@@ -560,7 +623,7 @@ async function viewVerein() {
     api.select('budget_ledger', 'id,kind,amount,reason,created_at', { eq: { season_id: s.id, club_id: club.id }, order: [['id', true]] }),
   ]);
   const scr = scRows[0];
-  if (!scr) return head(club) + empty('Dein Verein spielt in dieser Saison nicht mit', 'Der Administrator nimmt die Vereine vor jedem Saisonstart auf. Sobald dein Verein dabei ist, trägst du hier deine Chancen ein.');
+  if (!scr) return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Dein Verein spielt in dieser Saison nicht mit', 'Der Administrator nimmt die Vereine vor jedem Saisonstart auf. Sobald dein Verein dabei ist, trägst du hier deine Chancen ein.') + '</div>';
 
   const matches = mds.length ? await api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals,home_missed,away_missed', { in: { matchday_id: mds.map(d => d.id) } }) : [];
   const mine = matches.filter(m => m.home_club_id === club.id || m.away_club_id === club.id);
@@ -637,21 +700,22 @@ async function viewVerein() {
     return `<li class="md">${whenHtml}${match}${side}</li>`;
   }).join('');
 
-  return `${head(club)}
+  return `<div class="vf" style="${vfStyle(club)}">${head(club)}
     <section>${konto}</section>
     ${banner ? `<section>${banner}</section>` : ''}
     <section><h2 class="sr">Deine Spiele</h2><ul class="mdlist">${rows}</ul>
       <p class="regel">Du kannst bis zum Abgabeschluss beliebig oft ändern und höchstens drei Wochen im Voraus planen. Eingetragene Chancen sind reserviert. 0 ist eine gültige Abgabe. Wer nichts einträgt, erzielt 0 Tore und verliert 2 Chancen.</p>
-    </section>`;
+    </section></div>`;
 }
 
 function foundClubForm() {
   return `<div class="view-head"><h1>Gründe deinen Verein</h1></div>
   <form class="stack box" data-submit="foundclub" style="max-width:36rem">
-    <p class="muted">Denk dir einen eigenen Verein aus. Name, Kürzel und Farben legst du einmalig fest, danach kann sie nur der Administrator ändern. Das Logo kannst du jederzeit neu hochladen.</p>
+    <p class="muted">Denk dir einen eigenen Verein aus. Name, Kürzel, Farben und Spitzname legst du einmalig fest, danach kann sie nur der Administrator ändern. Das Logo kannst du jederzeit neu hochladen.</p>
     <label>Vereinsname<input type="text" name="name" required minlength="2" maxlength="40" data-input="preview"></label>
     <label>Kürzel für die Tabelle (2 bis 5 Zeichen)<input type="text" name="short" required minlength="2" maxlength="5" pattern="[A-Za-z0-9ÄÖÜäöü]{2,5}" style="text-transform:uppercase;width:8rem" data-input="preview"></label>
     <fieldset style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Vereinsfarben (1 bis 3)</legend>${colorFields()}</fieldset>
+    ${nickFields(null)}
     <label class="datei">Logo (optional, PNG oder JPG)<input type="file" name="logo" accept="image/png,image/jpeg"></label>
     <div class="vorschau" id="vorschau" aria-hidden="true"></div>
     <div><button class="primary" type="submit">Verein gründen</button></div>
@@ -731,8 +795,8 @@ const fmtZDatum = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, weekday: 'lon
 const fmtNDatum = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' });
 async function viewZeitung() {
   const s = S.season;
-  const news = await api.select('news', 'id,title,body,created_at', { order: [['created_at', false]], limit: 8 });
-  let last = null, next = null, matches = [], reps = [], table = [];
+  const news = await api.select('v_news', 'id,title,body,created_at', { eq: { active: true }, order: [['created_at', false]], limit: 10 });
+  let last = null, next = null, matches = [], reps = [], table = [], meister = null;
   if (s) {
     const mds = await api.select('matchdays', 'id,number,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] });
     last = mds.filter(d => d.evaluated_at).sort((a, b) => new Date(b.evaluated_at) - new Date(a.evaluated_at))[0] || null;
@@ -744,14 +808,18 @@ async function viewZeitung() {
       ]);
     }
     if (s.status !== 'planung') table = await api.rpc('league_table', { p_season: s.id });
+    // Meisterbericht: in einer beendeten Saison, oder bis zur ersten Auswertung der neuen Saison
+    const msId = s.status === 'beendet' ? s.id : (!last ? (S.seasons.find(x => x.status === 'beendet' && x.id !== s.id) || {}).id : null);
+    if (msId) meister = (await api.select('season_reports', 'season_id,headline,body', { eq: { season_id: msId } }))[0] || null;
   }
   reps.sort((a, b) => b.weight - a.weight);
-  let auf, restNews = news;
-  if (reps.length) auf = { h: reps[0].headline, b: reps[0].body };
-  else if (news.length) { auf = { h: news[0].title, b: news[0].body, d: news[0].created_at }; restNews = news.slice(1); }
+  let auf, restNews = news, weitereReps = reps.slice(1);
+  if (meister) { auf = { h: meister.headline, b: meister.body, meister: true }; weitereReps = reps; }
+  else if (reps.length) auf = { h: reps[0].headline, b: reps[0].body };
+  else if (news.length) { auf = { h: news[0].title, b: news[0].body, d: news[0].created_at, news: true }; restNews = news.slice(1); }
   else auf = { h: 'Willkommen in der Chancenliga', b: s ? 'Sobald der erste Spieltag ausgewertet ist, stehen hier die Ergebnisse und Spielberichte.' : 'Noch läuft keine Saison. Sobald es losgeht, steht es hier.' };
 
-  const weitere = reps.slice(1).map(r => `<article class="bericht"><h3>${esc(r.headline)}</h3><p>${esc(r.body)}</p></article>`).join('');
+  const weitere = weitereReps.map(r => `<article class="bericht"><h3>${esc(r.headline)}</h3><p>${esc(r.body)}</p></article>`).join('');
   const meldungen = restNews.map(n => `<article class="meldung"><h3>${esc(n.title)}</h3><span class="datum">${fmtNDatum.format(new Date(n.created_at))}</span><p>${esc(n.body)}</p></article>`).join('');
   const erg = matches.map(m => `<li><span>${clubLink(S.clubById[m.home_club_id])}</span><b>${m.home_goals}:${m.away_goals}</b><span>${clubLink(S.clubById[m.away_club_id])}</span></li>`).join('');
   const mini = table.slice(0, 6).map(r => `<tr><td class="n">${r.rank}.</td><td><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(S.clubById[r.club_id])}<span class="cn">${esc(r.name)}</span></button></td><td class="n">${r.played}</td><td class="n"><b>${r.points}</b></td></tr>`).join('');
@@ -763,9 +831,9 @@ async function viewZeitung() {
       <div class="datumzeile"><span>${fmtZDatum.format(new Date())}</span><span>${s ? esc(s.name) : ''}</span><span>${last ? `nach Spieltag ${last.number}` : ''}</span></div></header>
     <div class="zgrid">
       <div>
-        <article class="aufmacher"><h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p></article>
-        ${weitere ? `<div class="rubrik">Weitere Spiele</div>${weitere}` : ''}
+        <article class="aufmacher${auf.news ? ' meldung-auf' : ''}">${auf.meister ? '<span class="rubrik-meister">★ Meister</span>' : ''}<h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p></article>
         ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
+        ${weitere ? `<div class="rubrik">${auf.meister ? 'Der letzte Spieltag' : 'Weitere Spiele'}</div>${weitere}` : ''}
         ${S.profile.is_admin ? `<p style="margin-top:1.25rem"><button class="link" data-act="nav" data-view="admin">Meldung schreiben</button></p>` : ''}
       </div>
       <aside>
@@ -798,6 +866,32 @@ async function viewClub() {
   }
   const me = table.find(r => r.club_id === c.id);
   const et = (eternal || []).find(r => r.club_id === c.id);
+  // Alle ausgewerteten Spiele des Vereins für Angst-, Lieblingsgegner und Derby-Bilanz
+  const [mh, ma] = await Promise.all([
+    api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals', { eq: { home_club_id: c.id } }),
+    api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals', { eq: { away_club_id: c.id } }),
+  ]);
+  const alle = [...mh, ...ma].filter(m => m.home_goals !== null && m.home_goals !== undefined);
+  const mdIds = [...new Set(alle.map(m => m.matchday_id))];
+  const mdAll = mdIds.length ? await api.select('matchdays', 'id,evaluated_at,number', { in: { id: mdIds } }) : [];
+  const mdBy = Object.fromEntries(mdAll.map(d => [d.id, d]));
+  const proGegner = {};
+  for (const m of alle) {
+    const d = mdBy[m.matchday_id]; if (!d || !d.evaluated_at) continue;
+    const heim = m.home_club_id === c.id, opp = heim ? m.away_club_id : m.home_club_id;
+    const diff = heim ? m.home_goals - m.away_goals : m.away_goals - m.home_goals;
+    (proGegner[opp] = proGegner[opp] || []).push({ t: d.evaluated_at, n: d.number, diff });
+  }
+  const bilanz = list => { const w = list.filter(x => x.diff > 0).length, u = list.filter(x => x.diff === 0).length; return { w, u, l: list.length - w - u, ppg: (3 * w + u) / list.length }; };
+  let angst = null, liebling = null;
+  for (const [opp, list] of Object.entries(proGegner)) {
+    const last10 = list.sort((a, b) => new Date(b.t) - new Date(a.t) || b.n - a.n).slice(0, 10);
+    if (last10.length < 4) continue;
+    const b = bilanz(last10);
+    if (b.ppg <= 0.9 && (!angst || b.ppg < angst.b.ppg)) angst = { opp, b };
+    if (b.ppg >= 2.1 && (!liebling || b.ppg > liebling.b.ppg)) liebling = { opp, b };
+  }
+  const derbys = S.derbies.filter(d => d.club_id === c.id).sort((a, b) => a.rank - b.rank);
   const res = m => {
     const heim = m.home_club_id === c.id;
     const own = heim ? m.home_goals : m.away_goals, other = heim ? m.away_goals : m.home_goals;
@@ -805,9 +899,12 @@ async function viewClub() {
   };
   const formHtml = rows.slice(-5).map(m => { const r = res(m); return `<span class="tag ${r.k}">${{ s: 'S', u: 'U', n: 'N' }[r.k]}</span>`; }).join('');
   const titelListe = S.champions.filter(x => x.club_id === c.id);
-  const meta = [S.managers[c.id] ? 'Manager: ' + esc(S.managers[c.id]) : 'ohne Manager', esc(c.short_name)].join(' · ');
+  const meta = [c.nick ? esc(gross(nickForm(c, 'n'))) : '', S.managers[c.id] ? 'Manager: ' + esc(S.managers[c.id]) : 'ohne Manager', esc(c.short_name)].filter(Boolean).join(' · ');
   const fakt = (b, t) => `<div class="fakt"><b>${b}</b><span>${t}</span></div>`;
-  return `${vereinsBanner(c, meta)}
+  const bil = b => `${b.w}-${b.u}-${b.l}`;
+  const gegnerFakt = (x, label) => x ? `<div class="fakt"><b style="font-size:1.15rem;line-height:1.3">${clubLink(S.clubById[x.opp])}</b><span>${label}, ${bil(x.b)} aus den letzten ${x.b.w + x.b.u + x.b.l} Duellen</span></div>` : '';
+  const derbyFakt = d => { const list = proGegner[d.rival_id] || []; return `<div class="fakt"><b style="font-size:1.15rem;line-height:1.3">${clubLink(S.clubById[d.rival_id])}</b><span>${d.rank === 1 ? 'Erzrivale' : 'Derby'}${list.length ? ', Bilanz ' + bil(bilanz(list)) : ', noch kein Duell'}</span></div>`; };
+  return `<div class="vf" style="${vfStyle(c)}">${vereinsBanner(c, meta)}
     <div class="fakten">
       ${fakt(me ? me.rank + '.' : '–', s ? 'Platz in ' + esc(s.name) : 'Platz')}
       ${fakt(me ? me.points : '–', 'Punkte')}
@@ -815,13 +912,16 @@ async function viewClub() {
       ${fakt(formHtml ? `<span class="form">${formHtml}</span>` : '–', 'Form, letzte 5 Spiele')}
       ${fakt(titelListe.length, titelListe.length === 1 ? 'Meistertitel' : 'Meistertitel')}
       ${fakt(et ? et.rank + '.' : '–', et ? `Ewige Tabelle, ${et.points} Punkte aus ${et.seasons} ${et.seasons === 1 ? 'Saison' : 'Saisons'}` : 'Ewige Tabelle')}
+      ${derbys.map(derbyFakt).join('')}
+      ${gegnerFakt(liebling, 'Lieblingsgegner')}
+      ${gegnerFakt(angst, 'Angstgegner')}
     </div>
     <section><h2 style="margin-bottom:.5rem">Spiele dieser Saison</h2>
       ${rows.length ? `<ul class="ergliste">${rows.map(m => { const r = res(m); return `<li><span class="muted small">Spieltag ${m.nr}</span><span>gegen ${clubLink(r.opp)} <span class="md-ort">${r.heim ? 'Heim' : 'Auswärts'}</span></span><span class="tag ${r.k}">${r.own}:${r.other}</span></li>`; }).join('')}</ul>` : '<p class="muted">Noch keine Spiele ausgewertet.</p>'}
     </section>
     <section><h2 style="margin-bottom:.5rem">Titel</h2>
       ${titelListe.length ? `<ul>${titelListe.map(x => `<li>Meister ${esc(x.season_name)} mit ${x.points} Punkten</li>`).join('')}</ul>` : '<p class="muted">Noch kein Meistertitel.</p>'}
-    </section>`;
+    </section></div>`;
 }
 
 // ---------- Historie ----------
@@ -831,14 +931,14 @@ async function viewHistorie() {
   const bySeason = [];
   for (const ch of champs) {
     let g = bySeason.find(x => x.id === ch.season_id);
-    if (!g) { g = { id: ch.season_id, name: ch.season_name, clubs: [], pts: ch.points }; bySeason.push(g); }
+    if (!g) { g = { id: ch.season_id, name: ch.season_name, clubs: [], pts: ch.points, n: ch.participants }; bySeason.push(g); }
     g.clubs.push(S.clubById[ch.club_id]);
   }
   if (!bySeason.length && !(et || []).length) return `<div class="view-head"><h1>Historie</h1></div>` + empty('Noch keine Saison beendet', 'Sobald die erste Saison abgeschlossen ist, stehen hier die Meister und die ewige Tabelle.');
   return `<div class="view-head"><h1>Historie</h1></div>
     <section><h2 style="margin-bottom:.5rem">Alle Meister</h2>
       <table class="adm"><thead><tr><th>Saison</th><th>Meister</th><th>Punkte</th></tr></thead><tbody>
-      ${bySeason.map(g => `<tr><td>${esc(g.name)}</td><td>${g.clubs.map(c => clubLink(c) + sterne(c && c.id)).join('<br>')}</td><td class="num">${g.pts}</td></tr>`).join('')}
+      ${bySeason.map(g => `<tr><td>${esc(g.name)}${g.n ? `<br><span class="small muted">${g.n} Vereine</span>` : ''}</td><td>${g.clubs.map(c => clubLink(c) + sterne(c && c.id)).join('<br>')}</td><td class="num">${g.pts}</td></tr>`).join('')}
       </tbody></table></section>
     <section><h2 style="margin-bottom:.5rem">Ewige Tabelle</h2>
       <div class="steckbrett"><table class="steck">
@@ -857,24 +957,26 @@ function viewInfo() {
   return `<div class="info">
   <div class="view-head"><h1>So funktioniert die Chancenliga</h1></div>
   <h2>Worum es geht</h2>
-  <p>Jeder Verein bekommt zum Saisonstart ein Budget an Chancen: 5 Chancen pro Gegner, bei 4 Vereinen also 15. Vor jedem Spiel entscheidest du, wie viele davon du einsetzt. Jede eingesetzte Chance ist ein Tor. Wer mehr einsetzt als der Gegner, gewinnt. Aber was weg ist, ist weg: Das Budget muss für die ganze Saison reichen.</p>
+  <p>Jeder Verein bekommt zum Saisonstart ein Budget an Chancen: 5 Chancen pro Gegner. Bei 4 Vereinen gibt es 3 Gegner und damit 15 Chancen. Du spielst gegen jeden Gegner zweimal, einmal zu Hause und einmal auswärts. Die 15 Chancen müssen also für 6 Spiele reichen.</p>
+  <p style="margin-top:.6rem">Vor jedem Spiel entscheidest du, wie viele Chancen du einsetzt. Jede eingesetzte Chance ist ein Tor. Wer mehr einsetzt als der Gegner, gewinnt. Aber was weg ist, ist weg.</p>
   <h2>So geht's</h2>
   <ol>
     <li>Registriere dich mit Name, E-Mail und Passwort und bestätige die E-Mail über den Link.</li>
     <li>Gründe deinen Verein: Name, Kürzel, Farben und, wenn du magst, ein Logo.</li>
-    <li>Warte, bis der Administrator die Saison startet. Danach siehst du unter „Mein Verein“ dein Budget und deine Spiele.</li>
+    <li>Warte, bis der Administrator die Saison startet. Danach siehst du unter „Mein Verein“ dein Budget und deine Spiele. Chancen, die du schon für kommende Spiele eingetragen hast, gelten als verplant und stehen nicht mehr frei zur Verfügung.</li>
     <li>Trag bei jedem Spiel bis zum Abgabeschluss deine Chancen ein. Ändern kannst du bis dahin beliebig oft.</li>
     <li>Nach dem Abgabeschluss wird der Spieltag ausgewertet. Ergebnisse, Tabelle und Spielberichte stehen dann in der Zeitung.</li>
   </ol>
   <h2>Die wichtigsten Regeln</h2>
   <ul>
-    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Du kannst bis zu drei Wochen im Voraus planen, geplante Chancen sind reserviert.</li>
-    <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen nur, ob du schon abgegeben hast.</li>
+    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Bis zum Abgabeschluss kannst du beliebig oft ändern oder löschen. Du kannst bis zu drei Wochen im Voraus planen, geplante Chancen sind reserviert.</li>
+    <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen vor dem Spiel nur, ob du schon abgegeben hast. Nach der Auswertung kann jeder am Ergebnis ablesen, wie viele Chancen du gesetzt hast.</li>
     <li><strong>Ergebnis:</strong> Deine Chancen sind deine Tore. Sieg 3 Punkte, Unentschieden 1, Niederlage 0.</li>
-    <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen.</li>
-    <li><strong>Inaktiv:</strong> Nach vier vergessenen Abgaben in Folge wird dein Verein inaktiv. Dann setzt die Automatik pro Spiel bis zu 2 Chancen. Unter „Mein Verein“ kannst du den Wiedereinstieg beantragen.</li>
+    <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen. Abgezogen wird zuerst bei deiner am weitesten entfernten Planung, danach vom freien Budget. Hast du weniger als 2 Chancen, wird nur der Rest abgezogen.</li>
+    <li><strong>Kein Minus:</strong> Dein Budget fällt nie unter 0. Wer alles verbraucht hat, spielt den Rest der Saison mit 0 Toren.</li>
+    <li><strong>Inaktiv:</strong> Nach vier vergessenen Abgaben in Folge wird dein Verein inaktiv. Ab dem nächsten Spiel setzt die Automatik pro Spiel bis zu 2 Chancen. Unter „Mein Verein“ kannst du den Wiedereinstieg beantragen.</li>
     <li><strong>Tabelle:</strong> Bei Punktgleichheit zählen nacheinander Tordifferenz, Siege, direkter Vergleich, höchster Saisonsieg und geringste Niederlage.</li>
-    <li><strong>Meisterprämie:</strong> Die Plätze 1 bis 5 bekommen zum Start der nächsten Saison Zusatzchancen. Wie viele, steht unter der Tabelle.</li>
+    <li><strong>Meisterprämie:</strong> Die Plätze 1 bis 5 bekommen zum Start der nächsten Saison Zusatzchancen, sofern sie dann wieder mitspielen. Wie viele, steht unter der Tabelle.</li>
     <li><strong>Saisonende:</strong> Nicht eingesetzte Chancen verfallen.</li>
     <li><strong>Meistersterne:</strong> 1 Stern ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10 und 5 ab 20 Titeln.</li>
   </ul>
@@ -895,6 +997,7 @@ const AKTION = {
   saison_angelegt: 'Saison angelegt', manager_zugeordnet: 'Manager zugeordnet', teilnehmer_hinzugefuegt: 'Verein aufgenommen',
   teilnehmer_entfernt: 'Verein entfernt', spielplan_erstellt: 'Spielplan erstellt', saison_gestartet: 'Saison gestartet',
   saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', verein_gegruendet: 'Verein gegründet', verein_angelegt: 'Verein angelegt', verein_bearbeitet: 'Verein bearbeitet', spieltag_verschoben: 'Spieltag verschoben', spieltage_pro_woche: 'Spieltage pro Woche geändert',
+  spitzname_gesetzt: 'Spitzname geändert', derbys_gesetzt: 'Derbys festgelegt',
   meldung_veroeffentlicht: 'Meldung veröffentlicht', meldung_bearbeitet: 'Meldung bearbeitet', meldung_geloescht: 'Meldung gelöscht',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
@@ -911,7 +1014,7 @@ async function viewAdmin() {
     api.select('matchdays', 'id,number,round,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] }),
     api.select('profiles', 'user_id,display_name,is_admin', { order: [['display_name', true]] }),
     api.select('change_log', 'id,at,action,reason', { order: [['id', false]], limit: 30 }),
-    api.select('news', 'id,title,body,created_at', { order: [['created_at', false]], limit: 20 }),
+    api.select('v_news', 'id,title,body,created_at,until_kind,until_season,until_number,active', { order: [['created_at', false]], limit: 30 }),
   ]);
   const matches = mds.length ? await api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals', { in: { matchday_id: mds.map(d => d.id) } }) : [];
   const inSeason = new Set(sc.map(x => x.club_id));
@@ -924,9 +1027,11 @@ async function viewAdmin() {
     <form class="stack" data-submit="news">
       <label>Überschrift<input type="text" name="title" required maxlength="120" value="${en ? esc(en.title) : ''}"></label>
       <label>Text<textarea name="body" rows="5" maxlength="4000" style="font:inherit;border:1px solid #b9c6be;border-radius:4px;padding:.5rem .6rem">${en ? esc(en.body) : ''}</textarea></label>
+      <div class="row"><label>In der Zeitung bis<select name="until">${[['saisonende', 'Saisonende (' + esc(s.name) + ')'], ['auswertung', 'zur nächsten Auswertung'], ['spieltag', 'nach Spieltag …'], ['dauerhaft', 'dauerhaft']].map(([v, l]) => `<option value="${v}"${(en ? en.until_kind : 'saisonende') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Spieltag<input type="number" name="until_number" min="1" step="1" style="width:5rem" value="${en && en.until_number ? en.until_number : ''}" placeholder="–"></label></div>
       <div class="row"><button class="primary" type="submit">${en ? 'Änderung speichern' : 'Veröffentlichen'}</button>${en ? '<button class="link" type="button" data-act="newsclose">Abbrechen</button>' : ''}</div>
     </form>
-    ${news.length ? `<table class="adm" style="margin-top:1rem"><tbody>${news.map(n => `<tr><td class="small muted" style="white-space:nowrap">${fmtStamp.format(new Date(n.created_at))}</td><td>${esc(n.title)}</td><td class="num" style="white-space:nowrap"><button class="link" data-act="newsedit" data-id="${n.id}">Bearbeiten</button><button class="link" data-act="newsdel" data-id="${n.id}">Löschen</button></td></tr>`).join('')}</tbody></table>` : ''}
+    ${news.length ? `<table class="adm" style="margin-top:1rem"><tbody>${news.map(n => `<tr><td class="small muted" style="white-space:nowrap">${fmtStamp.format(new Date(n.created_at))}</td><td>${esc(n.title)}<br><span class="small ${n.active ? '' : 'muted'}">${n.active ? 'in der Zeitung' : 'abgelaufen'} · ${{ saisonende: 'bis Saisonende', auswertung: 'bis zur nächsten Auswertung', spieltag: 'bis nach Spieltag ' + n.until_number, dauerhaft: 'dauerhaft' }[n.until_kind]}</span></td><td class="num" style="white-space:nowrap"><button class="link" data-act="newsedit" data-id="${n.id}">Bearbeiten</button><button class="link" data-act="newsdel" data-id="${n.id}">Löschen</button></td></tr>`).join('')}</tbody></table>` : ''}
   </div>`);
 
   // Teilnehmer
@@ -950,6 +1055,11 @@ async function viewAdmin() {
       <div class="row"><label style="flex:1 1 14rem">Vereinsname<input type="text" name="name" required minlength="2" maxlength="40" value="${esc(c.name)}"></label>
       <label>Kürzel<input type="text" name="short" required minlength="2" maxlength="5" pattern="[A-Za-z0-9ÄÖÜäöü]{2,5}" value="${esc(c.short_name)}" style="text-transform:uppercase;width:7rem"></label></div>
       ${colorFields(c.colors)}
+      ${nickFields(c)}
+      <div class="row">${[['erz', 1, 'Erzrivale'], ['derby', 2, 'Derby-Gegner']].map(([n, rk, l]) => {
+        const cur = (S.derbies.find(d => d.club_id === c.id && d.rank === rk) || {}).rival_id;
+        return `<label>${l}<select name="${n}"><option value="">keiner</option>${S.clubs.filter(o => o.id !== c.id).map(o => `<option value="${o.id}"${o.id === cur ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`;
+      }).join('')}</div>
       <label class="datei small">${c.logo_path ? 'Logo ersetzen' : 'Logo hochladen'} (optional)<input type="file" name="logo" accept="image/png,image/jpeg"></label>
       <div class="row"><button class="primary" type="submit">Speichern</button><button class="link" type="button" data-act="editclose">Abbrechen</button></div>
     </form></td></tr>` : ''}`).join('')}</tbody></table>
@@ -1007,6 +1117,7 @@ async function viewAdmin() {
         const form = S.moveOpen === d.id ? `<tr><td colspan="4"><form class="inline-form" data-submit="move" data-md="${d.id}">
             <label class="sr" for="mv-${d.id}">Neuer Abgabeschluss</label><input id="mv-${d.id}" type="datetime-local" name="dl" required value="${isoToBerlinLocal(d.deadline)}">
             <label class="sr" for="mr-${d.id}">Grund</label><input id="mr-${d.id}" type="text" name="reason" required placeholder="Grund, z. B. Feiertag">
+            <label class="small" style="display:inline-flex;align-items:center;gap:.35rem"><input type="checkbox" name="publish" checked>In der Zeitung melden</label>
             <button class="primary" type="submit">Verschieben</button><button class="link" type="button" data-act="moveclose">Abbrechen</button></form></td></tr>` : '';
         return `<tr><td>${d.number} <span class="muted small">${d.round === 'hin' ? 'Hin' : 'Rück'}</span></td><td>${esc(deadlineText(d.deadline))}</td><td>${stand}</td><td class="num">${btns}</td></tr>${form}`;
       }).join('')}</tbody></table></div>`);
@@ -1065,6 +1176,7 @@ async function render() {
       $app.innerHTML = html;
       const ff = $app.querySelector('form[data-submit=foundclub]');
       if (ff) updatePreview(ff);
+      $app.querySelectorAll('[data-nickvorschau]').forEach(el => nickVorschau(el.closest('form')));
     }
   } catch (e) {
     if (seq === renderSeq) $app.innerHTML = `<div class="empty"><h2>Das hat nicht geklappt</h2><p class="error">${esc(e.message)}</p><p><button class="secondary" data-act="reload">Neu laden</button></p></div>`;
@@ -1160,13 +1272,18 @@ document.addEventListener('change', async ev => {
 document.addEventListener('input', ev => {
   const f = ev.target.closest('form[data-submit=foundclub]');
   if (f) updatePreview(f);
+  const nf = ev.target.closest('form');
+  if (nf && nf.querySelector('[data-nickvorschau]')) nickVorschau(nf);
 });
 
 function readClubForm(fd) {
   const name = String(fd.get('name') || '').trim();
   const short = String(fd.get('short') || '').trim().toUpperCase();
   if (!/^[A-Z0-9ÄÖÜ]{2,5}$/.test(short)) throw new Error('Das Kürzel braucht 2 bis 5 Großbuchstaben oder Ziffern.');
-  return { name, short, colors: readColors(fd) };
+  const nick = String(fd.get('nick') || '').trim();
+  if (/^(der|die|das)\s/i.test(nick)) throw new Error('Bitte den Spitznamen ohne Artikel eingeben, den Artikel wählst du daneben.');
+  if (nick && nick.length < 2) throw new Error('Der Spitzname braucht mindestens 2 Zeichen.');
+  return { name, short, colors: readColors(fd), nick, genus: fd.get('genus') || 'pl' };
 }
 
 document.addEventListener('submit', async ev => {
@@ -1229,6 +1346,7 @@ document.addEventListener('submit', async ev => {
     let logoErr = null;
     return act(btn, async () => {
       const id = await api.rpc('create_my_club', { p_name: v.name, p_short: v.short, p_colors: v.colors });
+      if (v.nick) await api.rpc('set_club_nick', { p_club: id, p_nick: v.nick, p_genus: v.genus });
       if (file && file.size) { try { await uploadClubLogo(id, file); } catch (e) { logoErr = e.message; } }
       await reloadBase();
     }, () => logoErr ? `Verein gegründet. Das Logo hat nicht geklappt: ${logoErr}` : 'Verein gegründet. Willkommen in der Liga!');
@@ -1238,6 +1356,8 @@ document.addEventListener('submit', async ev => {
     const file = fd.get('logo');
     return act(btn, async () => {
       await api.rpc('admin_update_club', { p_club: f.dataset.club, p_name: v.name, p_short: v.short, p_colors: v.colors });
+      await api.rpc('set_club_nick', { p_club: f.dataset.club, p_nick: v.nick || null, p_genus: v.nick ? v.genus : null });
+      await api.rpc('admin_set_derbies', { p_club: f.dataset.club, p_erz: fd.get('erz') || null, p_derby: fd.get('derby') || null });
       if (file && file.size) await uploadClubLogo(f.dataset.club, file);
       S.editClub = null;
       await reloadBase();
@@ -1251,7 +1371,10 @@ document.addEventListener('submit', async ev => {
     const title = String(fd.get('title') || '').trim(), body = String(fd.get('body') || '');
     if (!title) { toast('Bitte eine Überschrift eingeben.', 'err'); return; }
     const wasEdit = S.editNews;
-    return act(btn, async () => { await api.rpc('admin_save_news', { p_id: S.editNews, p_title: title, p_body: body }); S.editNews = null; }, wasEdit ? 'Meldung gespeichert.' : 'Meldung veröffentlicht. Sie steht jetzt in der Zeitung.');
+    const until = fd.get('until') || 'saisonende';
+    const num = String(fd.get('until_number') || '').trim();
+    if (until === 'spieltag' && !/^\d+$/.test(num)) { toast('Bitte die Nummer des Spieltags eingeben.', 'err'); return; }
+    return act(btn, async () => { await api.rpc('admin_save_news', { p_id: S.editNews, p_title: title, p_body: body, p_until: until, p_season: S.season.id, p_number: until === 'spieltag' ? Number(num) : null }); S.editNews = null; }, wasEdit ? 'Meldung gespeichert.' : 'Meldung veröffentlicht. Sie steht jetzt in der Zeitung.');
   }
   if (t === 'maxweek') {
     const n = String(fd.get('max')).trim();
@@ -1260,7 +1383,7 @@ document.addEventListener('submit', async ev => {
   }
   if (t === 'move') {
     return act(btn, async () => {
-      await api.rpc('admin_move_matchday', { p_matchday: f.dataset.md, p_new_deadline: berlinToIso(fd.get('dl')), p_reason: fd.get('reason').trim() });
+      await api.rpc('admin_move_matchday', { p_matchday: f.dataset.md, p_new_deadline: berlinToIso(fd.get('dl')), p_reason: fd.get('reason').trim(), p_publish: !!fd.get('publish') });
       S.moveOpen = null;
     }, 'Spieltag verschoben.');
   }
