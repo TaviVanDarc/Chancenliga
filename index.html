@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5b3a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f2c230'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,800&display=swap" rel="stylesheet">
 <style>
 :root {
   --rasen: #1f5b3a;
@@ -21,6 +21,8 @@
   --weiss: #ffffff;
   --cond: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --zeitung: "Newsreader", Georgia, "Times New Roman", serif;
+  --gold: #c9a227;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -37,11 +39,12 @@ button, input, select { font: inherit; color: inherit; }
 .small { font-size: .875rem; }
 
 /* Kopfzeile */
-#bar { background: var(--rasen); color: var(--weiss); }
-.bar-in { max-width: 1000px; margin: 0 auto; padding: .6rem 1rem; display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+#bar { background: var(--rasen); color: var(--weiss); position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 var(--rasen-dk); }
+.bar-in { max-width: 1140px; margin: 0 auto; padding: .6rem 1rem; display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
 .brand { font: 700 1.6rem/1 var(--cond); color: var(--weiss); text-decoration: none; letter-spacing: .01em; }
 #bar nav { display: flex; gap: .25rem; flex-wrap: wrap; }
-.tab { background: none; border: 0; color: #d8e7dd; padding: .45rem .6rem; cursor: pointer; font: 600 1.05rem/1 var(--cond); border-bottom: 3px solid transparent; }
+.tab { white-space: nowrap; }
+.tab { background: none; border: 0; color: #d8e7dd; padding: .45rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--cond); border-bottom: 3px solid transparent; }
 .tab:hover { color: var(--weiss); }
 .tab.on { color: var(--weiss); border-bottom-color: var(--gelb); }
 .who { margin-left: auto; display: flex; align-items: center; gap: .75rem; font-size: .9rem; }
@@ -172,9 +175,89 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 #toast.err { background: var(--rot); }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 
+/* Vereinsbanner */
+.vbanner { --c1: var(--rasen); --c2: #fff; --c3: var(--c2); background: var(--c1); color: var(--vt, #fff); border-radius: 8px; overflow: hidden; margin-bottom: 1.25rem; }
+.vbanner-in { display: flex; align-items: center; gap: 1.1rem; padding: 1.1rem 1.25rem; }
+.vbanner-band { height: 10px; background: linear-gradient(90deg, var(--c2) 0 50%, var(--c3) 50%); }
+.vbanner .wappen { width: 5.5rem; height: 5.5rem; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.vbanner .wappen-farbe { width: 4.6rem; height: 3rem; border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); flex: none; }
+.vbanner h1 { font-size: 2.4rem; }
+.vbanner .meta { font-size: .95rem; opacity: .9; margin-top: .25rem; }
+.sterne { color: var(--gold); letter-spacing: .1em; font-size: 1.25rem; line-height: 1; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.sterne-klein { color: var(--gold); font-size: .8rem; letter-spacing: .05em; margin-left: .35rem; }
+.fakten { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.fakt { background: var(--weiss); border: 1px solid var(--linie); border-radius: 6px; padding: .75rem .9rem; }
+.fakt b { display: block; font: 700 1.9rem/1.1 var(--cond); }
+.fakt span { color: var(--grau); font-size: .875rem; }
+.form { display: inline-flex; gap: 3px; }
+.form .tag { min-width: 1.4rem; text-align: center; }
+button.clublink { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; display: inline-flex; align-items: center; gap: .45rem; }
+button.clublink:hover .cn { text-decoration: underline; }
+.ergliste { list-style: none; margin: 0; padding: 0; }
+.ergliste li { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .6rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--linie); }
+.ergliste li > .tag { justify-self: end; }
+
+/* Zeitung */
+.zeitung { background: var(--weiss); border: 1px solid var(--linie); border-radius: 4px; padding: 1.25rem 1.5rem 1.75rem; font-family: var(--zeitung); color: var(--tinte); }
+.kopf { text-align: center; border-bottom: 3px double var(--tinte); padding-bottom: .6rem; margin-bottom: 1.25rem; }
+.kopf .titelzeile { font: 800 3.1rem/1 var(--zeitung); letter-spacing: -.01em; }
+.kopf .datumzeile { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--tinte); margin-top: .6rem; padding-top: .35rem; font-size: .9rem; }
+.zgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.75rem; }
+.zgrid > aside { border-left: 1px solid var(--linie); padding-left: 1.5rem; }
+.aufmacher h2 { font: 800 2.3rem/1.08 var(--zeitung); margin-bottom: .6rem; }
+.aufmacher p { font-size: 1.15rem; line-height: 1.55; }
+.zeitung h3 { font: 600 1.25rem/1.2 var(--zeitung); }
+.rubrik { font: 600 .8rem/1 var(--body); letter-spacing: .08em; color: var(--grau); border-bottom: 1px solid var(--tinte); padding-bottom: .3rem; margin: 1.6rem 0 .8rem; }
+.bericht + .bericht { border-top: 1px solid var(--linie); padding-top: .8rem; margin-top: .8rem; }
+.bericht p { margin-top: .25rem; line-height: 1.5; }
+.meldung p { white-space: pre-line; line-height: 1.55; margin-top: .3rem; }
+.meldung + .meldung { border-top: 1px solid var(--linie); padding-top: .8rem; margin-top: .8rem; }
+.datum { font: 400 .8rem/1.2 var(--body); color: var(--grau); }
+.zeitung .ergliste li { grid-template-columns: 1fr auto 1fr; font-family: var(--body); font-size: .92rem; }
+.zeitung .ergliste li > :first-child { justify-self: end; text-align: right; }
+.minitab { width: 100%; border-collapse: collapse; font-family: var(--body); font-size: .92rem; }
+.minitab td { padding: .3rem .2rem; border-bottom: 1px solid var(--linie); }
+.minitab td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.zeitung .link { font-family: var(--body); }
+
+/* Info */
+.info { max-width: 44rem; }
+.info h2 { margin: 1.75rem 0 .5rem; }
+.info p, .info li { line-height: 1.6; }
+.info ol, .info ul { padding-left: 1.3rem; margin: .4rem 0; }
+.info details { border-top: 1px solid var(--linie); padding: .6rem 0; }
+.info details summary { font-weight: 600; color: var(--tinte); font-size: 1rem; }
+.info details p { margin-top: .4rem; }
+
+.box { overflow-x: auto; }
+.steck .kurzname { display: none; }
+
 @media (max-width: 720px) {
   h1 { font-size: 1.9rem; }
-  .who { margin-left: 0; width: 100%; justify-content: space-between; }
+  .bar-in { gap: .35rem .75rem; padding: .45rem .75rem; }
+  .brand { font-size: 1.35rem; }
+  #bar nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #bar nav::-webkit-scrollbar { display: none; }
+  .who { order: 2; width: auto; margin-left: auto; gap: .5rem; font-size: .85rem; }
+  .who > span { display: none; }
+  main { padding: 1rem .75rem 3rem; }
+  .steckbrett { padding: .35rem; }
+  .steck { min-width: 0; }
+  .steck .opt { display: none; }
+  .steck .langname { display: none; }
+  .steck .kurzname { display: inline; }
+  .steck td, .steck th { padding-left: .35rem; padding-right: .35rem; }
+  .zeitung { padding: 1rem; }
+  .kopf .titelzeile { font-size: 2.1rem; }
+  .zgrid { grid-template-columns: 1fr; }
+  .zgrid > aside { border-left: 0; padding-left: 0; border-top: 3px double var(--tinte); padding-top: .5rem; }
+  .aufmacher h2 { font-size: 1.7rem; }
+  .vbanner-in { padding: .9rem; gap: .8rem; }
+  .vbanner .wappen { width: 4rem; height: 4rem; }
+  .vbanner h1 { font-size: 1.7rem; }
+  .ergliste li { grid-template-columns: auto 1fr auto; }
+  .ergliste li .md-ort { display: none; }
+  .who select { max-width: 7.5rem; font-size: .8rem; }
   .md { grid-template-columns: 1fr; }
   .md-side { justify-self: start; text-align: left; justify-items: start; }
   .paarung { grid-template-columns: 1fr; gap: .2rem; }
@@ -309,6 +392,29 @@ function crest(c) {
 }
 const logoImg = (c, cls = 'vlogo') => c && c.logo_path ? `<img class="${cls}" src="${esc(api.logoUrl(c.logo_path))}" alt="" loading="lazy">` : '';
 const badge = c => (c && c.logo_path) ? logoImg(c) : crest(c);
+const sterneZahl = n => n >= 20 ? 5 : n >= 10 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
+const titel = id => (S.titles && S.titles[id]) || 0;
+function sterne(id, cls = 'sterne-klein') {
+  const n = sterneZahl(titel(id));
+  if (!n) return '';
+  const t = titel(id);
+  return `<span class="${cls}" title="${t} Meistertitel" aria-label="${t} Meistertitel">${'★'.repeat(n)}</span>`;
+}
+function textFarbe(hex) {
+  if (!HEX.test(hex)) return '#ffffff';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? '#ffffff' : '#17221d';
+}
+function vereinsBanner(c, meta = '') {
+  const cols = clubColors(c);
+  const c1 = cols[0], c2 = cols[1] || cols[0], c3 = cols[2] || c2;
+  const bild = c.logo_path ? `<img class="wappen" src="${esc(api.logoUrl(c.logo_path))}" alt="Wappen ${esc(c.name)}">` : `<span class="wappen-farbe" style="background:${crestBg(cols)}" aria-hidden="true"></span>`;
+  return `<div class="vbanner" style="--c1:${c1};--c2:${c2};--c3:${c3};--vt:${textFarbe(c1)}">
+    <div class="vbanner-in">${bild}<div>${sterne(c.id, 'sterne')}<h1>${esc(c.name)}</h1><p class="meta">${meta}</p></div></div>
+    <div class="vbanner-band" aria-hidden="true"></div></div>`;
+}
+const clubLink = c => c ? `<button class="clublink" type="button" data-act="club" data-club="${c.id}">${badge(c)}<span class="cn">${esc(c.name)}</span></button>` : '<span class="muted">unbekannt</span>';
 const clubLabel = (c, full = true) => c ? `<span class="club">${badge(c)}${esc(full ? c.name : c.short_name)}</span>` : '<span class="muted">unbekannt</span>';
 
 // Bild verkleinern (max. 256 px), PNG bleibt PNG, sonst JPG
@@ -361,16 +467,23 @@ const empty = (title, text) => `<div class="empty"><h2>${esc(title)}</h2>${text 
 // ---------- Zustand ----------
 const S = {
   user: null, profile: null, clubs: [], clubById: {}, seasons: [], season: null,
-  myClubs: [], actClub: null, view: 'verein', authMode: 'login', moveOpen: null, editClub: null,
+  myClubs: [], actClub: null, view: 'zeitung', authMode: 'login', moveOpen: null, editClub: null,
+  managers: {}, titles: {}, clubView: null, editNews: null,
 };
-const VIEWS_ALLOWED = ['verein', 'tabelle', 'spieltage', 'admin'];
+const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'admin'];
 
 async function loadBase() {
-  const [prof, clubs, seasons] = await Promise.all([
+  const [prof, clubs, seasons, mgr, champs] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
     api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path', { order: [['short_name', true]] }),
     api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme', { order: [['created_at', false]] }),
+    api.select('v_club_managers', 'club_id,display_name'),
+    api.rpc('champions'),
   ]);
+  S.managers = Object.fromEntries(mgr.map(m => [m.club_id, m.display_name]));
+  S.champions = champs || [];
+  S.titles = {};
+  for (const ch of S.champions) S.titles[ch.club_id] = (S.titles[ch.club_id] || 0) + 1;
   S.profile = prof[0] || { display_name: S.user.email, is_admin: false };
   S.clubs = clubs;
   S.clubById = Object.fromEntries(clubs.map(c => [c.id, c]));
@@ -387,13 +500,13 @@ async function loadBase() {
 function renderBar() {
   if (!S.user) { $bar.hidden = true; $bar.innerHTML = ''; return; }
   $bar.hidden = false;
-  const tabs = [['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage']];
+  const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage'], ['historie', 'Historie'], ['info', 'Info']];
   if (S.profile && S.profile.is_admin) tabs.push(['admin', 'Verwaltung']);
   const seasonPart = S.seasons.length > 1
     ? `<label class="sr" for="seasonSel">Saison</label><select id="seasonSel" data-change="season">${S.seasons.map(s => `<option value="${s.id}"${S.season && S.season.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
     : (S.season ? `<span>${esc(S.season.name)}</span>` : '');
   $bar.innerHTML = `<div class="bar-in">
-    <a class="brand" href="#verein" data-act="nav" data-view="verein">Chancenliga</a>
+    <a class="brand" href="#zeitung" data-act="nav" data-view="zeitung">Chancenliga</a>
     <nav aria-label="Bereiche">${tabs.map(([v, l]) => `<button class="tab${S.view === v ? ' on' : ''}" data-act="nav" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
     <div class="who">${seasonPart}<span>${esc(S.profile ? S.profile.display_name : '')}</span><button class="link" data-act="logout">Abmelden</button></div>
   </div>`;
@@ -434,7 +547,7 @@ async function viewVerein() {
     }
   }
   const club = S.clubById[S.actClub];
-  const head = c => `<div class="view-head"><h1 class="titel">${c ? (c.logo_path ? logoImg(c, 'logo-gross') : crest(c)) + esc(c.name) : 'Mein Verein'}</h1>${switcher}</div>
+  const head = c => `${switcher ? `<div class="view-head" style="justify-content:flex-end">${switcher}</div>` : ''}${c ? vereinsBanner(c, `${S.managers[c.id] ? 'Manager: ' + esc(S.managers[c.id]) + ' · ' : ''}<button class="link" style="color:inherit;padding:0" data-act="club" data-club="${c.id}">Öffentliche Vereinsseite</button>`) : '<div class="view-head"><h1>Mein Verein</h1></div>'}
     ${c ? `<div class="logo-wahl"><label class="datei small">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)<input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}"></label></div>` : ''}`;
   if (!club && !S.profile.is_admin) return foundClubForm();
   if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
@@ -560,14 +673,14 @@ async function viewTabelle() {
   if (!rows.length) return `<div class="view-head"><h1>Tabelle</h1></div>` + empty('Noch keine Vereine in der Saison', '');
   return `<div class="view-head"><h1>Tabelle</h1><span class="muted">${esc(s.name)}</span></div>
   <div class="steckbrett"><table class="steck">
-    <thead><tr><th class="l"><span class="sr">Platz</span></th><th class="l">Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Pkt.</th></tr></thead>
+    <thead><tr><th class="l"><span class="sr">Platz</span></th><th class="l">Verein</th><th>Sp.</th><th class="opt">S</th><th class="opt">U</th><th class="opt">N</th><th class="opt">Tore</th><th>Diff.</th><th>Pkt.</th></tr></thead>
     <tbody>${rows.map(r => {
       const c = S.clubById[r.club_id] || { short_name: r.short_name, name: r.name };
       return `<tr class="${r.rank === 1 && r.played > 0 ? 'meister' : ''}">
         <td class="platz">${r.rank}</td>
-        <td class="verein"><span class="club">${badge(c)}${esc(r.name)}</span>${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
-        <td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td>
-        <td>${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td>
+        <td class="verein"><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(c)}<span class="cn"><span class="langname">${esc(r.name)}</span><span class="kurzname">${esc(r.short_name)}</span></span></button>${sterne(r.club_id)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
+        <td>${r.played}</td><td class="opt">${r.won}</td><td class="opt">${r.drawn}</td><td class="opt">${r.lost}</td>
+        <td class="opt">${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td>
         <td class="pkt">${r.points}</td></tr>`;
     }).join('')}</tbody></table></div>
   ${praemienText(s)}<p class="regel">Bei Punktgleichheit entscheiden nacheinander: Tordifferenz, Anzahl Siege, direkter Vergleich, höchster Saisonsieg, geringste Saisonniederlage. Bleibt es gleich, teilen sich die Vereine den Platz.</p>`;
@@ -590,6 +703,9 @@ async function viewSpieltage() {
   const open = matches.filter(m => !mds.find(d => d.id === m.matchday_id).evaluated_at).map(m => m.id);
   const status = open.length ? await api.select('v_submission_status', 'match_id,club_id,submitted', { in: { match_id: open } }) : [];
   const done = new Set(status.filter(x => x.submitted).map(x => x.match_id + x.club_id));
+  const evalIds = mds.filter(d => d.evaluated_at).map(d => d.id);
+  const reps = evalIds.length ? await api.select('match_reports', 'match_id,headline', { in: { matchday_id: evalIds } }) : [];
+  const repBy = Object.fromEntries(reps.map(r => [r.match_id, r.headline]));
   const teilnehmer = [...new Set(matches.flatMap(m => [m.home_club_id, m.away_club_id]))];
   const flag = (m, cid) => `<span class="small muted"><span class="dot${done.has(m.id + cid) ? ' ja' : ''}"></span>${done.has(m.id + cid) ? 'abgegeben' : 'offen'}</span>`;
 
@@ -601,12 +717,176 @@ async function viewSpieltage() {
       ${ms.map(m => {
         const h = S.clubById[m.home_club_id], a = S.clubById[m.away_club_id];
         const mitte = d.evaluated_at ? `<span class="ergebnis">${m.home_goals} : ${m.away_goals}</span>` : '<span class="muted">–</span>';
-        return `<div class="paarung"><div class="heim">${clubLabel(h)}${d.evaluated_at ? '' : '<br>' + flag(m, m.home_club_id)}</div>
-          <div class="mitte">${mitte}</div><div>${clubLabel(a)}${d.evaluated_at ? '' : '<br>' + flag(m, m.away_club_id)}</div></div>`;
+        return `<div class="paarung"><div class="heim">${clubLink(h)}${d.evaluated_at ? '' : '<br>' + flag(m, m.home_club_id)}</div>
+          <div class="mitte">${mitte}</div><div>${clubLink(a)}${d.evaluated_at ? '' : '<br>' + flag(m, m.away_club_id)}</div></div>
+          ${repBy[m.id] ? `<p class="small muted" style="margin:.1rem 0 .4rem;font-style:italic;text-align:center">${esc(repBy[m.id])}</p>` : ''}`;
       }).join('')}
       ${frei.length ? `<p class="frei">Spielfrei: ${frei.map(c => esc(c.name)).join(', ')}</p>` : ''}
     </div>`;
   }).join('');
+}
+
+// ---------- Zeitung ----------
+const fmtZDatum = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtNDatum = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' });
+async function viewZeitung() {
+  const s = S.season;
+  const news = await api.select('news', 'id,title,body,created_at', { order: [['created_at', false]], limit: 8 });
+  let last = null, next = null, matches = [], reps = [], table = [];
+  if (s) {
+    const mds = await api.select('matchdays', 'id,number,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] });
+    last = mds.filter(d => d.evaluated_at).sort((a, b) => new Date(b.evaluated_at) - new Date(a.evaluated_at))[0] || null;
+    next = mds.filter(d => !d.evaluated_at).sort((a, b) => new Date(a.deadline) - new Date(b.deadline))[0] || null;
+    if (last) {
+      [matches, reps] = await Promise.all([
+        api.select('matches', 'id,home_club_id,away_club_id,home_goals,away_goals', { eq: { matchday_id: last.id } }),
+        api.select('match_reports', 'match_id,headline,body,weight', { eq: { matchday_id: last.id } }),
+      ]);
+    }
+    if (s.status !== 'planung') table = await api.rpc('league_table', { p_season: s.id });
+  }
+  reps.sort((a, b) => b.weight - a.weight);
+  let auf, restNews = news;
+  if (reps.length) auf = { h: reps[0].headline, b: reps[0].body };
+  else if (news.length) { auf = { h: news[0].title, b: news[0].body, d: news[0].created_at }; restNews = news.slice(1); }
+  else auf = { h: 'Willkommen in der Chancenliga', b: s ? 'Sobald der erste Spieltag ausgewertet ist, stehen hier die Ergebnisse und Spielberichte.' : 'Noch läuft keine Saison. Sobald es losgeht, steht es hier.' };
+
+  const weitere = reps.slice(1).map(r => `<article class="bericht"><h3>${esc(r.headline)}</h3><p>${esc(r.body)}</p></article>`).join('');
+  const meldungen = restNews.map(n => `<article class="meldung"><h3>${esc(n.title)}</h3><span class="datum">${fmtNDatum.format(new Date(n.created_at))}</span><p>${esc(n.body)}</p></article>`).join('');
+  const erg = matches.map(m => `<li><span>${clubLink(S.clubById[m.home_club_id])}</span><b>${m.home_goals}:${m.away_goals}</b><span>${clubLink(S.clubById[m.away_club_id])}</span></li>`).join('');
+  const mini = table.slice(0, 6).map(r => `<tr><td class="n">${r.rank}.</td><td><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(S.clubById[r.club_id])}<span class="cn">${esc(r.name)}</span></button></td><td class="n">${r.played}</td><td class="n"><b>${r.points}</b></td></tr>`).join('');
+
+  const ohneVerein = !S.profile.is_admin && !S.myClubs.length
+    ? `<div class="banner" style="margin-bottom:1rem"><p><strong>Du hast noch keinen Verein.</strong> Gründe ihn jetzt, damit du in der nächsten Saison mitspielen kannst.</p><button class="primary" data-act="nav" data-view="verein">Verein gründen</button></div>` : '';
+  return `${ohneVerein}<div class="zeitung">
+    <header class="kopf"><div class="titelzeile">Chancenliga-Kurier</div>
+      <div class="datumzeile"><span>${fmtZDatum.format(new Date())}</span><span>${s ? esc(s.name) : ''}</span><span>${last ? `nach Spieltag ${last.number}` : ''}</span></div></header>
+    <div class="zgrid">
+      <div>
+        <article class="aufmacher"><h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p></article>
+        ${weitere ? `<div class="rubrik">Weitere Spiele</div>${weitere}` : ''}
+        ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
+        ${S.profile.is_admin ? `<p style="margin-top:1.25rem"><button class="link" data-act="nav" data-view="admin">Meldung schreiben</button></p>` : ''}
+      </div>
+      <aside>
+        ${last ? `<div class="rubrik" style="margin-top:0">Ergebnisse Spieltag ${last.number}</div><ul class="ergliste">${erg}</ul>` : ''}
+        ${mini ? `<div class="rubrik">Tabelle</div><table class="minitab"><tbody>${mini}</tbody></table><p style="margin-top:.4rem"><button class="link" data-act="nav" data-view="tabelle">Ganze Tabelle</button></p>` : ''}
+        ${next ? `<div class="rubrik">Nächster Abgabeschluss</div><p style="font-family:var(--body)">Spieltag ${next.number}: ${esc(deadlineText(next.deadline))}</p>` : ''}
+      </aside>
+    </div></div>`;
+}
+
+// ---------- Öffentliche Vereinsseite ----------
+async function viewClub() {
+  const c = S.clubById[S.clubView];
+  if (!c) return empty('Verein nicht gefunden', '');
+  const s = S.season;
+  let table = [], rows = [];
+  const eternal = await api.rpc('eternal_table');
+  if (s && s.status !== 'planung') {
+    const [t, mds] = await Promise.all([
+      api.rpc('league_table', { p_season: s.id }),
+      api.select('matchdays', 'id,number,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] }),
+    ]);
+    table = t;
+    const ev = mds.filter(d => d.evaluated_at);
+    if (ev.length) {
+      const ms = await api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals', { in: { matchday_id: ev.map(d => d.id) } });
+      rows = ms.filter(m => m.home_club_id === c.id || m.away_club_id === c.id)
+        .map(m => ({ ...m, nr: ev.find(d => d.id === m.matchday_id).number })).sort((a, b) => a.nr - b.nr);
+    }
+  }
+  const me = table.find(r => r.club_id === c.id);
+  const et = (eternal || []).find(r => r.club_id === c.id);
+  const res = m => {
+    const heim = m.home_club_id === c.id;
+    const own = heim ? m.home_goals : m.away_goals, other = heim ? m.away_goals : m.home_goals;
+    return { heim, own, other, k: own > other ? 's' : own < other ? 'n' : 'u', opp: S.clubById[heim ? m.away_club_id : m.home_club_id] };
+  };
+  const formHtml = rows.slice(-5).map(m => { const r = res(m); return `<span class="tag ${r.k}">${{ s: 'S', u: 'U', n: 'N' }[r.k]}</span>`; }).join('');
+  const titelListe = S.champions.filter(x => x.club_id === c.id);
+  const meta = [S.managers[c.id] ? 'Manager: ' + esc(S.managers[c.id]) : 'ohne Manager', esc(c.short_name)].join(' · ');
+  const fakt = (b, t) => `<div class="fakt"><b>${b}</b><span>${t}</span></div>`;
+  return `${vereinsBanner(c, meta)}
+    <div class="fakten">
+      ${fakt(me ? me.rank + '.' : '–', s ? 'Platz in ' + esc(s.name) : 'Platz')}
+      ${fakt(me ? me.points : '–', 'Punkte')}
+      ${fakt(me ? `${me.won}-${me.drawn}-${me.lost}` : '–', 'Siege, Remis, Niederlagen')}
+      ${fakt(formHtml ? `<span class="form">${formHtml}</span>` : '–', 'Form, letzte 5 Spiele')}
+      ${fakt(titelListe.length, titelListe.length === 1 ? 'Meistertitel' : 'Meistertitel')}
+      ${fakt(et ? et.rank + '.' : '–', et ? `Ewige Tabelle, ${et.points} Punkte aus ${et.seasons} ${et.seasons === 1 ? 'Saison' : 'Saisons'}` : 'Ewige Tabelle')}
+    </div>
+    <section><h2 style="margin-bottom:.5rem">Spiele dieser Saison</h2>
+      ${rows.length ? `<ul class="ergliste">${rows.map(m => { const r = res(m); return `<li><span class="muted small">Spieltag ${m.nr}</span><span>gegen ${clubLink(r.opp)} <span class="md-ort">${r.heim ? 'Heim' : 'Auswärts'}</span></span><span class="tag ${r.k}">${r.own}:${r.other}</span></li>`; }).join('')}</ul>` : '<p class="muted">Noch keine Spiele ausgewertet.</p>'}
+    </section>
+    <section><h2 style="margin-bottom:.5rem">Titel</h2>
+      ${titelListe.length ? `<ul>${titelListe.map(x => `<li>Meister ${esc(x.season_name)} mit ${x.points} Punkten</li>`).join('')}</ul>` : '<p class="muted">Noch kein Meistertitel.</p>'}
+    </section>`;
+}
+
+// ---------- Historie ----------
+async function viewHistorie() {
+  const et = await api.rpc('eternal_table');
+  const champs = S.champions;
+  const bySeason = [];
+  for (const ch of champs) {
+    let g = bySeason.find(x => x.id === ch.season_id);
+    if (!g) { g = { id: ch.season_id, name: ch.season_name, clubs: [], pts: ch.points }; bySeason.push(g); }
+    g.clubs.push(S.clubById[ch.club_id]);
+  }
+  if (!bySeason.length && !(et || []).length) return `<div class="view-head"><h1>Historie</h1></div>` + empty('Noch keine Saison beendet', 'Sobald die erste Saison abgeschlossen ist, stehen hier die Meister und die ewige Tabelle.');
+  return `<div class="view-head"><h1>Historie</h1></div>
+    <section><h2 style="margin-bottom:.5rem">Alle Meister</h2>
+      <table class="adm"><thead><tr><th>Saison</th><th>Meister</th><th>Punkte</th></tr></thead><tbody>
+      ${bySeason.map(g => `<tr><td>${esc(g.name)}</td><td>${g.clubs.map(c => clubLink(c) + sterne(c && c.id)).join('<br>')}</td><td class="num">${g.pts}</td></tr>`).join('')}
+      </tbody></table></section>
+    <section><h2 style="margin-bottom:.5rem">Ewige Tabelle</h2>
+      <div class="steckbrett"><table class="steck">
+        <thead><tr><th class="l"><span class="sr">Platz</span></th><th class="l">Verein</th><th class="opt">Saisons</th><th>Sp.</th><th class="opt">S</th><th class="opt">U</th><th class="opt">N</th><th class="opt">Tore</th><th>Diff.</th><th>Titel</th><th>Pkt.</th></tr></thead>
+        <tbody>${(et || []).map(r => { const c = S.clubById[r.club_id] || { name: '?', short_name: '?' }; return `<tr>
+          <td class="platz">${r.rank}</td>
+          <td class="verein"><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(c)}<span class="cn"><span class="langname">${esc(c.name)}</span><span class="kurzname">${esc(c.short_name)}</span></span></button>${sterne(r.club_id)}</td>
+          <td class="opt">${r.seasons}</td><td>${r.played}</td><td class="opt">${r.won}</td><td class="opt">${r.drawn}</td><td class="opt">${r.lost}</td>
+          <td class="opt">${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td><td>${r.titles}</td><td class="pkt">${r.points}</td></tr>`; }).join('')}</tbody>
+      </table></div>
+      <p class="regel">Gezählt werden alle beendeten Saisons. Sterne: 1 ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10, 5 ab 20 Titeln.</p></section>`;
+}
+
+// ---------- Info ----------
+function viewInfo() {
+  return `<div class="info">
+  <div class="view-head"><h1>So funktioniert die Chancenliga</h1></div>
+  <h2>Worum es geht</h2>
+  <p>Jeder Verein bekommt zum Saisonstart ein Budget an Chancen: 5 Chancen pro Gegner, bei 4 Vereinen also 15. Vor jedem Spiel entscheidest du, wie viele davon du einsetzt. Jede eingesetzte Chance ist ein Tor. Wer mehr einsetzt als der Gegner, gewinnt. Aber was weg ist, ist weg: Das Budget muss für die ganze Saison reichen.</p>
+  <h2>So geht's</h2>
+  <ol>
+    <li>Registriere dich mit Name, E-Mail und Passwort und bestätige die E-Mail über den Link.</li>
+    <li>Gründe deinen Verein: Name, Kürzel, Farben und, wenn du magst, ein Logo.</li>
+    <li>Warte, bis der Administrator die Saison startet. Danach siehst du unter „Mein Verein“ dein Budget und deine Spiele.</li>
+    <li>Trag bei jedem Spiel bis zum Abgabeschluss deine Chancen ein. Ändern kannst du bis dahin beliebig oft.</li>
+    <li>Nach dem Abgabeschluss wird der Spieltag ausgewertet. Ergebnisse, Tabelle und Spielberichte stehen dann in der Zeitung.</li>
+  </ol>
+  <h2>Die wichtigsten Regeln</h2>
+  <ul>
+    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Du kannst bis zu drei Wochen im Voraus planen, geplante Chancen sind reserviert.</li>
+    <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen nur, ob du schon abgegeben hast.</li>
+    <li><strong>Ergebnis:</strong> Deine Chancen sind deine Tore. Sieg 3 Punkte, Unentschieden 1, Niederlage 0.</li>
+    <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen.</li>
+    <li><strong>Inaktiv:</strong> Nach vier vergessenen Abgaben in Folge wird dein Verein inaktiv. Dann setzt die Automatik pro Spiel bis zu 2 Chancen. Unter „Mein Verein“ kannst du den Wiedereinstieg beantragen.</li>
+    <li><strong>Tabelle:</strong> Bei Punktgleichheit zählen nacheinander Tordifferenz, Siege, direkter Vergleich, höchster Saisonsieg und geringste Niederlage.</li>
+    <li><strong>Meisterprämie:</strong> Die Plätze 1 bis 5 bekommen zum Start der nächsten Saison Zusatzchancen. Wie viele, steht unter der Tabelle.</li>
+    <li><strong>Saisonende:</strong> Nicht eingesetzte Chancen verfallen.</li>
+    <li><strong>Meistersterne:</strong> 1 Stern ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10 und 5 ab 20 Titeln.</li>
+  </ul>
+  <h2>Häufige Fragen</h2>
+  <details><summary>Kann ich meine Abgabe noch ändern?</summary><p>Ja, bis zum Abgabeschluss beliebig oft. Du kannst sie auch löschen.</p></details>
+  <details><summary>Was passiert, wenn ich 0 eintrage?</summary><p>Das ist eine gültige Abgabe: 0 Tore, aber keine Strafe. Besser als gar nichts einzutragen.</p></details>
+  <details><summary>Sieht mein Gegner, wie viel ich setze?</summary><p>Nein. Vor dem Spiel sieht er nur, dass du abgegeben hast. Nach der Auswertung ist das Ergebnis öffentlich und damit auch deine Tore.</p></details>
+  <details><summary>Was passiert, wenn beide gleich viel setzen?</summary><p>Dann endet das Spiel unentschieden und jeder bekommt einen Punkt.</p></details>
+  <details><summary>Kann ich zusätzliche Chancen bekommen?</summary><p>Nur über die Meisterprämie zum Start der nächsten Saison.</p></details>
+  <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
+  <details><summary>Kann ich meinen Vereinsnamen ändern?</summary><p>Das Logo kannst du jederzeit selbst ändern. Name, Kürzel und Farben ändert der Administrator.</p></details>
+  </div>`;
 }
 
 // ---------- Verwaltung ----------
@@ -615,6 +895,7 @@ const AKTION = {
   saison_angelegt: 'Saison angelegt', manager_zugeordnet: 'Manager zugeordnet', teilnehmer_hinzugefuegt: 'Verein aufgenommen',
   teilnehmer_entfernt: 'Verein entfernt', spielplan_erstellt: 'Spielplan erstellt', saison_gestartet: 'Saison gestartet',
   saison_beendet: 'Saison beendet', spieltag_ausgewertet: 'Spieltag ausgewertet', verein_gegruendet: 'Verein gegründet', verein_angelegt: 'Verein angelegt', verein_bearbeitet: 'Verein bearbeitet', spieltag_verschoben: 'Spieltag verschoben', spieltage_pro_woche: 'Spieltage pro Woche geändert',
+  meldung_veroeffentlicht: 'Meldung veröffentlicht', meldung_bearbeitet: 'Meldung bearbeitet', meldung_geloescht: 'Meldung gelöscht',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
@@ -625,16 +906,28 @@ async function viewAdmin() {
     <form class="row" data-submit="newseason"><label>Name<input type="text" name="name" required maxlength="40" placeholder="z. B. Testsaison 2027"></label><button class="primary" type="submit">Saison anlegen</button></form></div>`;
   if (!s) return `<div class="view-head"><h1>Verwaltung</h1></div><div class="admin-grid">${neueSaison}</div>`;
 
-  const [sc, mds, profiles, log] = await Promise.all([
+  const [sc, mds, profiles, log, news] = await Promise.all([
     api.select('season_clubs', 'club_id,miss_streak,is_inactive,reentry_requested,bonus_chances', { eq: { season_id: s.id } }),
     api.select('matchdays', 'id,number,round,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] }),
     api.select('profiles', 'user_id,display_name,is_admin', { order: [['display_name', true]] }),
     api.select('change_log', 'id,at,action,reason', { order: [['id', false]], limit: 30 }),
+    api.select('news', 'id,title,body,created_at', { order: [['created_at', false]], limit: 20 }),
   ]);
   const matches = mds.length ? await api.select('matches', 'id,matchday_id,home_club_id,away_club_id,home_goals,away_goals', { in: { matchday_id: mds.map(d => d.id) } }) : [];
   const inSeason = new Set(sc.map(x => x.club_id));
   const statusText = { planung: 'in Planung', laufend: 'läuft', beendet: 'beendet' }[s.status];
   const parts = [];
+
+  // Meldungen
+  const en = news.find(n => n.id === S.editNews);
+  parts.push(`<div class="box"><h2>Meldungen</h2><p>Meldungen erscheinen in der Zeitung unter „Aus der Ligaleitung“. Ist noch kein Spieltag ausgewertet, steht die neueste Meldung ganz oben.</p>
+    <form class="stack" data-submit="news">
+      <label>Überschrift<input type="text" name="title" required maxlength="120" value="${en ? esc(en.title) : ''}"></label>
+      <label>Text<textarea name="body" rows="5" maxlength="4000" style="font:inherit;border:1px solid #b9c6be;border-radius:4px;padding:.5rem .6rem">${en ? esc(en.body) : ''}</textarea></label>
+      <div class="row"><button class="primary" type="submit">${en ? 'Änderung speichern' : 'Veröffentlichen'}</button>${en ? '<button class="link" type="button" data-act="newsclose">Abbrechen</button>' : ''}</div>
+    </form>
+    ${news.length ? `<table class="adm" style="margin-top:1rem"><tbody>${news.map(n => `<tr><td class="small muted" style="white-space:nowrap">${fmtStamp.format(new Date(n.created_at))}</td><td>${esc(n.title)}</td><td class="num" style="white-space:nowrap"><button class="link" data-act="newsedit" data-id="${n.id}">Bearbeiten</button><button class="link" data-act="newsdel" data-id="${n.id}">Löschen</button></td></tr>`).join('')}</tbody></table>` : ''}
+  </div>`);
 
   // Teilnehmer
   if (s.status === 'planung') {
@@ -758,7 +1051,7 @@ async function viewAdmin() {
   return `<div class="view-head"><h1>Verwaltung</h1><span class="muted">${esc(s.name)}, ${statusText}</span></div><div class="admin-grid">${parts.join('')}</div>`;
 }
 
-const VIEWS = { verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, admin: viewAdmin };
+const VIEWS = { zeitung: viewZeitung, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, club: viewClub, admin: viewAdmin };
 
 // ---------- Darstellung ----------
 let renderSeq = 0;
@@ -789,6 +1082,11 @@ async function act(btn, fn, okMsg) {
   }
 }
 async function reloadBase() { await loadBase(); }
+function applyHash() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('verein-') && S.clubById[h.slice(7)]) { S.view = 'club'; S.clubView = h.slice(7); return; }
+  if (VIEWS_ALLOWED.includes(h) && (h !== 'admin' || S.profile.is_admin)) S.view = h;
+}
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', async ev => {
@@ -799,6 +1097,7 @@ document.addEventListener('click', async ev => {
     ev.preventDefault();
     S.view = el.dataset.view; S.moveOpen = null;
     history.replaceState(null, '', '#' + S.view);
+    window.scrollTo(0, 0);
     $app.innerHTML = '<p class="muted">Lädt …</p>';
     return render();
   }
@@ -807,6 +1106,19 @@ document.addEventListener('click', async ev => {
   if (a === 'reload') { await reloadBase(); return render(); }
   if (a === 'delsub') return act(el, () => api.rpc('delete_submission', { p_match: el.dataset.match, p_club: S.actClub }), r => `Abgabe gelöscht. Frei: ${r} Chancen.`);
   if (a === 'reentry') return act(el, () => api.rpc('request_reentry', { p_season: S.season.id, p_club: S.actClub }), 'Wiedereinstieg beantragt. Der Administrator muss ihn bestätigen.');
+  if (a === 'club') {
+    ev.preventDefault();
+    S.clubView = el.dataset.club; S.view = 'club';
+    history.replaceState(null, '', '#verein-' + S.clubView);
+    window.scrollTo(0, 0);
+    return render();
+  }
+  if (a === 'newsedit') { S.editNews = Number(el.dataset.id); await render(); const f = document.querySelector('form[data-submit=news]'); if (f) f.scrollIntoView({ block: 'center' }); return; }
+  if (a === 'newsclose') { S.editNews = null; return render(); }
+  if (a === 'newsdel') {
+    if (!confirm('Meldung wirklich löschen?')) return;
+    return act(el, async () => { await api.rpc('admin_delete_news', { p_id: Number(el.dataset.id) }); if (S.editNews === Number(el.dataset.id)) S.editNews = null; }, 'Meldung gelöscht.');
+  }
   if (a === 'editclub') { S.editClub = el.dataset.club; return render(); }
   if (a === 'editclose') { S.editClub = null; return render(); }
   if (a === 'moveopen') { S.moveOpen = el.dataset.md; return render(); }
@@ -875,8 +1187,7 @@ document.addEventListener('submit', async ev => {
         S.user = r.user;
       }
       await loadBase();
-      const h = location.hash.slice(1);
-      if (VIEWS_ALLOWED.includes(h) && (h !== 'admin' || S.profile.is_admin)) S.view = h;
+      applyHash();
       await render();
     } catch (e) { toast(authMessage(e), 'err'); btn.disabled = false; }
     return;
@@ -936,6 +1247,12 @@ document.addEventListener('submit', async ev => {
     let v; try { v = readClubForm(fd); } catch (e) { toast(e.message, 'err'); return; }
     return act(btn, async () => { await api.rpc('admin_create_club', { p_name: v.name, p_short: v.short, p_colors: v.colors }); await reloadBase(); }, 'Verein angelegt.');
   }
+  if (t === 'news') {
+    const title = String(fd.get('title') || '').trim(), body = String(fd.get('body') || '');
+    if (!title) { toast('Bitte eine Überschrift eingeben.', 'err'); return; }
+    const wasEdit = S.editNews;
+    return act(btn, async () => { await api.rpc('admin_save_news', { p_id: S.editNews, p_title: title, p_body: body }); S.editNews = null; }, wasEdit ? 'Meldung gespeichert.' : 'Meldung veröffentlicht. Sie steht jetzt in der Zeitung.');
+  }
   if (t === 'maxweek') {
     const n = String(fd.get('max')).trim();
     if (!/^[1-7]$/.test(n)) { toast('Bitte eine Zahl von 1 bis 7 eingeben.', 'err'); return; }
@@ -969,8 +1286,7 @@ document.addEventListener('submit', async ev => {
     S.user = await api.currentUser();
     if (S.user) {
       await loadBase();
-      const h = location.hash.slice(1);
-      if (VIEWS_ALLOWED.includes(h) && (h !== 'admin' || S.profile.is_admin)) S.view = h;
+      applyHash();
     }
   } catch (e) {
     S.user = null;
