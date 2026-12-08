@@ -832,8 +832,8 @@ async function viewZeitung() {
     <div class="zgrid">
       <div>
         <article class="aufmacher${auf.news ? ' meldung-auf' : ''}">${auf.meister ? '<span class="rubrik-meister">★ Meister</span>' : ''}<h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p></article>
-        ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
         ${weitere ? `<div class="rubrik">${auf.meister ? 'Der letzte Spieltag' : 'Weitere Spiele'}</div>${weitere}` : ''}
+        ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
         ${S.profile.is_admin ? `<p style="margin-top:1.25rem"><button class="link" data-act="nav" data-view="admin">Meldung schreiben</button></p>` : ''}
       </div>
       <aside>
@@ -1023,7 +1023,7 @@ async function viewAdmin() {
 
   // Meldungen
   const en = news.find(n => n.id === S.editNews);
-  parts.push(`<div class="box"><h2>Meldungen</h2><p>Meldungen erscheinen in der Zeitung unter „Aus der Ligaleitung“. Ist noch kein Spieltag ausgewertet, steht die neueste Meldung ganz oben.</p>
+  parts.push(`<div class="box"><h2>Meldungen</h2><p>Meldungen erscheinen in der Zeitung unter „Aus der Ligaleitung“. Ist noch kein Spieltag ausgewertet, steht die neueste Meldung ganz oben. Abgelaufene Meldungen werden bei der nächsten Auswertung nach ihrem Ablauf automatisch gelöscht, „dauerhaft“ nie.</p>
     <form class="stack" data-submit="news">
       <label>Überschrift<input type="text" name="title" required maxlength="120" value="${en ? esc(en.title) : ''}"></label>
       <label>Text<textarea name="body" rows="5" maxlength="4000" style="font:inherit;border:1px solid #b9c6be;border-radius:4px;padding:.5rem .6rem">${en ? esc(en.body) : ''}</textarea></label>
