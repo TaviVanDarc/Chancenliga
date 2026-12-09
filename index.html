@@ -375,7 +375,6 @@ const fmtKurz = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, weekday: 'short
 const fmtTag = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' });
 const fmtStamp = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const deadlineText = iso => fmtKurz.format(new Date(iso)) + ' Uhr';
-const HORIZONT_MS = 21 * 24 * 3600 * 1000;
 
 // Minuten-Versatz Berlin gegenüber UTC zu einem Zeitpunkt
 function berlinOffset(date) {
@@ -704,8 +703,6 @@ async function viewVerein() {
       side = `<div class="md-side"><span class="md-state">Die Automatik setzt bis zu 2 Chancen.</span></div>`;
     } else if (dl <= now) {
       side = `<div class="md-side"><span class="md-state">Abgabeschluss vorbei, wartet auf Auswertung</span><span>${sub ? `Eingetragen: <strong>${sub.chances}</strong>` : '<strong class="error">Nichts eingetragen</strong>'}</span></div>`;
-    } else if (dl - now > HORIZONT_MS) {
-      side = `<div class="md-side"><span class="md-state">Eintragen ab ${esc(fmtTag.format(new Date(dl - HORIZONT_MS)))} möglich</span></div>`;
     } else {
       side = `<div class="md-side">
         <form class="md-form" data-submit="chances" data-match="${m.id}">
@@ -724,7 +721,7 @@ async function viewVerein() {
     <section>${konto}</section>
     ${banner ? `<section>${banner}</section>` : ''}
     <section><h2 class="sr">Deine Spiele</h2><ul class="mdlist">${rows}</ul>
-      <p class="regel">Abgabeschluss ist um 20:00 Uhr, ausgewertet wird automatisch um 20:05 Uhr. Du kannst bis zum Abgabeschluss beliebig oft ändern und höchstens drei Wochen im Voraus planen. Eingetragene Chancen sind reserviert. 0 ist eine gültige Abgabe. Wer nichts einträgt, erzielt 0 Tore und verliert 2 Chancen.</p>
+      <p class="regel">Abgabeschluss ist um 20:00 Uhr, ausgewertet wird automatisch um 20:05 Uhr. Du kannst alle Spieltage der Saison im Voraus planen und bis zum jeweiligen Abgabeschluss beliebig oft ändern. Eingetragene Chancen sind reserviert. 0 ist eine gültige Abgabe. Wer nichts einträgt, erzielt 0 Tore und verliert 2 Chancen.</p>
     </section></div>`;
 }
 
@@ -1025,7 +1022,7 @@ function viewInfo() {
   </ol>
   <h2>Die wichtigsten Regeln</h2>
   <ul>
-    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Bis zum Abgabeschluss kannst du beliebig oft ändern oder löschen. Du kannst bis zu drei Wochen im Voraus planen, geplante Chancen sind reserviert.</li>
+    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Bis zum Abgabeschluss kannst du beliebig oft ändern oder löschen. Du kannst die ganze Saison im Voraus planen, geplante Chancen sind reserviert.</li>
     <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen vor dem Spiel nur, ob du schon abgegeben hast. Nach der Auswertung kann jeder am Ergebnis ablesen, wie viele Chancen du gesetzt hast.</li>
     <li><strong>Ergebnis:</strong> Deine Chancen sind deine Tore. Sieg 3 Punkte, Unentschieden 1, Niederlage 0.</li>
     <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen. Abgezogen wird zuerst bei deiner am weitesten entfernten Planung, danach vom freien Budget. Hast du weniger als 2 Chancen, wird nur der Rest abgezogen.</li>
