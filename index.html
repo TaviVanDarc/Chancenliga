@@ -255,6 +255,13 @@ button.clublink:hover .cn { text-decoration: underline; }
 .info details { border-top: 1px solid var(--linie); padding: .6rem 0; }
 .info details summary { font-weight: 600; color: var(--tinte); font-size: 1rem; }
 .info details p { margin-top: .4rem; }
+.version { text-align: right; }
+.version span { display: block; font-size: .85rem; color: var(--grau); }
+.version b { font: 700 2.4rem/1 var(--cond); color: var(--rasen); }
+.upd { border-left: 4px solid var(--linie); padding: .1rem 0 .1rem 1rem; margin-top: 1rem; }
+.upd.next { border-left-color: var(--gelb); }
+.upd h3 { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.upd h3 small { font: 400 .9rem/1 var(--body); color: var(--grau); }
 
 .box { overflow-x: auto; }
 .steck .kurzname { display: none; }
@@ -544,7 +551,7 @@ const S = {
   myClubs: [], actClub: null, view: 'zeitung', authMode: 'login', moveOpen: null, editClub: null,
   managers: {}, titles: {}, clubView: null, editNews: null,
 };
-const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'admin'];
+const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'updates', 'admin'];
 
 async function loadBase() {
   const [prof, clubs, seasons, mgr, champs, derbies] = await Promise.all([
@@ -577,7 +584,7 @@ async function loadBase() {
 function renderBar() {
   if (!S.user) { $bar.hidden = true; $bar.innerHTML = ''; return; }
   $bar.hidden = false;
-  const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage'], ['historie', 'Historie'], ['info', 'Info']];
+  const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage'], ['historie', 'Historie'], ['info', 'Info'], ['updates', 'Updates']];
   if (S.profile && S.profile.is_admin) tabs.push(['admin', 'Verwaltung']);
   const seasonPart = S.seasons.length > 1
     ? `<label class="sr" for="seasonSel">Saison</label><select id="seasonSel" data-change="season">${S.seasons.map(s => `<option value="${s.id}"${S.season && S.season.id === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
@@ -1047,6 +1054,37 @@ function viewInfo() {
   </div>`;
 }
 
+// ---------- Updates ----------
+const VERSION = '0.9.2';
+function viewUpdates() {
+  const block = (v, wann, items, next) => `<div class="upd${next ? ' next' : ''}"><h3>${v}<small>${wann}</small></h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
+  return `<div class="info">
+  <div class="view-head"><h1>Updates</h1><div class="version"><span>Aktuelle Version</span><b>${VERSION}</b></div></div>
+  <h2>Demnächst</h2>
+  ${block('0.9.5', 'vor Spieltag 10', [
+    'Spieltage auf dem Handy kompakter: ein Spiel pro Zeile mit Kürzeln, ein ganzer Spieltag passt auf einen Bildschirm.',
+    'Weitere Schlagzeilen für die Zeitung.',
+    'Kleine Verbesserungen aus euren Rückmeldungen.',
+  ], true)}
+  ${block('1.0', 'zum Saisonende', [
+    'Interviews: Manager kommen in der Zeitung zu Wort.',
+    'Passwort vergessen: neues Passwort per Link.',
+    'Freie Vereine übernehmen: Neue Spieler können einen Verein ohne Manager samt Historie übernehmen, per Antrag.',
+    'Größere Änderungen aus euren Rückmeldungen zur ersten Saison.',
+  ], true)}
+  <h2>Bisher erschienen</h2>
+  ${block('0.9.2', '09.12.2026', ['Die ganze Saison ist im Voraus planbar.'])}
+  ${block('0.9.1', '09.12.2026', ['Neue Schlagzeilen, zum Beispiel Aufholjagd, Absturz, Kellerduell, Torspektakel, „Der Baum brennt“ und „Raus aus dem Keller“.'])}
+  ${block('0.9', '09.12.2026', [
+    'Automatische Auswertung um 20:05 Uhr.',
+    'Anmeldung für die nächste Saison unter „Mein Verein“.',
+    'Umfragen in der Zeitung.',
+    'Doppelte Hin- und Rückrunde möglich.',
+    'KI-Verein.',
+  ])}
+  </div>`;
+}
+
 // ---------- Verwaltung ----------
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const AKTION = {
@@ -1240,7 +1278,7 @@ async function viewAdmin() {
   return `<div class="view-head"><h1>Verwaltung</h1><span class="muted">${esc(s.name)}, ${statusText}</span></div><div class="admin-grid">${parts.join('')}</div>`;
 }
 
-const VIEWS = { zeitung: viewZeitung, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, club: viewClub, admin: viewAdmin };
+const VIEWS = { zeitung: viewZeitung, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, updates: viewUpdates, club: viewClub, admin: viewAdmin };
 
 // ---------- Darstellung ----------
 let renderSeq = 0;
