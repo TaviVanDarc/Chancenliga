@@ -1,6 +1,6 @@
 # 02 – Datenbank und Backend (Supabase)
 
-Projekt-Referenz: `czyrvicahqoxoceirvhv` (URL `https://czyrvicahqoxoceirvhv.supabase.co`). Region und Tarif: **[ungeprüft]**.
+Projekt-Referenz: `czyrvicahqoxoceirvhv` (URL `https://czyrvicahqoxoceirvhv.supabase.co`). Region eu-central-1, Tarif **Free**, PostgreSQL 17.12 (geprüft über die Supabase-Verwaltungsschnittstelle).
 
 Vollständige, automatisch erzeugte Referenz (jede Spalte, Bedingung, jeder Index, Trigger, jede Policy und Funktion):
 - Live: [`referenz/schema_live_092.md`](referenz/schema_live_092.md) und als SQL `sql/snapshot/schema_live_092.sql`

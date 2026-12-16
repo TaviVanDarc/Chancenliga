@@ -63,7 +63,7 @@ Die Pokal- und Supercup-Regeln stammen aus einem Konzeptdokument des Projektinha
 
 ## Abhängigkeiten und Grenzen
 
-- Supabase (Postgres, Auth, Storage, pg_cron); Kosten/Tarif **[ungeprüft]**.
+- Supabase (Postgres 17, Auth, Storage, pg_cron), Free-Tarif: keine automatischen Sicherungen, Pausieren bei Inaktivität, begrenzter Mailversand.
 - GitHub Pages: nur statische Dateien, kein Server-Code.
 - jsdelivr-CDN für supabase-js.
 - Mailversand über Supabase ist ratenbegrenzt **[Grenzwerte ungeprüft]**.

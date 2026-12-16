@@ -21,6 +21,9 @@ Der Projektinhaber (Admin der Liga) ist kein Entwickler. Er entscheidet über Re
 | [07_betrieb.md](07_betrieb.md) | Lokal starten, Konfiguration, Migrationen, Deployment, Rollback, Produktion |
 | [08_weiterentwicklung.md](08_weiterentwicklung.md) | Leitfaden für neue Funktionen, Vorsichtszonen, Roadmap |
 | [09_uebergabeprotokoll.md](09_uebergabeprotokoll.md) | Übergabeprotokoll mit Selbstprüfung |
+| [10_externe_bibliotheken.md](10_externe_bibliotheken.md) | Alle externen Bibliotheken, Dienste und Versionen |
+| [11_wiederherstellung.md](11_wiederherstellung.md) | Sicherung und Wiederherstellung der Datenbank |
+| [12_einstellungen.md](12_einstellungen.md) | Einstellungen in Supabase, GitHub und bei der Domain, die nicht im Code stehen |
 | [referenz/schema_live_092.md](referenz/schema_live_092.md) | Automatisch erzeugte Schema-Referenz des Live-Stands |
 | [referenz/schema_vorbereitet_095_097.md](referenz/schema_vorbereitet_095_097.md) | Dasselbe für den vorbereiteten Stand mit Migration 16 und 17 |
 

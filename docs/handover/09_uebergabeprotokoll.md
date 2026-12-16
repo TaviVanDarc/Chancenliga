@@ -34,6 +34,12 @@
 4. Technische Schuld #1 (überflüssige TRUNCATE-Rechte) mit dem Projektinhaber besprechen und beheben.
 5. Regelwerk an zwei Stellen mit der Umsetzung abgleichen (automatischer Saisonstart, „Reservierung“ als Buchungsart) – Entscheidung beim Projektinhaber.
 6. Regelwerk um 0.9.5- und Interview-Regeln ergänzen, sobald diese live gehen.
+7. **Erste Datensicherung** erstellen (Free-Tarif sichert nicht automatisch).
+8. Auth-Einstellungen im Dashboard prüfen und in `12_einstellungen.md` nachtragen.
+
+## Nachtrag 16.12.2026 (auf Anfrage von ChatGPT)
+
+Ergänzt: `10_externe_bibliotheken.md` (alle Bibliotheken und Versionen; dabei Google Fonts als zweite externe Abhängigkeit festgestellt), `11_wiederherstellung.md` (Sicherung/Wiederherstellung; dabei festgestellt: Free-Tarif ohne automatische Sicherungen), `12_einstellungen.md` (Einstellungen außerhalb des Codes). Live-PostgreSQL-Version 17.12 nachgetragen.
 
 ## Selbstprüfung (durchgeführt am 16.12.2026)
 
@@ -50,7 +56,9 @@
 
 ### Ausdrücklich nicht geprüft
 
-- Supabase-Dashboard-Einstellungen (Auth: E-Mail-Bestätigung, Site-URL, Redirects, Mail-Vorlagen und -Limits; Tarif, Region, Sicherungen).
+- Supabase-Dashboard-Einstellungen für Auth (E-Mail-Bestätigung, Site-URL, Redirects, Mail-Vorlagen und -Limits) – Liste zum Abhaken in `12_einstellungen.md`.
+- Testsuite auf PostgreSQL 17 (live-Version).
+- Eine Wiederherstellung aus einer Sicherung (noch nie geprobt; bisher gibt es keine Sicherung).
 - Verhalten der Web-App/des Service Workers nach dem Domainwechsel; Offline-Betrieb.
 - Lauf der Oberflächentests gegen den Stand 0.9.5 allein und gegen die Live-Seite 0.9.2.
 - PostgreSQL-Versionen außer 16 für die lokalen Tests.

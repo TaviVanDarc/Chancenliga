@@ -32,7 +32,7 @@ Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erschein
 
 ### Ausführen
 
-Voraussetzungen: PostgreSQL 16 (andere Versionen [ungeprüft]), `psql`, Erweiterung `pgcrypto` verfügbar, ein Benutzer mit Recht, Datenbanken anzulegen.
+Voraussetzungen: PostgreSQL 16 (live läuft 17.12; Lauf auf 17 [ungeprüft]), `psql`, Erweiterung `pgcrypto` verfügbar, ein Benutzer mit Recht, Datenbanken anzulegen.
 
 ```bash
 export PGHOST=/pfad/zum/socket-oder-host   # Standard im Skript: /tmp/pg

@@ -66,7 +66,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 
 ### Release-Checkliste 0.9.5 (geplant 17.12.2026 nach 20:05 Uhr)
 
-1. Auswertung von Spieltag 4 abwarten und prüfen.
+1. Auswertung von Spieltag 4 abwarten und prüfen. Vorher bzw. jetzt: Datensicherung nach `11_wiederherstellung.md`.
 2. Migration 16 live einspielen.
 3. In `vorbereitet/0.9.5/index.html`: `DATUM_095` auf das echte Datum setzen; auf der Updates-Seite steht bei 1.0 noch „zum Saisonende“ → auf „Anfang Januar“ ändern.
 4. `vorbereitet/0.9.5/index.html`, `manifest.webmanifest`, `sw.js` in den Hauptordner kopieren (die `icons/` liegen schon dort; im Ordner `vorbereitet/` selbst fehlen sie, dort werden die Symbole also nicht angezeigt), pushen.
@@ -83,7 +83,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 ## Rollback
 
 - **Seite:** `git revert` des Release-Commits (oder alte `index.html` zurückkopieren) und pushen. Die Live-Seite 0.9.2 liegt in der Git-Historie (Commit `03cedaa`).
-- **Datenbank:** Es gibt **keine Rückwärts-Migrationen**. Migrationen fügen fast nur hinzu; die alte Seite läuft mit der neueren Datenbank weiter, daher genügt meist das Zurücksetzen der Seite. Falls Daten beschädigt wurden: Vorwärtskorrektur per neuer Migration oder Wiederherstellung aus einer Supabase-Sicherung. Welche Sicherungen der Supabase-Tarif bietet: **[ungeprüft]** – vor größeren Migrationen im Dashboard nachsehen bzw. vorher einen Export ziehen.
+- **Datenbank:** Es gibt **keine Rückwärts-Migrationen**. Migrationen fügen fast nur hinzu; die alte Seite läuft mit der neueren Datenbank weiter, daher genügt meist das Zurücksetzen der Seite. Falls Daten beschädigt wurden: Vorwärtskorrektur per neuer Migration oder Wiederherstellung aus einer Supabase-Sicherung. Der Free-Tarif hat **keine automatischen Sicherungen** – vor jeder Migration eine eigene Sicherung ziehen, Anleitung in `11_wiederherstellung.md`.
 - `sql/tools/chancenliga_11_reset_GEFAEHRLICH.sql` löscht alle Spieldaten und Konten außer dem Admin. **Nie im laufenden Betrieb ausführen.**
 
 ## Betriebliche Routine

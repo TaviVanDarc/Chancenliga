@@ -46,6 +46,10 @@ Behoben am 16.12.2026 während der Übergabe: Der Test `I22` (höchstens ein Int
 | 11 | `clubs.manager_id` ist eindeutig, `_resolve_club` nimmt „den“ Verein des Nutzers | verhindert die 1.1-Idee „zwei Vereine pro Konto“ | beim Ligen-Umbau ändern |
 | 12 | Lokale Testumgebung bildet Supabase nur nach (Auth, Storage, Cron, Rechte) | Rechte, Storage-Policies, Cron und echte Anmeldung sind lokal nicht getestet | Live-Rechte nach jeder Migration prüfen (Abfrage in `06_tests.md`) |
 | 13 | „Passwort setzen“ (0.9.5) schreibt direkt `auth.users.encrypted_password` mit `extensions.crypt(…, gen_salt('bf'))` | hängt an Supabase-Interna (bcrypt-Hash in `auth.users`) | nach Supabase-Updates prüfen; für 1.0 ist „Passwort vergessen“ per Mail-Link geplant |
+| 15 | **Keine Datensicherung** (Free-Tarif ohne automatische Backups, bisher kein manueller Export) | Datenverlust bei Fehler oder Projektverlust | Sicherung nach `11_wiederherstellung.md` einrichten, mindestens vor jeder Migration |
+| 16 | Free-Tarif pausiert bei geringer Aktivität | Liga wäre bis zum Fortsetzen im Dashboard nicht erreichbar | Warnmails beachten; ggf. Pro-Tarif |
+| 17 | Lokale Tests auf PostgreSQL 16, live 17.12 | Versionsunterschiede bleiben unentdeckt | lokal auf 17 umstellen |
+| 18 | Google Fonts von Google-Servern | Datenschutzfrage (IP-Übertragung) | Schriften selbst hosten, falls gewünscht |
 | 14 | Prüfungen des Regelwerks weichen in zwei Punkten von der Umsetzung ab (automatischer Saisonstart zum Termin fehlt; „Reservierung“ ist keine Buchung) | keine im Betrieb | mit dem Projektinhaber klären, ob das Regelwerk angepasst wird |
 
 ## Kritische Bereiche (nur mit Tests und Vorsicht ändern)

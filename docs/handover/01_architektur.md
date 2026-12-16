@@ -25,10 +25,11 @@ Es gibt **keinen eigenen Server**, keine Edge Functions (geprüft: Liste ist lee
 | Bereich | Technik | Version / Hinweis |
 |---|---|---|
 | Frontend | HTML, CSS, JavaScript (ES2020+, `type="module"`) | eine Datei, ca. 1.570 Zeilen (0.9.2) bzw. 2.000 Zeilen (0.9.7) |
-| Supabase-Client | `@supabase/supabase-js@2` per `import()` von `cdn.jsdelivr.net` | nur auf Hauptversion 2 festgelegt, nicht auf eine genaue Version |
-| Datenbank | PostgreSQL (Supabase) | Erweiterungen live: `pg_cron` 1.6.4, `pgcrypto` 1.3, `uuid-ossp`, `pg_stat_statements`, `supabase_vault` |
+| Supabase-Client | `@supabase/supabase-js@2` per `import()` von `cdn.jsdelivr.net` | nur auf Hauptversion 2 festgelegt, nicht auf eine genaue Version (ausgeliefert z. B. 2.120.0) |
+| Schriften | Google Fonts: Barlow, Barlow Condensed, Newsreader | von `fonts.googleapis.com` geladen |
+| Datenbank | PostgreSQL **17.12** (Supabase, Free-Tarif, eu-central-1) | Erweiterungen live: `pg_cron` 1.6.4, `pgcrypto` 1.3, `uuid-ossp`, `pg_stat_statements`, `supabase_vault` |
 | Hosting | GitHub Pages, `.nojekyll` | Domain `chancenliga.de` vorbereitet, noch nicht aktiv |
-| Tests | PostgreSQL 16 lokal, Python 3, Playwright (Chromium) | siehe `06_tests.md` |
+| Tests | PostgreSQL 16 lokal, Python 3, Playwright (Chromium) | siehe `06_tests.md`; alle Versionen in `10_externe_bibliotheken.md` |
 
 ## Projektstruktur
 
