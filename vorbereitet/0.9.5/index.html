@@ -1205,14 +1205,17 @@ function viewInfo() {
 
 // ---------- Updates ----------
 const VERSION = '0.9.5';
-const DATUM_095 = '19.12.2026';
+const DATUM_095 = '16.12.2026';
 function viewUpdates() {
   const block = (v, wann, items, next) => `<div class="upd${next ? ' next' : ''}"><h3>${v}<small>${wann}</small></h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
   return `<div class="info">
   <div class="view-head"><h1>Updates</h1><div class="version"><span>Aktuelle Version</span><b>${VERSION}</b></div></div>
   <h2>Demnächst</h2>
-  ${block('1.0', 'zum Saisonende', [
-    'Interviews: Manager kommen in der Zeitung zu Wort.',
+  ${block('0.9.7', 'vor Weihnachten', [
+    'Interviews: Reporter Harry Hirsch fragt vor besonderen Spielen nach, eure Antworten stehen im Spielbericht.',
+    'Push-Nachrichten aufs Handy, z. B. Erinnerung an die Abgabe und neue Zeitung. Jede Nachricht einzeln abschaltbar.',
+  ], true)}
+  ${block('1.0', 'Anfang Januar', [
     'Chat für die ganze Liga.',
     'Passwort vergessen: neues Passwort per Mail-Link.',
     'Freie Vereine übernehmen: Neue Spieler können einen Verein ohne Manager samt Historie übernehmen, per Antrag.',
@@ -1226,6 +1229,7 @@ function viewUpdates() {
     'Spieltage kompakter: ein Spiel pro Zeile, auf dem Handy mit Kürzeln.',
     'Beim Chancenkonto steht, wie viele Chancen dir im Schnitt pro verbleibendem Spiel bleiben.',
     'Warnung, wenn du in einem Spiel ungewöhnlich viele Chancen setzt und die Saison noch lang ist.',
+    'Chancenliga als App: über „App installieren“ im Menü auf den Startbildschirm, mit eigenem Logo.',
     'Kommentare zu Spielberichten, Meldungen, Umfragen und zum Meisterbericht.',
     'Zeitungsarchiv: alle Ausgaben der laufenden Saison, mit Pfeilen oder Auswahlmenü.',
     'Passwort ändern unter „Mein Verein“.',
