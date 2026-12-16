@@ -50,7 +50,19 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
   - Versäumte Abgabe wie in der Liga (0 Chancen); fehlende Elfmeter = alle verschossen.
   - Pokal-Reiter mit Turnierbaum, Zeitungsberichte, kleines Pokalsymbol für den Sieger.
 
-### 1.1 – Ideen, nicht beschlossen, nicht auf der Updates-Seite
+### 1.5 – Pokal, Supercup, mehrere Ligen (Ziel: vor dem 07.01.2027; beschlossen am 16.12.2026)
+- Bestehende Liga heißt „Chancenliga“, umbenennbar durch Admin und Liga-Admin.
+- Ligasysteme (1./2. Liga mit Auf-/Abstieg) und parallele Systeme; jede Saison gehört zu genau einer Liga. Eigener Spielplan je Liga, aber gemeinsamer Saisonstart und gemeinsames Saisonende.
+- Auf-/Abstieg: Anzahl direkt vor der Saison, nach Tabellenplatz, keine Relegation, je Liga vom Liga-Admin festgelegt.
+- Neue Spieler immer in die unterste Liga; nur der Admin verschiebt.
+- Liga-Admins: Saison, Spielplan, Auswertung, Verschieben, Korrektur, Meldungen, Umfragen, Interviews, Derbys, Umbenennen – nur in ihrer Liga; nicht Mitglieder löschen oder Passwörter setzen. Haupt-Admin hat Vorrang und setzt Voreinstellungen, Liga-Admin darf bis Saisonstart anpassen.
+- Zwei Vereine pro Konto nur in parallelen Systemen, einer je System, per Antrag mit Zustimmung des Admins.
+- Zeitung je Liga; Liga-Chats intern (nur der Haupt-Admin sieht alle), erst ab mehr als einer Liga; sonst Welt-Chat (in 1.0 ist deshalb nur der Welt-Chat sichtbar).
+- Pokal und Supercup je Ligasystem (Regeln siehe oben unter Pokal und Supercup).
+- Ewige Tabelle/Meistertitel je System nur oberste Liga; Titel unterer Ligen ohne Stern.
+- Champions League später, nicht in 1.5.
+
+### 1.1 – ältere Ideen (teilweise in 1.5 aufgegangen)
 - Ligasysteme: 1./2. Liga (mind. 8 Vereine je Liga, direkte Auf-/Abstiege) und/oder parallele Ligen mit eigenen Namen, eigener Zeitung und Liga-Admins; Standardansicht nur die eigene Liga; ewige Tabelle zählt nur die 1. Liga.
 - Bis zu 2 Vereine pro Konto, höchstens einer je Ligasystem (erfordert Änderung von `clubs.manager_id unique` und `_resolve_club`).
 - Champions League (Meister und Pokalsieger, Henkelpokal-Symbol), eigener nicht übertragbarer Chancentopf je Wettbewerb.

@@ -1410,7 +1410,7 @@ function viewInfo() {
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
   <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Unter „Mein Verein“ bei „Benachrichtigungen“ auf „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
   <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ bei „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Du bekommst dann einen Link per Mail.</p></details>
-  <details><summary>Wer liest im Chat mit?</summary><p>Im Liga-Chat die Manager der Liga und der Administrator, im Welt-Chat alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
+  <details><summary>Wer liest im Chat mit?</summary><p>Alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
   <details><summary>Kann ich einen bestehenden Verein übernehmen?</summary><p>Ja, wenn er gerade keinen Manager hat. Solange du noch keinen Verein hast, siehst du unter „Mein Verein“ die freien Vereine und kannst die Übernahme beantragen. Der Administrator entscheidet darüber.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
   <details><summary>Kann ich meinen Vereinsnamen ändern?</summary><p>Das Logo kannst du jederzeit selbst ändern. Name, Kürzel und Farben ändert der Administrator.</p></details>
@@ -1434,7 +1434,7 @@ function viewUpdates() {
   ], true)}
   <h2>Bisher erschienen</h2>
   ${block('1.0', DATUM_100, [
-    'Chat: Liga-Chat für die Manager und Welt-Chat für alle. Nachrichten verschwinden nach 30 Tagen.',
+    'Chat für alle Mitglieder der Chancenliga. Nachrichten verschwinden nach 30 Tagen.',
     'Passwort vergessen: neues Passwort per Mail-Link direkt auf der Anmeldeseite.',
     'Freie Vereine übernehmen: Wer neu dazukommt, kann einen Verein ohne Manager samt Geschichte übernehmen, per Antrag.',
     'Meisterschale: Der amtierende Meister ist in Tabelle und auf der Vereinsseite gekennzeichnet.',
@@ -1775,13 +1775,14 @@ async function viewAdmin() {
 }
 
 // ---------- Chat ----------
-const darfLiga = () => S.profile.is_admin || S.myClubs.length > 0;
+// Liga-Chat erst, wenn es mehrere Ligen gibt (ab 1.5); bis dahin nur der Welt-Chat
+const darfLiga = () => false;
 async function viewChat() {
   if (!S.chatKanal || (S.chatKanal === 'liga' && !darfLiga())) S.chatKanal = darfLiga() ? 'liga' : 'welt';
   const ch = S.chatKanal;
   const msgs = await api.rpc('chat_list', { p_channel: ch, p_limit: 100 }) || [];
   return `<div class="view-head"><h1>Chat</h1></div>
-  <div class="seg chat-seg" role="tablist" aria-label="Chat wählen">${darfLiga() ? `<button role="tab" aria-selected="${ch === 'liga'}" data-act="chatkanal" data-k="liga">Liga</button>` : ''}<button role="tab" aria-selected="${ch === 'welt'}" data-act="chatkanal" data-k="welt">Welt</button></div>
+  ${darfLiga() ? `<div class="seg chat-seg" role="tablist" aria-label="Chat wählen"><button role="tab" aria-selected="${ch === 'liga'}" data-act="chatkanal" data-k="liga">Liga</button><button role="tab" aria-selected="${ch === 'welt'}" data-act="chatkanal" data-k="welt">Welt</button></div>` : ''}
   <p class="small muted">${ch === 'liga' ? 'Für die Manager der Liga.' : 'Für alle Mitglieder der Chancenliga.'} Nachrichten verschwinden nach 30 Tagen.</p>
   <div class="chat-box" id="chatliste" aria-live="polite">${chatListe(msgs)}</div>
   <form class="chat-form" data-submit="chat"><label class="sr" for="chatmsg">Nachricht</label><textarea id="chatmsg" name="body" maxlength="500" rows="2" required placeholder="Nachricht schreiben …"></textarea><button class="primary" type="submit">Senden</button></form>`;
