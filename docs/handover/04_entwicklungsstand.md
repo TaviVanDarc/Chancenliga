@@ -19,13 +19,15 @@
 | 0.9.5 (geplant 17.12.2026 nach der Auswertung) | Handy-Menü ☰, kompakte Spieltage, Kommentare, Zeitungsarchiv mit Doppelspieltagen, Meldung bei Ergebniskorrektur, Verwaltung mit Untermenü, Mitgliederliste mit „Passwort setzen“, „Passwort ändern“ für Spieler, Warnhinweis bei hohem Einsatz, **Web-App** (installierbar, Logo) | `vorbereitet/0.9.5/`, `sql/migrations/chancenliga_16_version_095.sql`, `icons/` |
 | 0.9.7 (kurz vor Weihnachten) | Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Fragenkatalog in der Verwaltung; **Push-Benachrichtigungen** (Schalter unter „Mein Verein“, Testnachricht) | `vorbereitet/0.9.7/` (`index.html`, `sw.js`), `sql/migrations/chancenliga_17_version_096.sql`, `sql/migrations/chancenliga_18_push.sql`, `supabase/functions/push-senden/` |
 
+| 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen per Mail-Link, Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Rückmeldungen | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
+
 ## Geplant, nicht gebaut
 
 Siehe `08_weiterentwicklung.md` (Push-Benachrichtigungen für 0.9.7, Inhalt von 1.0, Pokal als Kann-Ziel, Ideen für 1.1).
 
 ## Bekannte Fehler
 
-Zum Zeitpunkt der Übergabe ist **kein offener Fehler in der Spiellogik bekannt**. Alle 425 SQL-Prüfungen und 49 Oberflächenschritte laufen durch (Stand nach Einbau der Push-Benachrichtigungen).
+Zum Zeitpunkt der Übergabe ist **kein offener Fehler in der Spiellogik bekannt**. Alle 476 SQL-Prüfungen laufen durch; der Klickpfad besteht mit 49 Schritten gegen 0.9.7 und 54 Schritten gegen 1.0.
 
 Behoben am 16.12.2026 während der Übergabe: Der Test `I22` (höchstens ein Interview je Verein und Spiel) schlug gelegentlich fehl, weil er den Meistertipp mitzählte, der laut Datenmodell nicht unter diese Regel fällt (der eindeutige Index `interviews_slot` schließt ihn aus). Ob er fehlschlug, hing von der zufälligen Spielplanreihenfolge ab. Der Test wurde korrigiert, nicht der Code.
 

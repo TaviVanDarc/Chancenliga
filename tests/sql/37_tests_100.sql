@@ -1,0 +1,162 @@
+-- Version 1.0: Mitglieder löschen, Vereinsübernahme, Chat, Rückmeldungen, Schlagzeilen Meister/Neuling
+insert into auth.users (email) values ('weg@x.de'), ('antrag1@x.de'), ('antrag2@x.de'), ('chatter@x.de');
+
+do $$
+declare x text; v_club uuid; v_req bigint; v_req2 bigint; v_msg bigint; s uuid; s2 uuid; k int; r record; v_ok boolean;
+begin
+  -- ---------- Mitglied löschen ----------
+  x := t.as_('weg', format('select public.create_my_club(%L, %L, %L)::text', 'Weggezogen FC', 'WEG', '{#123456}'));
+  v_club := t.c('WEG');
+  perform t.check('M1 Testverein gegründet', v_club is not null, x);
+  insert into auth.identities (user_id, provider) values (t.u('weg'), 'email');
+  insert into auth.sessions (user_id) values (t.u('weg'));
+  insert into public.news (title, body, until_kind) values ('Testmeldung', 'Text', 'dauerhaft');
+  perform t.as_('weg', format('select public.add_comment(%L, %L, %L)', 'meldung', (select max(id) from public.news)::text, 'Tschüss!'));
+
+  x := t.as_('bmg', format('select public.admin_delete_member(%L, %L)', t.u('weg'), 'Test'));
+  perform t.check('M2 nur Admin darf löschen', x like 'ERR%', x);
+  x := t.as_('admin', format('select public.admin_delete_member(%L, %L)', t.u('weg'), ''));
+  perform t.check('M3 Grund ist Pflicht', x like 'ERR%', x);
+  x := t.as_('admin', format('select public.admin_delete_member(%L, %L)', t.u('admin'), 'x'));
+  perform t.check('M4 sich selbst löschen abgelehnt', x like 'ERR%', x);
+  x := t.as_('admin', format('select public.admin_delete_member(%L, %L)', t.u('weg'), 'Wunsch des Mitglieds'));
+  perform t.check('M5 Mitglied gelöscht', x = 'OK', x);
+  perform t.check('M6 Verein bleibt, ist frei und abgemeldet',
+    (select manager_id is null and not registered from public.clubs where id = v_club));
+  perform t.check('M7 Anmeldung gesperrt, E-Mail frei',
+    (select email like 'geloescht+%@chancenliga.invalid' and banned_until = 'infinity' from auth.users where id = (select user_id from public.profiles where display_name = 'weg'))
+    and not exists (select 1 from auth.users where email = 'weg@x.de'));
+  perform t.check('M8 Identitäten und Sitzungen entfernt',
+    not exists (select 1 from auth.identities i join public.profiles p on p.user_id = i.user_id where p.display_name = 'weg')
+    and not exists (select 1 from auth.sessions i join public.profiles p on p.user_id = i.user_id where p.display_name = 'weg'));
+  x := t.as_('bmg', format('select string_agg(author, '','') from public.comments_list(%L, %L)', 'meldung', array[(select max(id) from public.news)::text]));
+  perform t.check('M9 Kommentar bleibt mit Hinweis', x = 'weg (ehemalig)', x);
+  x := t.as_('admin', 'select count(*)::text from public.admin_members() where display_name = ''weg''');
+  perform t.check('M10 nicht mehr in der Mitgliederliste', x = '0', x);
+  perform t.check('M11 im Protokoll', exists (select 1 from public.change_log where action = 'mitglied_geloescht'));
+  insert into auth.users (email) values ('weg@x.de');
+  perform t.check('M12 Neuregistrierung mit derselben Adresse möglich', (select count(*) from public.profiles where display_name = 'weg') = 2);
+
+  -- ---------- Vereinsübernahme ----------
+  x := t.as_('antrag1', format('select public.request_club(%L)', t.c('BMG')));
+  perform t.check('V1 Verein mit Manager nicht beantragbar', x like 'ERR%', x);
+  x := t.as_('antrag1', format('select public.request_club(%L)', (select id from public.clubs where is_ai limit 1)));
+  perform t.check('V2 KI-Verein nicht beantragbar', x like 'ERR%' or not exists (select 1 from public.clubs where is_ai), x);
+  x := t.as_('antrag1', format('select public.request_club(%L)', v_club));
+  perform t.check('V3 Antrag gestellt', x = 'OK', x);
+  x := t.as_('antrag1', format('select public.request_club(%L)', v_club));
+  perform t.check('V4 nur ein offener Antrag', x like 'ERR%', x);
+  x := t.as_('antrag2', format('select public.request_club(%L)', v_club));
+  perform t.check('V5 zweiter Bewerber darf beantragen', x = 'OK', x);
+  x := t.as_('antrag1', 'select status from public.my_club_request()');
+  perform t.check('V6 eigener Antrag sichtbar', x = 'offen', x);
+  x := t.as_('antrag1', 'select count(*)::text from public.admin_club_requests()');
+  perform t.check('V7 Antragsliste nur für Admin', x like 'ERR%', x);
+  x := t.as_('admin', 'select count(*)::text from public.admin_club_requests()');
+  perform t.check('V8 Admin sieht zwei Anträge', x = '2', x);
+  select id into v_req from public.club_requests where user_id = t.u('antrag1') and status = 'offen';
+  select id into v_req2 from public.club_requests where user_id = t.u('antrag2') and status = 'offen';
+  x := t.as_('admin', format('select public.admin_decide_club_request(%s, true, null)', v_req));
+  perform t.check('V9 Antrag angenommen: Manager gesetzt, Name und Farben bleiben',
+    x = 'OK' and (select manager_id = t.u('antrag1') and name = 'Weggezogen FC' and colors = '{#123456}' from public.clubs where id = v_club), x);
+  perform t.check('V10 zweiter Antrag automatisch abgelehnt',
+    (select status = 'abgelehnt' and reason = 'Verein wurde vergeben' from public.club_requests where id = v_req2));
+  x := t.as_('admin', format('select public.admin_decide_club_request(%s, true, null)', v_req2));
+  perform t.check('V11 entschiedener Antrag nicht nochmal', x like 'ERR%', x);
+  x := t.as_('antrag1', format('select public.request_club(%L)', t.c('BMG')));
+  perform t.check('V12 mit Verein kein weiterer Antrag', x like 'ERR%', x);
+  perform t.check('V13 Übernahme im Protokoll', exists (select 1 from public.change_log where action = 'verein_uebernommen'));
+  -- Ablehnen
+  update public.clubs set manager_id = null where id = v_club;
+  update public.clubs set manager_id = null where manager_id = t.u('antrag1');
+  x := t.as_('antrag2', format('select public.request_club(%L)', v_club));
+  select id into v_req2 from public.club_requests where user_id = t.u('antrag2') and status = 'offen';
+  x := t.as_('admin', format('select public.admin_decide_club_request(%s, false, %L)', v_req2, 'Bitte erst melden'));
+  perform t.check('V14 Ablehnung mit Grund', (select status = 'abgelehnt' and reason = 'Bitte erst melden' from public.club_requests where id = v_req2), x);
+  x := t.as_('antrag2', format('select public.request_club(%L)', v_club));
+  x := t.as_('antrag2', 'select public.withdraw_club_request()');
+  perform t.check('V15 Antrag zurückziehen', x = 'OK' and (select status from public.club_requests where user_id = t.u('antrag2') order by id desc limit 1) = 'zurueckgezogen', x);
+
+  -- ---------- Chat ----------
+  x := t.as_('chatter', 'select public.chat_send(''welt'', ''Hallo Welt'')::text');
+  perform t.check('C1 Weltchat für alle Mitglieder', x ~ '^\d+$', x);
+  x := t.as_('chatter', 'select public.chat_send(''liga'', ''Hallo Liga'')::text');
+  perform t.check('C2 Ligachat nur für Manager', x like 'ERR%', x);
+  x := t.as_('bmg', 'select public.chat_send(''liga'', ''Moin Liga'')::text');
+  v_msg := x::bigint;
+  perform t.check('C3 Manager schreibt im Ligachat', x ~ '^\d+$', x);
+  x := t.as_('chatter', 'select count(*)::text from public.chat_list(''liga'')');
+  perform t.check('C4 Ligachat nicht lesbar ohne Verein', x like 'ERR%', x);
+  x := t.as_('s04', 'select author || '': '' || body from public.chat_list(''liga'') limit 1');
+  perform t.check('C5 Ligachat lesen mit Autor', x = 'bmg: Moin Liga', x);
+  x := t.as_('s04', format('select public.chat_delete(%s)', v_msg));
+  perform t.check('C6 fremde Nachricht nicht löschbar', x like 'ERR%', x);
+  x := t.as_('bmg', 'select public.chat_send(''welt'', ''   '')');
+  perform t.check('C7 leere Nachricht abgelehnt', x like 'ERR%', x);
+  x := t.as_('bmg', format('select public.chat_send(''welt'', %L)', repeat('x', 501)));
+  perform t.check('C8 zu lange Nachricht abgelehnt', x like 'ERR%', x);
+  x := t.as_('admin', format('select public.chat_delete(%s)', v_msg));
+  perform t.check('C9 Admin löscht jede Nachricht', x = 'OK' and not exists (select 1 from public.chat_messages where id = v_msg), x);
+  x := t.as_('chatter', 'select count(*)::text from public.chat_messages');
+  perform t.check('C10 Tabelle nicht direkt lesbar', x like 'ERR%', x);
+  insert into public.chat_messages (channel, user_id, body, created_at) values ('welt', t.u('bmg'), 'alt', now() - interval '31 days');
+  x := t.as_('bmg', 'select count(*)::text from public.chat_list(''welt'') where body = ''alt''');
+  perform t.check('C11 ältere Nachrichten werden nicht gezeigt', x = '0', x);
+  k := public._chat_cleanup();
+  perform t.check('C12 Aufräumen nach 30 Tagen', k >= 1 and not exists (select 1 from public.chat_messages where body = 'alt'), k::text);
+  x := t.as_('admin', format('select public.admin_delete_member(%L, %L)', t.u('chatter'), 'Test'));
+  x := t.as_('chatter', 'select public.chat_send(''welt'', ''noch da?'')');
+  perform t.check('C13 gelöschte Mitglieder schreiben nicht mehr', x like 'ERR%', x);
+  x := t.as_('bmg', 'select author from public.chat_list(''welt'') where body = ''Hallo Welt''');
+  perform t.check('C14 alte Nachricht mit Hinweis „ehemalig“', x = 'chatter (ehemalig)', x);
+
+  -- ---------- Rückmeldungen ----------
+  x := t.as_('s04', 'select public.feedback_send(''Bitte mehr Statistiken'')');
+  perform t.check('F1 Rückmeldung senden', x = 'OK', x);
+  x := t.as_('s04', 'select count(*)::text from public.admin_feedback()');
+  perform t.check('F2 Liste nur für Admin', x like 'ERR%', x);
+  x := t.as_('admin', 'select display_name || '': '' || body from public.admin_feedback() limit 1');
+  perform t.check('F3 Admin liest Rückmeldung', x = 's04: Bitte mehr Statistiken', x);
+  x := t.as_('admin', format('select public.admin_feedback_done(%s, true)', (select max(id) from public.feedback)));
+  perform t.check('F4 als erledigt markieren', x = 'OK' and (select done_at is not null from public.feedback order by id desc limit 1), x);
+  for k in 1 .. 4 loop perform t.as_('s04', format('select public.feedback_send(%L)', 'Nr ' || k)); end loop;
+  x := t.as_('s04', 'select public.feedback_send(''zu viel'')');
+  perform t.check('F5 höchstens fünf pro Tag', x like 'ERR%', x);
+  x := t.as_('s04', 'select public.feedback_send('''')');
+  perform t.check('F6 leere Rückmeldung abgelehnt', x like 'ERR%', x);
+
+  -- ---------- Schlagzeilen Meister und Liganeuling ----------
+  update public.seasons set status = 'beendet' where status = 'laufend';
+  s := t.new_season('MEISTER-ALT', array['BMG', 'S04', 'BVB', 'KOE']);
+  for k in 1 .. 6 loop perform t.play(s, k, array['BMG=5']); end loop;
+  x := t.as_('admin', format('select public.admin_finish_season(%L)', s));
+  perform t.check('S1 Vorsaison beendet, BMG Meister', x not like 'ERR%' and (select club_id from public.league_table(s) where rank = 1) = t.c('BMG'), x);
+  x := t.as_('admin', format('select public.admin_create_club(%L, %L, %L)::text', 'Neuling United', 'NEULG', '{#00aa00}'));
+  s2 := t.new_season('MEISTER-NEU', array['BMG', 'S04', 'BVB', 'NEULG']);
+  perform t.play(s2, 1, array['BMG=1', 'NEULG=2']);
+  v_ok := true;
+  for r in select m.id, m.home_club_id, m.away_club_id, mr.category, mr.weight, mr.headline, mr.body
+             from public.matches m join public.match_reports mr on mr.match_id = m.id
+            where m.matchday_id = t.md(s2, 1) loop
+    if t.c('BMG') in (r.home_club_id, r.away_club_id) then
+      v_ok := v_ok and r.category like 'meister\_%' and r.weight = 99;
+    elsif t.c('NEULG') in (r.home_club_id, r.away_club_id) then
+      v_ok := v_ok and r.category like 'neuling\_%' and r.weight = 99;
+    end if;
+    v_ok := v_ok and r.headline not like '%{%' and r.body not like '%{%';
+  end loop;
+  perform t.check('S2 Spieltag 1: Meister- und Neuling-Schlagzeilen mit Gewicht 99', v_ok,
+    (select string_agg(category || '/' || weight || ': ' || headline, ' | ') from public.match_reports where matchday_id = t.md(s2, 1)));
+  perform t.play(s2, 2, array['BVB=7']);
+  perform t.play(s2, 3, array['S04=1']);
+  perform t.play(s2, 4, array['BMG=1']);
+  perform t.play(s2, 5, array['BMG=1']);
+  perform t.play(s2, 6, array['BMG=1', 'NEULG=1']);
+  perform t.check('S3 Gewicht sinkt bis Spieltag 5 (71)',
+    not exists (select 1 from public.match_reports mr join public.matchdays d on d.id = mr.matchday_id
+                 where d.season_id = s2 and (mr.category like 'meister\_%' or mr.category like 'neuling\_%')
+                   and mr.weight <> 99 - (d.number - 1) * 7),
+    (select string_agg(d.number || ':' || category || '/' || weight, ' ') from public.match_reports mr join public.matchdays d on d.id = mr.matchday_id where d.season_id = s2));
+  perform t.check('S4 ab Spieltag 6 keine Meister-/Neuling-Schlagzeile',
+    not exists (select 1 from public.match_reports mr where mr.matchday_id = t.md(s2, 6) and (mr.category like 'meister\_%' or mr.category like 'neuling\_%')));
+end $$;

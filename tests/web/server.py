@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 DB = sys.argv[1] if len(sys.argv) > 1 else 't3'
 WEBROOT = sys.argv[2] if len(sys.argv) > 2 else '.'
-SRF = {'league_table', 'champions', 'eternal_table', 'league_table_at', 'comments_list', 'admin_members', 'my_interviews', 'admin_interviews'}
+SRF = {'chat_list', 'my_club_request', 'admin_club_requests', 'admin_feedback', 'league_table', 'champions', 'eternal_table', 'league_table_at', 'comments_list', 'admin_members', 'my_interviews', 'admin_interviews'}
 JSONF = {'polls_feed', 'admin_interview_catalog', 'meistertipp_result', 'push_status'}
 STORE = '/tmp/cl_storage'
 NAME = re.compile(r'^[a-z_][a-z0-9_]*$')

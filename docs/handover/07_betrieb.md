@@ -84,6 +84,15 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 7. Seite: `vorbereitet/0.9.7/index.html` und `sw.js` in den Hauptordner (Cache-Name ist schon `chancenliga-v2`).
 8. Live testen: unter „Mein Verein“ einschalten → „Testnachricht senden“ → kommt innerhalb einer Minute. Fehlersuche: `select * from public.push_batches order by created_at desc limit 5;` und `select status_code, content from net._http_response order by created desc limit 5;`
 
+### Release-Checkliste 1.0
+
+1. Frühestens zwei Auswertungen nach 0.9.7. Datensicherung.
+2. Migration 19 live einspielen (legt den Cron-Job `chancenliga_chat_aufraeumen` an).
+3. Supabase → Authentication → Emails: Vorlage „Reset Password“ auf Deutsch umstellen (Standard ist Englisch). Der eingebaute Mailversand ist stark begrenzt; für wenige Passwort-Mails reicht er.
+4. `vorbereitet/1.0/index.html` und `sw.js` in den Hauptordner, `DATUM_100` auf das echte Datum setzen.
+5. Live prüfen: Chat, „Passwort vergessen?“ mit einer eigenen Adresse, Rückmeldung, Meisterschale (erscheint erst nach dem ersten Saisonende).
+6. Regelwerk um die 1.0-Regeln ergänzen.
+
 ## Rollback
 
 - **Seite:** `git revert` des Release-Commits (oder alte `index.html` zurückkopieren) und pushen. Die Live-Seite 0.9.2 liegt in der Git-Historie (Commit `03cedaa`).

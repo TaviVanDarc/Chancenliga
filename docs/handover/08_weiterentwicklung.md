@@ -34,7 +34,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 
 **Gebaut (16.12.2026), nicht live:** Web Push mit VAPID. Die Datenbank reiht Nachrichten in `push_queue` ein (Trigger bzw. Cron), `_push_flush()` schickt sie jede Minute gesammelt per pg_net an die Edge Function `push-senden`, die sie verschlüsselt (eigene Umsetzung von RFC 8291/8292 in `webpush.js`, ohne Fremdpaket, gegen das RFC-Rechenbeispiel getestet) und an die Push-Dienste der Browser schickt. Antworten 404/410 entfernen abgelaufene Abos. iPhone: nur in der installierten Web-App ab iOS 16.4. Doppelspieltage ergeben eine Zeitungsnachricht; Harry höchstens eine Nachricht pro Verein und Tag.
 
-### 1.0 – bis 07.01.2027
+### 1.0 – gebaut (16.12.2026), Release vor Weihnachten; folgende Punkte ohne Pokal
 - Chat (Nachrichten nach 30 Tagen automatisch löschen)
 - Passwort vergessen per Mail-Link (eingebauter Mailversand von Supabase; ein eigener Mailversand wurde für 1.0 gestrichen)
 - Mitglieder löschen
@@ -42,7 +42,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Meisterschale (kleine silberne Grafik) beim amtierenden Meister in Tabelle, Vereinsseite und Mini-Tabelle
 - Schlagzeilen „Liganeuling“ und „Meister“ (hohes Gewicht an Spieltag 1, abnehmend bis Spieltag 5)
 - Rückmeldungen (Feedback der Spieler)
-- **Kann-Ziel Pokal** (nur wenn der Rest bis etwa 03.01. fertig und getestet ist; aktiv erst ab Saison 2):
+- **Pokal → verschoben in 1.5** (Plan: vor dem 07.01.2027, zusammen mit Supercup und mehreren Ligen):
   - K.-o.-Modus, alle Ligavereine inkl. KI, jede Runde neu ausgelost, eigener Abgabetermin je Runde zwischen den Ligaspieltagen, Finale nach dem letzten Ligaspieltag.
   - Eigenes Pokal-Budget: 3 Chancen je Runde + 1 (8 Vereine: 10), frei aufteilbar auf 90 Minuten und Verlängerung; Verlängerungs-Chancen zählen nur bei Unentschieden, sind aber in jedem Fall verbraucht.
   - Freilose bei Vereinszahl ≠ 4/8/16 per Los in einer Vorrunde; Freilos-Vereine starten mit 3 Chancen weniger.

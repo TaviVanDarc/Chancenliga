@@ -32,6 +32,7 @@ window.CHANCENLIGA_TEST_API = (() => {
     logoUrl: path => '/_storage/logos/' + path,
     async signOut() { sessionStorage.removeItem('tu'); },
     changePassword: password => call('password', { uid: uid(), password }),
+    async resetPassword(email) { sessionStorage.setItem('resetMail', email); },
     pushSupported: () => true,
     pushPermission: () => 'default',
     pushCurrent: async () => sessionStorage.getItem('pushEp'),
@@ -46,6 +47,16 @@ window.CHANCENLIGA_TEST_API = (() => {
 def psql(sql):
     return subprocess.run(['psql', '-h', PGHOST, '-U', PGUSER, '-d', DB, '-qtAX', '-c', sql],
                           capture_output=True, text=True, check=True).stdout.strip()
+
+
+def wait_psql(sql, expected, timeout=5.0):
+    """Wartet, bis die Abfrage den erwarteten Wert liefert (Speichern läuft im Hintergrund)."""
+    end = time.time() + timeout
+    while True:
+        v = psql(sql)
+        if v == expected or time.time() > end:
+            return v
+        time.sleep(0.2)
 
 
 def watch(page, who):
@@ -723,10 +734,14 @@ with sync_playwright() as p:
     area(adm, 'Interviews')
     adm.locator('.katalog details').first.locator('summary').click()
     qf = adm.locator('form[data-submit=ivq]').first
+    expect(qf.locator('input[name=text]')).to_be_visible()
+    adm.wait_for_timeout(300)  # Seite kann nach dem Wechsel in „Interviews“ noch einmal neu zeichnen
+    qf = adm.locator('form[data-submit=ivq]').first
     qf.locator('input[name=text]').fill('Derbyzeit gegen {O}! Wer gewinnt das Duell?')
+    expect(qf.locator('input[name=text]')).to_have_value('Derbyzeit gegen {O}! Wer gewinnt das Duell?')
     qf.get_by_role('button', name='Frage speichern').click()
     toast(adm, 'Frage gespeichert')
-    assert psql("select count(*) from public.interview_questions where text = 'Derbyzeit gegen {O}! Wer gewinnt das Duell?'") == '1'
+    assert wait_psql("select count(*) from public.interview_questions where text = 'Derbyzeit gegen {O}! Wer gewinnt das Duell?'", '1') == '1'
     step('Fragenkatalog: Frage geändert')
 
     # Mitglieder, Passwort setzen
@@ -779,6 +794,74 @@ with sync_playwright() as p:
     expect(adm.get_by_label('Neue Registrierung')).to_be_checked()
     step('Benachrichtigungen: einschalten, Arten abwählen, Testnachricht, ausschalten; Admin sieht „Neue Registrierung“')
 
+    # ===== 1.0: Meisterschale, Chat, Rückmeldung, Mitglied löschen, Vereinsübernahme, Passwort vergessen =====
+    if adm.locator('#bar nav').get_by_role('button', name='Chat').count():
+        adm.get_by_role('button', name='Tabelle').click()
+        expect(adm.locator('.steck .schale').first).to_be_visible()
+        step('Meisterschale beim amtierenden Meister in der Tabelle')
+
+        mgr.get_by_role('button', name='Chat').click()
+        expect(mgr.locator('#chatliste')).to_be_visible()
+        expect(mgr.get_by_role('tab', name='Liga')).to_have_attribute('aria-selected', 'true')
+        mgr.get_by_label('Nachricht').fill('Hallo Liga!')
+        mgr.get_by_role('button', name='Senden').click()
+        expect(mgr.locator('#chatliste')).to_contain_text('Hallo Liga!')
+        adm.get_by_role('button', name='Chat').click()
+        expect(adm.locator('#chatliste')).to_contain_text('Hallo Liga!')
+        adm.get_by_role('tab', name='Welt').click()
+        expect(adm.get_by_role('tab', name='Welt')).to_have_attribute('aria-selected', 'true')
+        adm.get_by_label('Nachricht').fill('Hallo Welt!')
+        adm.get_by_role('button', name='Senden').click()
+        expect(adm.locator('#chatliste')).to_contain_text('Hallo Welt!')
+        expect(adm.locator('#chatliste')).not_to_contain_text('Hallo Liga!')
+        adm.screenshot(path=f'{OUT}/40_chat.png', full_page=True)
+        step('Chat: Liga und Welt getrennt')
+
+        mgr.get_by_role('button', name='Mein Verein').click()
+        mgr.locator('.pw-box summary', has_text='Rückmeldung').click()
+        mgr.get_by_label('Was fällt dir auf').fill('Bitte eine Statistik-Seite!')
+        mgr.get_by_role('button', name='Abschicken').click()
+        toast(mgr, 'Danke!')
+        area(adm, 'Rückmeldungen')
+        expect(adm.get_by_text('Bitte eine Statistik-Seite!')).to_be_visible()
+        adm.get_by_label('erledigt').first.check()
+        expect(adm.locator('.fb-erledigt')).to_have_count(1)
+        step('Rückmeldung senden, Admin liest und hakt ab')
+
+        gname = psql("select c.name from public.clubs c join auth.users u on u.id = c.manager_id where u.email = 'gina@x.de'")
+        area(adm, 'Mitglieder')
+        adm.locator('tr', has_text='gina@x.de').get_by_role('button', name='Löschen').click()
+        adm.get_by_placeholder('Grund').fill('Test')
+        adm.get_by_role('button', name='Endgültig löschen').click()
+        toast(adm, 'Gina wurde gelöscht')
+        assert psql(f"select manager_id is null from public.clubs where name = '{gname}'") == 't'
+        expect(adm.locator('tr', has_text='gina@x.de')).to_have_count(0)
+        i_ctx = browser.new_context(viewport={'width': 1200, 'height': 900}, locale='de-DE', timezone_id='Europe/Berlin')
+        i_ctx.add_init_script(TEST_API)
+        ip = i_ctx.new_page(); watch(ip, 'Ida')
+        ip.goto(BASE)
+        ip.get_by_role('button', name='Passwort vergessen?').click()
+        ip.get_by_label('E-Mail').fill('ida@x.de')
+        ip.get_by_role('button', name='Link schicken').click()
+        toast(ip, 'Falls es ein Konto')
+        ip.get_by_role('button', name='Zurück zur Anmeldung').click()
+        step('Passwort vergessen: Link anfordern')
+        ip.get_by_role('tab', name='Registrieren').click()
+        ip.get_by_label('Dein Name in der Liga').fill('Ida')
+        ip.get_by_label('E-Mail').fill('ida@x.de'); ip.get_by_label('Passwort').fill('geheim123')
+        ip.get_by_role('button', name='Konto anlegen').click()
+        ip.get_by_role('button', name='Mein Verein').click()
+        ip.locator('li', has_text=gname).get_by_role('button', name='Übernahme beantragen').click()
+        toast(ip, 'Antrag gestellt')
+        expect(ip.get_by_text('Dein Antrag läuft')).to_be_visible()
+        adm.reload(); area(adm, 'Mitglieder')
+        adm.locator('tr', has_text='ida@x.de').filter(has=adm.get_by_role('button', name='Annehmen')).get_by_role('button', name='Annehmen').click()
+        toast(adm, 'Übernahme bestätigt')
+        ip.reload(); ip.get_by_role('button', name='Mein Verein').click()
+        expect(ip.locator('.vbanner h1')).to_have_text(gname)
+        ip.screenshot(path=f'{OUT}/41_uebernahme.png', full_page=True)
+        step('Mitglied gelöscht, Verein frei; neuer Spieler übernimmt ihn per Antrag')
+
     # Handy: Menü und kompakte Spieltage
     mp.reload()
     expect(mp.locator('#bar nav')).not_to_be_in_viewport()
@@ -795,7 +878,7 @@ with sync_playwright() as p:
     assert sw <= 391, sw
     mp.screenshot(path=f'{OUT}/36_mobil_spieltage.png', full_page=True)
     mnav(mp, 'Updates')
-    expect(mp.locator('.version b')).to_have_text('0.9.7')
+    expect(mp.locator('.version b')).to_have_text(os.environ.get('EXPECT_VERSION', '0.9.7'))
     mp.screenshot(path=f'{OUT}/37_mobil_updates.png', full_page=True)
     step(f'Handy: ☰-Menü mit allen Bereichen, Spieltage einzeilig (Zeilenhöhe {max(hs)} px), Updates erreichbar')
 

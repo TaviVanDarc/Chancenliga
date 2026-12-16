@@ -24,3 +24,8 @@ alter table auth.users add column if not exists updated_at timestamptz;
 alter table auth.users add column if not exists last_sign_in_at timestamptz;
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+-- ab 1.0: Sperren, Identitäten, Sitzungen wie in Supabase
+alter table auth.users add column if not exists banned_until timestamptz;
+create table if not exists auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, provider text, identity_data jsonb);
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade);
+create table if not exists auth.refresh_tokens (id bigserial primary key, user_id varchar(255), session_id uuid references auth.sessions(id) on delete cascade);

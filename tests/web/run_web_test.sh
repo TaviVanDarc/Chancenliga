@@ -20,4 +20,5 @@ done
 python3 tests/web/server.py "$TESTDB" "$WEB" > /tmp/chancenliga_server.log 2>&1 &
 SRV=$!; trap 'kill $SRV 2>/dev/null; rm -f "$WEB/icons"' EXIT
 sleep 1
+case "$WEB" in *1.0*) export EXPECT_VERSION=1.0 ;; *) export EXPECT_VERSION=0.9.7 ;; esac
 python3 tests/web/flow.py

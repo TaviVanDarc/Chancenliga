@@ -4,10 +4,10 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–18 | **425 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–19 | **476 bestanden, 0 fehlgeschlagen** |
 | Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
-| Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | Stand 0.9.7 (`vorbereitet/0.9.7/`) | **49 von 49 Schritten bestanden** |
+| Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | `vorbereitet/0.9.7/` und `vorbereitet/1.0/` | **49/49 (0.9.7) und 54/54 (1.0)** |
 
 Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt, nicht nur in der früheren Entwicklungsumgebung.
 
@@ -28,6 +28,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `33_tests_091.sql` | 0.9.1: neue Spielberichte |
 | `34_tests_095.sql` | 0.9.5 (K1–K31): Kommentare, Archiv, Korrekturmeldung, Mitglieder, Passwort |
 | `35_tests_096.sql` | Interviews (I1–I52 u. a.) |
+| `37_tests_100.sql` | 1.0 (M1–M12, V1–V15, C1–C14, F1–F6, S1–S4): Löschen, Übernahme, Chat, Rückmeldungen, Schlagzeilen Meister/Neuling |
 | `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`.
@@ -43,7 +44,7 @@ tests/run_sql_tests.sh        # alles bis Migration 17
 tests/run_sql_tests.sh 15     # nur Live-Stand 0.9.2
 ```
 
-Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die Migrationen ein (ab 04 jeweils **zweimal**, um die Wiederholbarkeit zu prüfen), führt alle Tests aus und endet mit Exit-Code ≠ 0, wenn eine Prüfung fehlschlägt.
+Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die Migrationen ein (ab 04 jeweils **zweimal**, um die Wiederholbarkeit zu prüfen) und führt jede Testdatei direkt nach der Migration aus, deren Stand sie prüft (20–33 nach 15, 34 nach 16, 35 nach 17, 36 nach 18, 37 nach 19). Grund: 1.0 ändert bewusst die Schlagzeilen an Spieltag 1–5, ältere Tests prüfen das Verhalten ihrer Version. Exit-Code ≠ 0, wenn eine Prüfung fehlschlägt.
 
 ## Oberflächentest (`tests/web/`)
 
