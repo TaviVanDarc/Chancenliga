@@ -32,6 +32,11 @@ window.CHANCENLIGA_TEST_API = (() => {
     logoUrl: path => '/_storage/logos/' + path,
     async signOut() { sessionStorage.removeItem('tu'); },
     changePassword: password => call('password', { uid: uid(), password }),
+    pushSupported: () => true,
+    pushPermission: () => 'default',
+    pushCurrent: async () => sessionStorage.getItem('pushEp'),
+    async pushSubscribe() { const ep = 'https://push.example.org/' + uid() + '/1'; sessionStorage.setItem('pushEp', ep); return { endpoint: ep, p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }; },
+    async pushUnsubscribe() { const ep = sessionStorage.getItem('pushEp'); sessionStorage.removeItem('pushEp'); return ep; },
     async currentUser() { const u = sessionStorage.getItem('tu'); return u ? JSON.parse(u) : null; },
   };
 })();
@@ -738,7 +743,7 @@ with sync_playwright() as p:
 
     # Spieler ändert sein Passwort
     mgr.get_by_role('button', name='Mein Verein').click()
-    mgr.locator('.pw-box summary').click()
+    mgr.locator('.pw-box summary', has_text='Passwort ändern').click()
     mgr.get_by_label('Neues Passwort', exact=True).fill('Mein999')
     mgr.get_by_label('Neues Passwort wiederholen').fill('Mein998')
     mgr.get_by_role('button', name='Passwort speichern').click()
@@ -748,6 +753,31 @@ with sync_playwright() as p:
     toast(mgr, 'Passwort geändert')
     assert psql("select encrypted_password = extensions.crypt('Mein999', encrypted_password) from auth.users where email = 'bmg@x.de'") == 't'
     step('Spieler ändert sein Passwort unter „Mein Verein“')
+
+    # Benachrichtigungen
+    q_bmg = "select count(*) from public.%s x join auth.users u on u.id = x.user_id where u.email = 'bmg@x.de'"
+    mgr.get_by_role('button', name='Mein Verein').click()
+    mgr.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+    mgr.get_by_role('button', name='Auf diesem Gerät einschalten').click()
+    toast(mgr, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
+    assert psql(q_bmg % 'push_subscriptions') == '1'
+    expect(mgr.get_by_label('Neue Registrierung')).to_have_count(0)
+    mgr.get_by_label('Neue Zeitung nach der Auswertung').uncheck()
+    toast(mgr, 'Ausgeschaltet')
+    assert psql("select zeitung from public.push_prefs p join auth.users u on u.id = p.user_id where u.email = 'bmg@x.de'") == 'f'
+    mgr.get_by_role('button', name='Testnachricht senden').click()
+    toast(mgr, 'Testnachricht ist unterwegs')
+    assert psql((q_bmg % 'push_queue') + " and x.kind = 'test'") == '1'
+    mgr.screenshot(path=f'{OUT}/35a_benachrichtigungen.png', full_page=True)
+    mgr.get_by_role('button', name='Auf diesem Gerät ausschalten').click()
+    toast(mgr, 'Auf diesem Gerät ausgeschaltet')
+    assert psql(q_bmg % 'push_subscriptions') == '0'
+    adm.get_by_role('button', name='Mein Verein').click()
+    adm.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+    adm.get_by_role('button', name='Auf diesem Gerät einschalten').click()
+    toast(adm, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
+    expect(adm.get_by_label('Neue Registrierung')).to_be_checked()
+    step('Benachrichtigungen: einschalten, Arten abwählen, Testnachricht, ausschalten; Admin sieht „Neue Registrierung“')
 
     # Handy: Menü und kompakte Spieltage
     mp.reload()
@@ -765,7 +795,7 @@ with sync_playwright() as p:
     assert sw <= 391, sw
     mp.screenshot(path=f'{OUT}/36_mobil_spieltage.png', full_page=True)
     mnav(mp, 'Updates')
-    expect(mp.locator('.version b')).to_have_text('0.9.6')
+    expect(mp.locator('.version b')).to_have_text('0.9.7')
     mp.screenshot(path=f'{OUT}/37_mobil_updates.png', full_page=True)
     step(f'Handy: ☰-Menü mit allen Bereichen, Spieltage einzeilig (Zeilenhöhe {max(hs)} px), Updates erreichbar')
 

@@ -4,9 +4,10 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–17 | **397 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–18 | **425 bestanden, 0 fehlgeschlagen** |
+| Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
-| Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | Stand 0.9.7 (`vorbereitet/0.9.7/`) | **48 von 48 Schritten bestanden** |
+| Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | Stand 0.9.7 (`vorbereitet/0.9.7/`) | **49 von 49 Schritten bestanden** |
 
 Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt, nicht nur in der früheren Entwicklungsumgebung.
 
@@ -27,6 +28,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `33_tests_091.sql` | 0.9.1: neue Spielberichte |
 | `34_tests_095.sql` | 0.9.5 (K1–K31): Kommentare, Archiv, Korrekturmeldung, Mitglieder, Passwort |
 | `35_tests_096.sql` | Interviews (I1–I52 u. a.) |
+| `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`.
 
@@ -52,7 +54,7 @@ Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die
 Voraussetzungen: Python 3, `pip install playwright`, `playwright install chromium`.
 
 Hinweise:
-- `flow.py` erwartet die Versionsnummer `0.9.6` (Zeile mit `to_have_text('0.9.6')`). Nach der Umbenennung auf 0.9.7 anpassen.
+- `flow.py` erwartet die Versionsnummer `0.9.7`. Push wird im Klickpfad über Platzhalter im `TEST_API` simuliert (kein echter Service Worker); echter Versand ist nur live prüfbar (Knopf „Testnachricht senden“).
 - In der Ausgabe stehen „Konsole: Failed to load resource … 400“. Der Testserver antwortet auf jede abgelehnte RPC mit HTTP 400; der Klickpfad löst absichtlich Ablehnungen aus. Die Meldungen wurden nicht einzeln den Schritten zugeordnet **[ungeprüft im Detail]**, keiner der 48 Schritte schlägt fehl.
 - Die Stände 0.9.5 und 0.9.2 haben keinen eigenen Klickpfad im Repository; `flow.py` ist auf 0.9.7 geschrieben.
 

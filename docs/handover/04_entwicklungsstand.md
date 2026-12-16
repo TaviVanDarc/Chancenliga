@@ -17,7 +17,7 @@
 | Release | Inhalt | Dateien |
 |---|---|---|
 | 0.9.5 (geplant 17.12.2026 nach der Auswertung) | Handy-Menü ☰, kompakte Spieltage, Kommentare, Zeitungsarchiv mit Doppelspieltagen, Meldung bei Ergebniskorrektur, Verwaltung mit Untermenü, Mitgliederliste mit „Passwort setzen“, „Passwort ändern“ für Spieler, Warnhinweis bei hohem Einsatz, **Web-App** (installierbar, Logo) | `vorbereitet/0.9.5/`, `sql/migrations/chancenliga_16_version_095.sql`, `icons/` |
-| 0.9.7 (kurz vor Weihnachten) | Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Fragenkatalog in der Verwaltung | `vorbereitet/0.9.7/`, `sql/migrations/chancenliga_17_version_096.sql` |
+| 0.9.7 (kurz vor Weihnachten) | Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Fragenkatalog in der Verwaltung; **Push-Benachrichtigungen** (Schalter unter „Mein Verein“, Testnachricht) | `vorbereitet/0.9.7/` (`index.html`, `sw.js`), `sql/migrations/chancenliga_17_version_096.sql`, `sql/migrations/chancenliga_18_push.sql`, `supabase/functions/push-senden/` |
 
 ## Geplant, nicht gebaut
 
@@ -25,7 +25,7 @@ Siehe `08_weiterentwicklung.md` (Push-Benachrichtigungen für 0.9.7, Inhalt von 
 
 ## Bekannte Fehler
 
-Zum Zeitpunkt der Übergabe ist **kein offener Fehler in der Spiellogik bekannt**. Alle 397 SQL-Prüfungen und 48 Oberflächenschritte laufen durch.
+Zum Zeitpunkt der Übergabe ist **kein offener Fehler in der Spiellogik bekannt**. Alle 425 SQL-Prüfungen und 49 Oberflächenschritte laufen durch (Stand nach Einbau der Push-Benachrichtigungen).
 
 Behoben am 16.12.2026 während der Übergabe: Der Test `I22` (höchstens ein Interview je Verein und Spiel) schlug gelegentlich fehl, weil er den Meistertipp mitzählte, der laut Datenmodell nicht unter diese Regel fällt (der eindeutige Index `interviews_slot` schließt ihn aus). Ob er fehlschlug, hing von der zufälligen Spielplanreihenfolge ab. Der Test wurde korrigiert, nicht der Code.
 

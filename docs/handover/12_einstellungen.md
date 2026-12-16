@@ -49,7 +49,9 @@ Per SQL nicht lesbar. Bitte im Dashboard prüfen und hier nachtragen:
 | Publication `supabase_realtime` | vorhanden (Standard), von der Chancenliga nicht genutzt | ✅ |
 | Cron-Job | `chancenliga_auswertung`, `5 18,19 * * *`, Datenbank `postgres`, Benutzer `postgres` | ✅ (auch in Migration 13) |
 | Storage-Bucket `logos` | öffentlich, 1 MB, `image/png`, `image/jpeg` | ✅ (auch in Migration 06) |
-| Edge Functions | keine | ✅ |
+| Edge Functions | keine (ab 0.9.7: `push-senden`, JWT-Prüfung aus, Secrets `PUSH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) | ✅ |
+| Vault (ab 0.9.7) | `push_secret`, `push_url` | – |
+| Erweiterung pg_net (ab 0.9.7) | wird von Migration 18 angelegt | – |
 | Realtime, Webhooks, Branches | nicht genutzt | Edge Functions ✅, Rest ❓ |
 
 ## GitHub

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Baut eine frische lokale Testdatenbank aus allen Migrationen und führt die SQL-Tests aus.
 # Voraussetzung: lokaler PostgreSQL-Server (getestet mit 16) mit Erweiterung pgcrypto.
-# Aufruf: tests/run_sql_tests.sh [bis]   bis = 15 (Live-Stand 0.9.2) oder 17 (alles, Standard)
+# Aufruf: tests/run_sql_tests.sh [bis]   bis = höchste Migrationsnummer (Standard: 18 = alles)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${PGHOST:=/tmp/pg}"; : "${PGUSER:=postgres}"; : "${TESTDB:=chancenliga_test}"; BIS="${1:-17}"
+: "${PGHOST:=/tmp/pg}"; : "${PGUSER:=postgres}"; : "${TESTDB:=chancenliga_test}"; BIS="${1:-18}"
 export PGHOST PGUSER
 P="psql -v ON_ERROR_STOP=1 -q -d $TESTDB"
 psql -q -d postgres -c "drop database if exists $TESTDB" -c "create database $TESTDB"
@@ -22,7 +22,9 @@ done
 $P -f tests/sql/10_helpers.sql
 for t in tests/sql/2*_tests*.sql tests/sql/3*_tests*.sql; do
   n=$(basename "$t" | cut -d_ -f1)
-  if [ "$BIS" -lt 16 ] && [ "$n" -ge 34 ]; then continue; fi   # 34/35 testen 0.9.5 und Interviews
+  # 34 testet Migration 16, 35 Migration 17, 36 Migration 18
+  case "$n" in 34) need=16 ;; 35) need=17 ;; 36) need=18 ;; *) need=0 ;; esac
+  [ "$BIS" -lt "$need" ] && continue
   $P -f "$t" 2>&1 | grep -E "FAIL" || true
 done
 psql -d "$TESTDB" -tAX -c "select 'bestanden: ' || count(*) filter (where ok) || ', fehlgeschlagen: ' || count(*) filter (where not ok) from t.results"

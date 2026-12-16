@@ -76,9 +76,13 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 ### Release-Checkliste 0.9.7 (Interviews + Push)
 
 1. Erst nachdem 0.9.5 ein bis zwei Auswertungen fehlerfrei gelaufen ist.
-2. Versionsnummer überall auf 0.9.7: `VERSION`, `DATUM_096` → `DATUM_097`, Updates-Seite, Kopfkommentar von Migration 17, Erwartung in `tests/web/flow.py`.
-3. Push-Funktion bauen und testen (siehe `08_weiterentwicklung.md`).
-4. Migration 17 (und Push-Migration) live, dann Seite. `vorbereitet/0.9.7/` enthält nur `index.html`; `manifest.webmanifest`, `sw.js` und `icons/` sind die aus 0.9.5 (dann schon im Hauptordner). Bei Änderungen an `sw.js` den Cache-Namen (`chancenliga-v1`) hochzählen.
+2. Versionsnummer ist in Seite, Updates-Seite und Klickpfad schon auf 0.9.7; beim Release `DATUM_097` auf das echte Datum setzen.
+3. Datensicherung.
+4. Migration 17, dann 18 live einspielen (18 legt pg_net an und die Cron-Jobs `chancenliga_push`, `chancenliga_erinnerung`).
+5. Vault-Einträge anlegen (Werte **nicht** ins Repository): `select vault.create_secret('<zufälliges Geheimnis>', 'push_secret');` und `select vault.create_secret('https://czyrvicahqoxoceirvhv.supabase.co/functions/v1/push-senden', 'push_url');`
+6. Edge Function `push-senden` aus `supabase/functions/push-senden/` bereitstellen (JWT-Prüfung **aus**, die Funktion prüft selbst den Kopf `x-push-secret`) und ihre Secrets setzen: `PUSH_SECRET` (wie im Vault), `VAPID_PUBLIC_KEY` (steht auch in `CONFIG.vapid` der Seite), `VAPID_PRIVATE_KEY` (nur beim Projektinhaber/in Supabase).
+7. Seite: `vorbereitet/0.9.7/index.html` und `sw.js` in den Hauptordner (Cache-Name ist schon `chancenliga-v2`).
+8. Live testen: unter „Mein Verein“ einschalten → „Testnachricht senden“ → kommt innerhalb einer Minute. Fehlersuche: `select * from public.push_batches order by created_at desc limit 5;` und `select status_code, content from net._http_response order by created desc limit 5;`
 
 ## Rollback
 

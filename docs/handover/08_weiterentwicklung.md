@@ -32,7 +32,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Antwort auf eigenen Kommentar (optional)
 - für den Admin: neue Registrierung
 
-Geplante Technik (Vorschlag, nicht umgesetzt): Web Push mit VAPID-Schlüsseln, Tabelle für Push-Abos je Gerät, Supabase Edge Function zum Versand, Auslösung per pg_cron/Trigger. iPhone: Push nur für die installierte Web-App ab iOS 16.4. Umzug auf `chancenliga.de` vorher abschließen.
+**Gebaut (16.12.2026), nicht live:** Web Push mit VAPID. Die Datenbank reiht Nachrichten in `push_queue` ein (Trigger bzw. Cron), `_push_flush()` schickt sie jede Minute gesammelt per pg_net an die Edge Function `push-senden`, die sie verschlüsselt (eigene Umsetzung von RFC 8291/8292 in `webpush.js`, ohne Fremdpaket, gegen das RFC-Rechenbeispiel getestet) und an die Push-Dienste der Browser schickt. Antworten 404/410 entfernen abgelaufene Abos. iPhone: nur in der installierten Web-App ab iOS 16.4. Doppelspieltage ergeben eine Zeitungsnachricht; Harry höchstens eine Nachricht pro Verein und Tag.
 
 ### 1.0 – bis 07.01.2027
 - Chat (Nachrichten nach 30 Tagen automatisch löschen)

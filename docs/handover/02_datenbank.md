@@ -19,7 +19,7 @@ Eine lokale Datenbank aus den Migrationen 01–15 wurde per Fingerabdruck mit de
 | Zusätzlich live | Funktion `rls_auto_enable()` mit Event-Trigger `ensure_rls`: eine Supabase-Projekteinstellung, die bei jeder neuen Tabelle in `public` automatisch RLS einschaltet. Nicht Teil der Migrationen. |
 | Tabellenrechte | weichen ab (lokale Testumgebung vergibt andere Standardrechte als Supabase). Live-Stand siehe unten. |
 
-Migration 16 und 17 sind **nicht** live.
+Stand nach dem 16.12.2026: Migration 16 ist live (Release 0.9.5), 17 und 18 sind **nicht** live.
 
 ## Migrationen (Reihenfolge)
 
@@ -43,7 +43,8 @@ Alle Dateien liegen in `sql/migrations/`. Ausführung in Nummernreihenfolge.
 | 14 | `chancenliga_14_version_091.sql` | Weitere Spielberichte | ja | ja |
 | 15 | `chancenliga_15_version_092.sql` | Ganze Saison im Voraus planbar | ja | ja |
 | 16 | `chancenliga_16_version_095.sql` | Kommentare, Tabelle nach Spieltag (Archiv), Zeitungen beim Saisonstart leeren, Meldung bei Ergebniskorrektur, Mitgliederverwaltung/Passwort setzen | **nein** | – |
-| 17 | `chancenliga_17_version_096.sql` | Interviews (Harry Hirsch), Meistertipp, Interview-Prämie | **nein** | – |
+| 17 | `chancenliga_17_version_096.sql` | Interviews (Harry Hirsch), Meistertipp, Interview-Prämie (Release heißt 0.9.7) | **nein** | – |
+| 18 | `chancenliga_18_push.sql` | Push-Benachrichtigungen: Tabellen `push_subscriptions`, `push_prefs`, `push_queue`, `push_batches`; Anlässe (Erinnerung 14 Uhr, Zeitung, Harry, Kommentar, Registrierung, Test); Versand `_push_flush` über pg_net an die Edge Function `push-senden`; Cron-Jobs `chancenliga_push` (jede Minute) und `chancenliga_erinnerung` (12/13 UTC) | **nein** | – |
 
 Eigenschaften:
 - Ab 04 sind alle Migrationen **wiederholt ausführbar** (`create or replace`, `if not exists`, Positionsprüfungen). 01–03 sind es nicht.
@@ -76,7 +77,7 @@ Views (laufen mit den Rechten des Besitzers, also **an RLS vorbei** – gewollt,
 - `v_club_managers` – Verein → Anzeigename des Managers.
 - `v_club_status` – Teilnahme und Inaktivität.
 
-Neu mit 16/17: `comments`; `interview_questions`, `interview_answers`, `interview_texts`, `interviews`; Spalten `interview_min`, `interview_max`, `interview_bonus` in `seasons`.
+Neu mit 16/17/18: `comments`; `push_subscriptions`, `push_prefs`, `push_queue`, `push_batches` (alle ohne Policy, nur über Funktionen); `interview_questions`, `interview_answers`, `interview_texts`, `interviews`; Spalten `interview_min`, `interview_max`, `interview_bonus` in `seasons`.
 
 ## Zugriffsschutz
 
