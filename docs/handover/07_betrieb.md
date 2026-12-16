@@ -11,7 +11,7 @@
 
 Stand 16.12.2026 live: 9 Konten in `auth.users`, Saison 1 läuft (8 Vereine), letzter Spieltag am 14.01.2027 laut Spielplan **[ungeprüft, vom Projektinhaber genannt]**.
 
-### Domain chancenliga.de (vorbereitet, noch nicht aktiv)
+### Domain chancenliga.de (aktiv seit 16.12.2026)
 
 Erledigt am 15./16.12.2026: DNS bei INWX zeigt auf GitHub Pages (4 A-Einträge `185.199.108–111.153`, 4 AAAA-Einträge `2606:50c0:8000–8003::153`, `www` als CNAME auf `tavivandarc.github.io`), Domain im GitHub-Konto verifiziert (TXT-Eintrag `_github-pages-challenge-tavivandarc`). Aufruf von http://chancenliga.de liefert derzeit die GitHub-404-Seite – das ist richtig, solange die Domain im Repository nicht eingetragen ist.
 

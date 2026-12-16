@@ -33,8 +33,8 @@ Per SQL nicht lesbar. Bitte im Dashboard prüfen und hier nachtragen:
 | Anbieter | nur E-Mail + Passwort (das Frontend bietet nichts anderes an) | Authentication → Sign In / Providers | ❓ |
 | E-Mail-Bestätigung („Confirm email“) | unbekannt; das Frontend kann beides (zeigt bei unbestätigter Mail einen Hinweis) | Providers → Email | ❓ |
 | Mindestlänge Passwort | Frontend und `admin_set_password` verlangen 6 Zeichen; die Supabase-Einstellung sollte nicht höher sein | Providers → Email | ❓ |
-| Site URL | heute vermutlich `https://tavivandarc.github.io/Chancenliga/`; beim Domainumzug auf `https://chancenliga.de` ändern | Authentication → URL Configuration | ❓ |
-| Redirect URLs | für Mail-Links (Bestätigung, ab 1.0 „Passwort vergessen“) alte und neue Adresse eintragen | URL Configuration | ❓ |
+| Site URL | `https://chancenliga.de` (seit 16.12.2026) | Authentication → URL Configuration | ✅ (Bildschirmfoto) |
+| Redirect URLs | `https://chancenliga.de/**`, `https://www.chancenliga.de/**`, `https://tavivandarc.github.io/Chancenliga/**` | URL Configuration | ✅ (Bildschirmfoto) |
 | E-Mail-Versand | Supabase-eigener Versand (kein eigenes SMTP eingerichtet, soweit bekannt); stark ratenbegrenzt | Authentication → Emails / SMTP | ❓ |
 | E-Mail-Vorlagen | unbekannt, ob angepasst (Sprache!) | Authentication → Emails | ❓ |
 | Neue Registrierungen erlaubt | ja (Spieler registrieren sich selbst) | Sign In / Providers | ❓ |
@@ -59,7 +59,7 @@ Per SQL nicht lesbar. Bitte im Dashboard prüfen und hier nachtragen:
 | Repository | `TaviVanDarc/Chancenliga`, **öffentlich**, Standard-Branch `main` | Repository → Settings | ✅ |
 | GitHub Pages | aktiv; Quelle: Branch `main`, Ordner `/` (root) | Settings → Pages | 🟡 aktiv ✅, Quelle aus dem Verhalten geschlossen, Einstellungsseite für die verwendete Schnittstelle gesperrt |
 | Jekyll | aus (Datei `.nojekyll`) | Repository | ✅ |
-| Custom domain | noch keine; geplant `chancenliga.de` (Datei `CNAME` oder Settings → Pages) | Settings → Pages | ✅ (keine `CNAME`-Datei) |
+| Custom domain | `chancenliga.de` (Datei `CNAME` im Hauptordner, seit 16.12.2026) | Settings → Pages | ✅ |
 | Enforce HTTPS | heute über `github.io` automatisch; nach Domainumzug einschalten | Settings → Pages | ❓ |
 | Verifizierte Domain | `chancenliga.de`, verifiziert im **Konto** (nicht im Repository) | Profil → Settings → Pages | ✅ (Bildschirmfoto des Projektinhabers) |
 | GitHub Actions, Branch-Schutz | keine Workflows im Repository; Branch-Schutz ❓ | – | Workflows ✅ |
