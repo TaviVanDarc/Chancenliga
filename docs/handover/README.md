@@ -31,8 +31,7 @@ Der Projektinhaber (Admin der Liga) ist kein Entwickler. Er entscheidet über Re
 
 | Stand | Frontend | Datenbank | Status |
 |---|---|---|---|
-| **0.9.2 (live)** | `index.html` im Hauptordner | Migrationen 01–15 (inkl. 13 Cron) | in Betrieb |
-| **0.9.5 (vorbereitet)** | `vorbereitet/0.9.5/` | zusätzlich Migration 16 | fertig und getestet, Release geplant am 17.12.2026 nach der Auswertung |
+| **0.9.5 (live seit 16.12.2026)** | `index.html`, `manifest.webmanifest`, `sw.js`, `icons/` im Hauptordner | Migrationen 01–16 (inkl. 13 Cron) | in Betrieb |
 | **0.9.7 Interviews (vorbereitet)** | `vorbereitet/0.9.7/` | zusätzlich Migration 17 | fertig und getestet, Release kurz vor Weihnachten; Push-Benachrichtigungen kommen noch dazu |
 
 Hinweis zur Nummer: Die Interviews wurden als **0.9.6** gebaut (Dateiname `chancenliga_17_version_096.sql`, `VERSION = '0.9.6'` in der Seite). Der Projektinhaber hat am 15.12.2026 entschieden, dass dieses Release **0.9.7** heißt und die Push-Benachrichtigungen enthält. Die Umbenennung in Seite und Updates-Seite ist noch nicht gemacht (siehe Release-Checkliste in `07_betrieb.md`).

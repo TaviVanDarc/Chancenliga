@@ -37,6 +37,10 @@
 7. **Erste Datensicherung** erstellen (Free-Tarif sichert nicht automatisch).
 8. Auth-Einstellungen im Dashboard prüfen und in `12_einstellungen.md` nachtragen.
 
+## Nachtrag 16.12.2026: Release 0.9.5
+
+Migration 16 am Vormittag live eingespielt; danach Fingerabdruck live = lokal (Funktionen, Spalten, Indizes, Policies, Ausführungsrechte; verglichen ohne die 5 Live-Funktionen, deren Kommentare fehlen). Seite 0.9.5 mit Web-App veröffentlicht; Updates-Seite: 0.9.7 (Interviews, Push) vor Weihnachten, 1.0 Anfang Januar. `vorbereitet/0.9.5/` entfernt (Inhalt jetzt im Hauptordner). Angaben „0.9.2 live“ in älteren Abschnitten beschreiben den Stand vor diesem Release. Domainumzug folgt.
+
 ## Nachtrag 16.12.2026 (auf Anfrage von ChatGPT)
 
 Ergänzt: `10_externe_bibliotheken.md` (alle Bibliotheken und Versionen; dabei Google Fonts als zweite externe Abhängigkeit festgestellt), `11_wiederherstellung.md` (Sicherung/Wiederherstellung; dabei festgestellt: Free-Tarif ohne automatische Sicherungen), `12_einstellungen.md` (Einstellungen außerhalb des Codes). Live-PostgreSQL-Version 17.12 nachgetragen.
