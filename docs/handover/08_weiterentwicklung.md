@@ -1,0 +1,70 @@
+# 08 – Weiterentwicklung
+
+## Arbeitsweise (bewährt)
+
+1. **Wunsch klären** mit dem Projektinhaber. Betrifft er Spielregeln → ausdrückliche Freigabe einholen, Regelwerk ergänzen.
+2. **Datenbank zuerst:** neue Migration `sql/migrations/chancenliga_NN_<thema>.sql`, wiederholbar (`create or replace`, `if not exists`, vor Textersetzungen prüfen, ob schon erfolgt). Neue Schreibfunktionen immer `security definer set search_path = public`, Rechte mit `_require_admin()` bzw. `_resolve_club()`, danach `revoke execute … from public, anon` und gezielt `grant execute … to authenticated`. Admin-Aktionen mit `_log(...)` protokollieren.
+3. **Tests:** neue Datei `tests/sql/NN_tests_<thema>.sql` mit `t.check`, Rechte- und Geheimhaltungsfälle immer mit `t.as_('bmg', …)` als normaler Manager prüfen. `tests/run_sql_tests.sh` muss grün sein, auch der zweite Migrationslauf.
+4. **Frontend:** neue Ansicht als `view…()`-Funktion, Aktionen über `data-act`/`data-submit` und `act()`. Nutzertext immer durch `esc()`. Testschnittstelle in `flow.py` und `server.py` erweitern (neue Funktionen, die Tabellen zurückgeben → `SRF`, JSON → `JSONF`).
+5. **Klickpfad** in `tests/web/flow.py` ergänzen, `run_web_test.sh` grün.
+6. **Updates-Seite** pflegen (nur, was Spieler betrifft), `VERSION` hochzählen.
+7. **Release** nach Checkliste in `07_betrieb.md`. Live-Änderungen vorher ankündigen.
+
+## Besondere Vorsicht
+
+- Alles in „Kritische Bereiche“ (`04_entwicklungsstand.md`).
+- **Geheimhaltung:** nie eine View oder Funktion bauen, die Chancen oder Budgets fremder Vereine herausgibt – auch nicht indirekt (z. B. „Durchschnitt der Abgaben“ vor der Auswertung).
+- **Laufende Saison:** Änderungen dürfen Ergebnisse und Budgets der laufenden Saison nicht rückwirkend verändern. Neue Regeln im Zweifel ab der nächsten Saison.
+- **Unveränderbare Tabellen:** `budget_ledger`, `change_log` – nur anhängen.
+- **Textersetzende Migrationen:** Wer eine Funktion per `create or replace` neu schreibt, überschreibt auch frühere Textersetzungen (z. B. `_ai_submit`-Aufruf in `admin_evaluate_matchday`, Interview-Aufrufe in `_trg_reports`). Vorher den aktuellen Live-Text mit `pg_get_functiondef` holen.
+- **Zeit:** alle Abgaben und Auswertungen in Europe/Berlin denken; Sommerzeit.
+
+## Roadmap (Stand 16.12.2026, vom Projektinhaber festgelegt)
+
+### 0.9.5 – fertig, Release 17.12.2026
+siehe `04_entwicklungsstand.md`.
+
+### 0.9.7 – Interviews (fertig) + Push-Benachrichtigungen (nicht gebaut)
+Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
+- Abgabe-Erinnerung am Abgabetag um **14:00 Uhr**, nur wenn für dieses Spiel noch nichts eingetragen ist
+- neue Zeitung um 20:05 Uhr mit dem eigenen Ergebnis
+- neues Interview von Harry Hirsch
+- Antwort auf eigenen Kommentar (optional)
+- für den Admin: neue Registrierung
+
+Geplante Technik (Vorschlag, nicht umgesetzt): Web Push mit VAPID-Schlüsseln, Tabelle für Push-Abos je Gerät, Supabase Edge Function zum Versand, Auslösung per pg_cron/Trigger. iPhone: Push nur für die installierte Web-App ab iOS 16.4. Umzug auf `chancenliga.de` vorher abschließen.
+
+### 1.0 – bis 07.01.2027
+- Chat (Nachrichten nach 30 Tagen automatisch löschen)
+- Passwort vergessen per Mail-Link (eingebauter Mailversand von Supabase; ein eigener Mailversand wurde für 1.0 gestrichen)
+- Mitglieder löschen
+- Freie Vereine per Antrag übernehmen (mit ihrer Historie; nicht den KI-Verein)
+- Meisterschale (kleine silberne Grafik) beim amtierenden Meister in Tabelle, Vereinsseite und Mini-Tabelle
+- Schlagzeilen „Liganeuling“ und „Meister“ (hohes Gewicht an Spieltag 1, abnehmend bis Spieltag 5)
+- Rückmeldungen (Feedback der Spieler)
+- **Kann-Ziel Pokal** (nur wenn der Rest bis etwa 03.01. fertig und getestet ist; aktiv erst ab Saison 2):
+  - K.-o.-Modus, alle Ligavereine inkl. KI, jede Runde neu ausgelost, eigener Abgabetermin je Runde zwischen den Ligaspieltagen, Finale nach dem letzten Ligaspieltag.
+  - Eigenes Pokal-Budget: 3 Chancen je Runde + 1 (8 Vereine: 10), frei aufteilbar auf 90 Minuten und Verlängerung; Verlängerungs-Chancen zählen nur bei Unentschieden, sind aber in jedem Fall verbraucht.
+  - Freilose bei Vereinszahl ≠ 4/8/16 per Los in einer Vorrunde; Freilos-Vereine starten mit 3 Chancen weniger.
+  - Unentschieden: Verlängerung → Elfmeterschießen (je 10 vorab festgelegte Schüsse links/Mitte/rechts und 10 Torwart-Sprünge; gleiche Richtung = gehalten; 5 regulär, dann bis zu 5 Sudden Death) → mehr Rest-Chancen im Pokal-Budget → frühere Abgabe.
+  - Versäumte Abgabe wie in der Liga (0 Chancen); fehlende Elfmeter = alle verschossen.
+  - Pokal-Reiter mit Turnierbaum, Zeitungsberichte, kleines Pokalsymbol für den Sieger.
+
+### 1.1 – Ideen, nicht beschlossen, nicht auf der Updates-Seite
+- Ligasysteme: 1./2. Liga (mind. 8 Vereine je Liga, direkte Auf-/Abstiege) und/oder parallele Ligen mit eigenen Namen, eigener Zeitung und Liga-Admins; Standardansicht nur die eigene Liga; ewige Tabelle zählt nur die 1. Liga.
+- Bis zu 2 Vereine pro Konto, höchstens einer je Ligasystem (erfordert Änderung von `clubs.manager_id unique` und `_resolve_club`).
+- Champions League (Meister und Pokalsieger, Henkelpokal-Symbol), eigener nicht übertragbarer Chancentopf je Wettbewerb.
+- Supercup (Meister gegen Pokalsieger) ohne Chancen: je 7 Angriffe (Flügel/Mitte/langer Ball) und 7 Abwehraktionen (Manndeckung stoppt Flügel+Mitte, Abwehrriegel Mitte+langer Ball, Abseitsfalle langer Ball+Flügel), optional 1 Liga-Chance als sicherer „Elfmeter-Joker“, bei Gleichstand Elfmeterschießen, nur Titel ohne Prämie.
+- Wöchentliche Zusammenfassung per Mail (z. B. sonntags; Versanddienst wie Resend mit eigener Domain).
+- Bei Ligasystemen alle Inhalte (Zeitung, Kommentare, Umfragen) von Anfang an einer Liga zuordnen.
+- Höchstgrenze aktuell 16 Vereine je Saison.
+
+Die Pokal- und Supercup-Regeln stammen aus einem Konzeptdokument des Projektinhabers (außerhalb des Repositorys) und sind **noch nicht Teil des Regelwerks**.
+
+## Abhängigkeiten und Grenzen
+
+- Supabase (Postgres, Auth, Storage, pg_cron); Kosten/Tarif **[ungeprüft]**.
+- GitHub Pages: nur statische Dateien, kein Server-Code.
+- jsdelivr-CDN für supabase-js.
+- Mailversand über Supabase ist ratenbegrenzt **[Grenzwerte ungeprüft]**.
+- Höchstens 16 Vereine je Saison (Regel und Prüfung in `admin_start_season`).

@@ -1,0 +1,154 @@
+# 02 – Datenbank und Backend (Supabase)
+
+Projekt-Referenz: `czyrvicahqoxoceirvhv` (URL `https://czyrvicahqoxoceirvhv.supabase.co`). Region und Tarif: **[ungeprüft]**.
+
+Vollständige, automatisch erzeugte Referenz (jede Spalte, Bedingung, jeder Index, Trigger, jede Policy und Funktion):
+- Live: [`referenz/schema_live_092.md`](referenz/schema_live_092.md) und als SQL `sql/snapshot/schema_live_092.sql`
+- Vorbereitet: [`referenz/schema_vorbereitet_095_097.md`](referenz/schema_vorbereitet_095_097.md)
+
+Dieses Dokument erklärt Zusammenhänge und Geschäftslogik.
+
+## Abgleich Live ↔ Repository (geprüft am 16.12.2026)
+
+Eine lokale Datenbank aus den Migrationen 01–15 wurde per Fingerabdruck mit der Live-Datenbank verglichen:
+
+| Objektart | Ergebnis |
+|---|---|
+| Tabellenspalten (129), Indizes (30), RLS-Policies (13), Ausführungsrechte der Funktionen | identisch |
+| Funktionen (75) | identisch bis auf **Kommentarzeilen** in 4 Funktionen (`_club_vars`, `_extra_report`, `_generate_season_report`, `admin_start_season`). Live fehlen dort SQL-Kommentare; der ausführbare Code ist gleich. |
+| Zusätzlich live | Funktion `rls_auto_enable()` mit Event-Trigger `ensure_rls`: eine Supabase-Projekteinstellung, die bei jeder neuen Tabelle in `public` automatisch RLS einschaltet. Nicht Teil der Migrationen. |
+| Tabellenrechte | weichen ab (lokale Testumgebung vergibt andere Standardrechte als Supabase). Live-Stand siehe unten. |
+
+Migration 16 und 17 sind **nicht** live.
+
+## Migrationen (Reihenfolge)
+
+Alle Dateien liegen in `sql/migrations/`. Ausführung in Nummernreihenfolge.
+
+| Nr. | Datei | Inhalt | Live | In Supabase-Migrationshistorie |
+|---|---|---|---|---|
+| 01 | `chancenliga_01_schema.sql` | Grundschema, RLS, Lösch-/Änderungssperren, Auth-Trigger | ja | nein (über den SQL-Editor ausgeführt) |
+| 02 | `chancenliga_02_funktionen.sql` | Spielregeln als Funktionen (Abgabe, Auswertung, Strafe, Tabelle, Spielplan, Korrektur) | ja | nein |
+| 03 | `chancenliga_03_ergaenzung.sql` | Ein Spiel pro Verein und Spieltag | ja | nein |
+| 04 | `chancenliga_04_spieltage_pro_woche.sql` | Spieltage pro Woche einstellbar | ja | nein |
+| 05 | `chancenliga_05_vereine_bonus.sql` | Eigene Vereine, Bonus | ja | ja |
+| 06 | `chancenliga_06_logo_speicher.sql` | Storage-Bucket `logos` und Upload-Policy | ja | ja |
+| 07 | `chancenliga_07_meisterpraemie.sql` | Meisterprämie | ja | ja |
+| 08 | `chancenliga_08_zeitung_historie.sql` | Zeitung, Spielberichte, ewige Tabelle, Meisterliste | ja | ja |
+| 09 | `chancenliga_09_version_08.sql` | Spitznamen, Derbys, Meldungslaufzeit, Meisterbericht, neue Berichte | ja | ja |
+| 10 | `chancenliga_10_version_085.sql` | Berichtsgewichte, Aufräumen abgelaufener Meldungen | ja | ja |
+| 11 | `sql/tools/chancenliga_11_reset_GEFAEHRLICH.sql` | **Löscht alle Spieldaten und Konten außer Admin.** Kein Schema. Nur vor dem öffentlichen Start benutzt. Nie wieder ausführen. | – | – |
+| 12 | `chancenliga_12_version_09.sql` | Anmeldephase, Umfragen, doppelte Runde, KI-Verein, Cron-Auswertungsfunktion | ja | ja |
+| 13 | `chancenliga_13_cron_auswertung.sql` | pg_cron-Job (aus der Migrationshistorie rekonstruiert) | ja | ja |
+| 14 | `chancenliga_14_version_091.sql` | Weitere Spielberichte | ja | ja |
+| 15 | `chancenliga_15_version_092.sql` | Ganze Saison im Voraus planbar | ja | ja |
+| 16 | `chancenliga_16_version_095.sql` | Kommentare, Tabelle nach Spieltag (Archiv), Zeitungen beim Saisonstart leeren, Meldung bei Ergebniskorrektur, Mitgliederverwaltung/Passwort setzen | **nein** | – |
+| 17 | `chancenliga_17_version_096.sql` | Interviews (Harry Hirsch), Meistertipp, Interview-Prämie | **nein** | – |
+
+Eigenschaften:
+- Ab 04 sind alle Migrationen **wiederholt ausführbar** (`create or replace`, `if not exists`, Positionsprüfungen). 01–03 sind es nicht.
+- Spätere Migrationen ersetzen Funktionen aus früheren (`create or replace`). Maßgeblich ist immer die zuletzt ausgeführte Fassung. Einige Migrationen (z. B. 16, 17) ändern bestehende Funktionen per Textersetzung: Sie lesen den Quelltext mit `pg_get_functiondef`, ersetzen eine Stelle und führen ihn neu aus. Diese Schritte prüfen vorher, ob die Ersetzung schon erfolgt ist.
+- 06 und 13 laufen nur in Supabase (Storage bzw. pg_cron). Die lokalen Tests überspringen sie.
+
+## Tabellen (Live)
+
+| Tabelle | Zweck | Wichtige Regeln |
+|---|---|---|
+| `profiles` | Ein Profil je Auth-Konto: `display_name`, `is_admin` | entsteht per Trigger bei Registrierung |
+| `clubs` | Vereine: Name, Kürzel, Farben, Logo, Spitzname + Genus, `manager_id`, `registered` (Anmeldung nächste Saison), `is_ai` | `manager_id` **eindeutig** (ein Manager = ein Verein); Name (ohne Groß-/Kleinschreibung) und Kürzel eindeutig; Löschsperre |
+| `seasons` | Saison: `status` planung/laufend/beendet, `max_per_week`, `bonus_scheme int[5]`, `double_round`, `start_at` | Löschsperre |
+| `season_clubs` | Teilnehmer je Saison: `bonus_chances`, `miss_streak`, `is_inactive`, `reentry_requested` | nach Saisonstart eingefroren (Trigger `freeze_participants`) |
+| `matchdays` | Spieltag: `number`, `round` hin/rueck, `deadline`, `evaluated_at` | Löschsperre; Trigger `matchday_reports` nach Auswertung |
+| `matches` | Spiel: Heim/Gast, Tore, `home_missed`/`away_missed` | ein Spiel je Verein und Spieltag (Trigger); Löschsperre |
+| `submissions` | Abgabe: `chances`, `source` manager/auto/admin/ki | eindeutig je Spiel und Verein; Trigger `guard` (Deadline, Rechte) und `budget_check` |
+| `budget_ledger` | Buchungsliste: `kind` start/bonus/verbrauch/strafe/korrektur, `amount`, `reason` | **weder änderbar noch löschbar** (Trigger) |
+| `change_log` | Protokoll aller Admin-Aktionen mit alten/neuen Werten, Grund, Benutzer | weder änderbar noch löschbar |
+| `club_derbies` | bis zu 2 Rivalen je Verein, `rank` 1 = Erzrivale, 2 = Derby | |
+| `match_reports` | Spielberichte (Überschrift, Text, Kategorie, Gewicht) | einmalig bei Auswertung erzeugt |
+| `season_reports` | Meisterbericht je Saison | |
+| `news` | Meldungen der Ligaleitung mit Laufzeit (`until_kind` auswertung/spieltag/saisonende/dauerhaft) | |
+| `polls`, `poll_options`, `poll_votes` | Umfragen; Stimmen anonym nach außen | |
+| `ai_plans` | Geheimer Ablauf des KI-Vereins je Saison (gleichmaessig/heimstark/spaetzuender/launisch) | keine Policy → für Nutzer unlesbar |
+
+Views (laufen mit den Rechten des Besitzers, also **an RLS vorbei** – gewollt, sie geben nur unkritische Felder heraus):
+- `v_submission_status` – je Spiel und Verein nur „abgegeben ja/nein“ (Geheimhaltung der Chancen).
+- `v_news` – Meldungen plus berechnetes `active`.
+- `v_club_managers` – Verein → Anzeigename des Managers.
+- `v_club_status` – Teilnahme und Inaktivität.
+
+Neu mit 16/17: `comments`; `interview_questions`, `interview_answers`, `interview_texts`, `interviews`; Spalten `interview_min`, `interview_max`, `interview_bonus` in `seasons`.
+
+## Zugriffsschutz
+
+### Row Level Security
+
+RLS ist auf **allen** Tabellen eingeschaltet. Es gibt **nur SELECT-Policies**, und nur für die Rolle `authenticated`:
+
+| Policy | Tabellen | Bedingung |
+|---|---|---|
+| alles lesbar | `clubs`, `club_derbies`, `matchdays`, `matches`, `match_reports`, `news`, `season_reports`, `seasons` | `true` |
+| nur eigener Verein oder Admin | `submissions`, `budget_ledger`, `season_clubs` | `is_admin() or club_id in (select my_club_ids())` |
+| nur Admin | `change_log` | `is_admin()` |
+| eigenes Profil oder Admin | `profiles` | `user_id = auth.uid() or is_admin()` (Anzeigenamen anderer Manager kommen über `v_club_managers`) |
+
+Ohne Policy (nur über Funktionen erreichbar): `ai_plans`, `polls`, `poll_options`, `poll_votes`.
+
+Es gibt **keine** INSERT/UPDATE/DELETE-Policies. Alle Änderungen laufen über `SECURITY DEFINER`-Funktionen mit `set search_path = public`, die Rechte selbst prüfen (`_require_admin()`, `_resolve_club()`).
+
+### Tabellenrechte live (GRANT)
+
+| Rolle | Rechte |
+|---|---|
+| `authenticated` | `SELECT` auf alle Tabellen und Views oben; zusätzlich `REFERENCES, TRIGGER, TRUNCATE` auf `club_derbies`, `match_reports`, `news`, `season_reports`, `v_club_managers`, `v_news` |
+| `anon` | keine Leserechte; aber `REFERENCES, TRIGGER, TRUNCATE` auf `club_derbies`, `match_reports`, `news`, `season_reports` |
+
+Die zusätzlichen `TRUNCATE`-Rechte sind eine **technische Schuld** (siehe `04_entwicklungsstand.md`): Sie stammen vermutlich aus Supabase-Standardrechten bei Tabellen, die nach der Grundmigration angelegt wurden. Über die REST-API (PostgREST) ist `TRUNCATE` nicht aufrufbar, sie sollten trotzdem entzogen werden.
+
+### Funktionsrechte
+
+Für angemeldete Nutzer per RPC freigegeben sind nur die öffentlichen Funktionen (ohne Unterstrich; Liste in der Referenz, Spalte *Aufrufbar*). Interne Funktionen (`_…`, Trigger-Funktionen, `_cron_evaluate`) sind entzogen. Ausnahmen, die für `anon` und `authenticated` ausführbar sind, aber nichts preisgeben: `_berlin_text`, `_fill`, `_ordinal`, `_report_texts`, `_report_texts_extra` (reine Textfunktionen) und die Trigger-Funktion `_trg_reports` (als Trigger-Funktion direkt nicht aufrufbar).
+
+### Interne Schalter (kritisch)
+
+- `app.system = on` (gesetzt von `_system_on()`) schaltet die Schutz-Trigger auf `submissions` ab. Wird nur innerhalb von Auswertung, Strafe, Korrektur usw. gesetzt.
+- `app.cron = on` lässt `_require_admin()` passieren. Wird nur von `_cron_evaluate()` gesetzt.
+- Beide sind transaktionslokale Einstellungen (`set_config(..., true)`). Nutzer können sie über die API nicht setzen, weil `set_config` nicht über PostgREST erreichbar ist. Jede neue Funktion, die diese Schalter setzt, muss sehr sorgfältig geprüft werden.
+
+## Trigger (Live)
+
+| Tabelle | Trigger | Wirkung |
+|---|---|---|
+| `auth.users` | `on_auth_user_created` | legt `profiles`-Zeile an |
+| `budget_ledger`, `change_log` | `no_update`, `no_delete` | unveränderbar |
+| `clubs`, `matchdays`, `matches`, `seasons` | `no_delete` | nicht löschbar |
+| `matches` | `one_match_per_matchday` | ein Spiel je Verein und Spieltag |
+| `season_clubs` | `freeze_participants` | nach Saisonstart keine Teilnehmer hinzufügen/entfernen; Verein und Saison einer Zeile nie änderbar |
+| `submissions` | `guard`, `budget_check` | Deadline, Rechte, Budget nie negativ |
+| `matchdays` | `matchday_reports` | nach `evaluated_at`: Spielberichte erzeugen, abgelaufene Meldungen/Umfragen löschen |
+| `seasons` | `season_report` | bei Status `beendet`: Meisterbericht |
+
+Ab 16/17 kommen hinzu: `_trg_comments_gone` (Kommentare zu gelöschten Meldungen/Umfragen/Berichten entfernen), `_trg_derby_iv` (Derby-Interviews nachziehen), Interview-Erzeugung und -Bericht in der Kette von `matchday_reports`.
+
+## Zeitsteuerung (pg_cron)
+
+Job `chancenliga_auswertung`, Zeitplan `5 18,19 * * *` (UTC), Befehl `select public._cron_evaluate()`. Die Funktion prüft selbst, ob es in Berlin 20 Uhr ist, und wertet dann alle Spieltage laufender Saisons aus, deren Deadline erreicht und die noch nicht ausgewertet sind. Fehler eines Spieltags werden als Warnung protokolliert, die anderen laufen weiter. Live bestätigt: Auswertungen am 10.12. und später liefen automatisch.
+
+## Geschäftslogik – Kernfunktionen
+
+| Funktion | Aufgabe |
+|---|---|
+| `_budget_available(season, club)` | Summe aller Buchungen minus Chancen aller noch nicht ausgewerteten Abgaben (= Reservierungen). |
+| `submit_chances` / `delete_submission` | Abgabe setzen/löschen mit allen Prüfungen, Zeilensperre auf `season_clubs` gegen parallele Buchungen. |
+| `admin_evaluate_matchday` | Kern der Auswertung: Zeilensperre auf den Spieltag (doppelte Auswertung unmöglich), KI-Abgaben (`_ai_submit`), Automatik für Inaktive, Versäumnisse mit `_apply_penalty`, Inaktivität ab 4 Versäumnissen (`_set_inactive`), Tore setzen, Verbrauch buchen, `evaluated_at` setzen, Protokoll. |
+| `_apply_penalty` | 2 Chancen Strafe: zuerst von den spätesten Reservierungen (Abgabe wird reduziert, bleibt ggf. als 0 stehen), dann vom freien Budget, nie negativ. |
+| `league_table(season)` | Tabelle mit allen Sortierkriterien inkl. direktem Vergleich (Mini-Tabelle) und geteilten Rängen. `_league_table_excl` = Tabelle ohne einen Spieltag (für „vorher/nachher“ in Berichten). |
+| `admin_generate_schedule` | Spielplan nach dem Kreisverfahren mit zufälliger Anfangsreihenfolge; Hin- und Rückrunde (optional doppelt), Spieltage nach Wochentagen, höchstens `max_per_week` pro Woche. |
+| `admin_start_season` / `admin_finish_season` | Start: Budgets buchen (Gegner × 5, doppelte Runde × 10), Prämie der Vorsaison auszahlen, Prämien dieser Saison festlegen. Ende: Status beendet, Anmeldephase. |
+| `admin_correct_result` | Ändert Chancen eines ausgewerteten Spiels, gleicht über `korrektur`-Buchungen aus, lehnt ab, wenn ein Budget negativ würde. |
+| `admin_move_matchday` | Verschiebt einen Spieltag auf eine neue Deadline (die Oberfläche lässt nur den Tag wählen und setzt 20:00 Uhr), prüft den Wochenhöchstwert, legt optional eine Zeitungsmeldung an. |
+| `_generate_reports`, `_report_texts`, `_report_texts_extra`, `_extra_report`, `_fill`, `_club_vars` | Regelbasierte Spielberichte mit Textvarianten, Gewichtung und deutscher Grammatik für Spitznamen (Fälle, Plural). |
+| `_ai_submit` | Setzt die Chancen des KI-Vereins bei der Auswertung nach seinem geheimen Ablauf. |
+| `champions()`, `eternal_table()` | Meisterliste und ewige Tabelle aus beendeten Saisons. |
+| `polls_feed`, `vote_poll`, `admin_save_poll` | Umfragen. |
+
+Jede Admin-Aktion schreibt über `_log(action, reason, old, new)` in `change_log`.

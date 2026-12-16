@@ -1,0 +1,87 @@
+# 06 – Tests
+
+## Überblick
+
+| Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
+|---|---|---|---|
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–17 | **397 bestanden, 0 fehlgeschlagen** |
+| Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
+| Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | Stand 0.9.7 (`vorbereitet/0.9.7/`) | **48 von 48 Schritten bestanden** |
+
+Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt, nicht nur in der früheren Entwicklungsumgebung.
+
+## SQL-Tests (`tests/sql/`)
+
+| Datei | Inhalt |
+|---|---|
+| `00_supabase_mock.sql` | Bildet die für die Migrationen nötigen Teile von Supabase nach: Schema `auth` mit `auth.users` und `auth.uid()` (liest `request.jwt.claim.sub`), Rollen `anon`/`authenticated`, Schema `extensions` mit `pgcrypto`. **Kein** Storage, **kein** pg_cron. |
+| `10_helpers.sql` | Schema `t` mit Ergebnistabelle `t.results`, Testnutzer (`admin@x.de`, `bmg@x.de` …), `t.as_(nutzer, sql)` führt SQL als dieser Nutzer mit Rolle `authenticated` aus, `t.check(name, bedingung, detail)` |
+| `20_tests.sql` | die 71 Testfälle aus Abschnitt 11 des Regelwerks (Eingabeprüfung, Reservierung, Deadline, Versäumnis, Strafe, Inaktivität, Auswertung, Tabelle, Geheimhaltung, Korrektur, Protokoll) |
+| `25_tests_woche.sql` | Spieltage pro Woche |
+| `26_tests_vereine.sql` | Vereinsgründung, Eindeutigkeit, Logo, Admin-Rechte |
+| `27_tests_praemie.sql` | Meisterprämie |
+| `28_tests_zeitung.sql` | Zeitung, Berichte, Historie |
+| `29_tests_08.sql` | 0.8: Spitznamen, Derbys, Meldungslaufzeiten, Meisterbericht |
+| `31_tests_085.sql` | 0.8.5: Berichtsgewichte, Aufräumen |
+| `32_tests_09.sql` | 0.9: Anmeldung, Umfragen, doppelte Runde, KI-Verein, Cron |
+| `33_tests_091.sql` | 0.9.1: neue Spielberichte |
+| `34_tests_095.sql` | 0.9.5 (K1–K31): Kommentare, Archiv, Korrekturmeldung, Mitglieder, Passwort |
+| `35_tests_096.sql` | Interviews (I1–I52 u. a.) |
+
+Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`.
+
+### Ausführen
+
+Voraussetzungen: PostgreSQL 16 (andere Versionen [ungeprüft]), `psql`, Erweiterung `pgcrypto` verfügbar, ein Benutzer mit Recht, Datenbanken anzulegen.
+
+```bash
+export PGHOST=/pfad/zum/socket-oder-host   # Standard im Skript: /tmp/pg
+export PGUSER=postgres
+tests/run_sql_tests.sh        # alles bis Migration 17
+tests/run_sql_tests.sh 15     # nur Live-Stand 0.9.2
+```
+
+Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die Migrationen ein (ab 04 jeweils **zweimal**, um die Wiederholbarkeit zu prüfen), führt alle Tests aus und endet mit Exit-Code ≠ 0, wenn eine Prüfung fehlschlägt.
+
+## Oberflächentest (`tests/web/`)
+
+- `server.py` – kleiner HTTP-Server: liefert den Webordner aus und beantwortet `/api/rpc`, `/api/select`, `/api/login`, `/api/signup`, `/api/upload`, `/api/password`, indem er SQL als der angemeldete Testnutzer gegen die lokale Datenbank ausführt (Rolle `authenticated`, also mit RLS). Logos landen in `/tmp/cl_storage`; der Upload bildet die Storage-Policy (Ordner = eigener Verein oder Admin, nur PNG/JPG, höchstens 1 MB) nach. Die Test-Anmeldung prüft **kein Passwort**, nur die E-Mail.
+- `flow.py` – Playwright-Skript. Spritzt `window.CHANCENLIGA_TEST_API` in die Seite, damit sie statt Supabase den Testserver nutzt, und klickt 48 Schritte als Admin, mehrere Manager und in Handygröße durch (Saison anlegen, Spielplan, Start, Abgaben, Auswertung, Zeitung, Kommentare, Archiv, Interviews, Fragenkatalog, Mitglieder, Passwort, Handy-Menü …). Prüft zusätzlich Datenbankzustände per `psql`. Bildschirmfotos nach `tests/web/shots/`.
+- `run_web_test.sh [webordner]` – baut die Datenbank `chancenliga_web`, startet den Server und den Klickpfad. Standard-Webordner: `vorbereitet/0.9.7`.
+
+Voraussetzungen: Python 3, `pip install playwright`, `playwright install chromium`.
+
+Hinweise:
+- `flow.py` erwartet die Versionsnummer `0.9.6` (Zeile mit `to_have_text('0.9.6')`). Nach der Umbenennung auf 0.9.7 anpassen.
+- In der Ausgabe stehen „Konsole: Failed to load resource … 400“. Der Testserver antwortet auf jede abgelehnte RPC mit HTTP 400; der Klickpfad löst absichtlich Ablehnungen aus. Die Meldungen wurden nicht einzeln den Schritten zugeordnet **[ungeprüft im Detail]**, keiner der 48 Schritte schlägt fehl.
+- Die Stände 0.9.5 und 0.9.2 haben keinen eigenen Klickpfad im Repository; `flow.py` ist auf 0.9.7 geschrieben.
+
+## Live-Prüfungen (nach jeder Migration empfohlen)
+
+Rechte und Funktionen live gegen das Repository vergleichen – Fingerabdruck-Abfrage, lokal und live ausführen und die Ergebnisse vergleichen:
+
+```sql
+with x as (
+  select 'F' k, p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' n,
+         md5(regexp_replace(pg_get_functiondef(p.oid),'\s+','','g')) h
+    from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+   where s.nspname = 'public' and p.proname <> 'rls_auto_enable'
+  union all select 'T', table_name||'.'||column_name, md5(data_type||coalesce(column_default,'')||is_nullable)
+    from information_schema.columns where table_schema = 'public'
+  union all select 'P', tablename||'.'||policyname, md5(coalesce(qual,'')||coalesce(with_check,'')||cmd)
+    from pg_policies where schemaname = 'public'
+  union all select 'I', indexname, md5(indexdef) from pg_indexes where schemaname = 'public'
+)
+select k, count(*), md5(string_agg(n||' '||h, '|' order by n||' '||h)) from x group by k order by k;
+```
+
+Achtung: Kommentare in Funktionen verändern den Fingerabdruck `F` (siehe `02_datenbank.md`).
+
+## Lücken in der Testabdeckung
+
+- Supabase Auth (echte Registrierung, Mail-Bestätigung, Sitzungen), Storage-Policies, pg_cron-Zeitplan und Live-Tabellenrechte werden lokal **nicht** getestet.
+- Service Worker / Installierbarkeit der Web-App: nur kurz geprüft (Registrierung, Manifest mit 3 Symbolen, Symbol erreichbar), kein Offline-Test.
+- Keine Last- oder Nebenläufigkeitstests außer den Sperren in der Auswertung und Abgabe (Regelwerk-Testfälle zu doppelter Auswertung).
+- Kein automatischer Test für die Live-Seite 0.9.2 selbst (nur deren Datenbank).
+- Tests mit Zufall (Spielplan, KI) prüfen Eigenschaften, keine festen Werte; eine Prüfung, die eine bestimmte Paarung voraussetzt, kann je Lauf anders ausgehen.
+- Es gibt keine CI; Tests laufen nur von Hand.
