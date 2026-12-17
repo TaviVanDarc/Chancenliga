@@ -90,7 +90,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 2. Migration 19 live einspielen (legt den Cron-Job `chancenliga_chat_aufraeumen` an).
 3. Supabase → Authentication → Emails: Vorlage „Reset Password“ auf Deutsch umstellen (Standard ist Englisch). Der eingebaute Mailversand ist stark begrenzt; für wenige Passwort-Mails reicht er.
 4. `vorbereitet/1.0/index.html` und `sw.js` in den Hauptordner, `DATUM_100` auf das echte Datum setzen.
-5. Live prüfen: Chat, „Passwort vergessen?“ mit einer eigenen Adresse, Rückmeldung, Meisterschale (erscheint erst nach dem ersten Saisonende).
+5. Live prüfen: Chat, „Passwort vergessen?“ mit einer eigenen Adresse, Rückmeldung, Admin-Hinweise an Andis Spielkonto (Verwaltung → Mitglieder), Meisterschale (erscheint erst nach dem ersten Saisonende).
 6. Regelwerk um die 1.0-Regeln ergänzen.
 
 ## Rollback

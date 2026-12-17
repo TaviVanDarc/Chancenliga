@@ -19,7 +19,7 @@
 | 0.9.5 (geplant 17.12.2026 nach der Auswertung) | Handy-Menü ☰, kompakte Spieltage, Kommentare, Zeitungsarchiv mit Doppelspieltagen, Meldung bei Ergebniskorrektur, Verwaltung mit Untermenü, Mitgliederliste mit „Passwort setzen“, „Passwort ändern“ für Spieler, Warnhinweis bei hohem Einsatz, **Web-App** (installierbar, Logo) | `vorbereitet/0.9.5/`, `sql/migrations/chancenliga_16_version_095.sql`, `icons/` |
 | 0.9.7 (kurz vor Weihnachten) | Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Fragenkatalog in der Verwaltung; **Push-Benachrichtigungen** (Schalter unter „Mein Verein“, Testnachricht) | `vorbereitet/0.9.7/` (`index.html`, `sw.js`), `sql/migrations/chancenliga_17_version_096.sql`, `sql/migrations/chancenliga_18_push.sql`, `supabase/functions/push-senden/` |
 
-| 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen per Mail-Link, Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Rückmeldungen | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
+| 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen per Mail-Link, Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Rückmeldungen, Admin-Hinweise zusätzlich an ein Spielkonto | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
 
 ## Geplant, nicht gebaut
 

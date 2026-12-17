@@ -17,7 +17,7 @@ run_tests_for() {
   for t in tests/sql/2*_tests*.sql tests/sql/3*_tests*.sql; do
     n=$(basename "$t" | cut -d_ -f1)
     [ "$(need_of "$n")" = "$1" ] || continue
-    $P -f "$t" 2>&1 | grep -E "FAIL" || true
+    $P -f "$t" 2>&1 | grep -E "FAIL|ERROR" || true
   done
 }
 helpers_loaded=0

@@ -859,6 +859,22 @@ with sync_playwright() as p:
         ip.screenshot(path=f'{OUT}/41_uebernahme.png', full_page=True)
         step('Mitglied gelöscht, Verein frei; neuer Spieler übernimmt ihn per Antrag')
 
+        area(adm, 'Mitglieder')
+        adm.get_by_label('Konto für Admin-Hinweise').select_option(label=f'Ida ({gname})')
+        toast(adm, 'Admin-Hinweise gehen jetzt auch an dieses Konto')
+        assert psql("select count(*) from public.admin_push_cc x join auth.users u on u.id = x.target_id where u.email = 'ida@x.de'") == '1'
+        ip.reload(); ip.get_by_role('button', name='Mein Verein').click()
+        ip.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+        ip.get_by_role('button', name='Auf diesem Gerät einschalten').click()
+        toast(ip, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
+        expect(ip.get_by_label('Admin-Hinweise: Registrierungen, Vereinsanträge und Rückmeldungen')).to_be_checked()
+        expect(ip.locator('#bar nav').get_by_role('button', name='Verwaltung')).to_have_count(0)
+        ip.screenshot(path=f'{OUT}/42_admin_hinweise.png', full_page=True)
+        adm.get_by_label('Konto für Admin-Hinweise').select_option(label='Niemand')
+        toast(adm, 'Admin-Hinweise gehen nur noch an dich')
+        assert psql("select count(*) from public.admin_push_cc") == '0'
+        step('Admin-Hinweise zusätzlich an ein Spielkonto: einstellen, Spieler sieht Schalter, keine Verwaltung, wieder entfernen')
+
     # Handy: Menü und kompakte Spieltage
     mp.reload()
     expect(mp.locator('#bar nav')).not_to_be_in_viewport()

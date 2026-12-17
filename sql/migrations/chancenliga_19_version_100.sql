@@ -92,6 +92,79 @@ create unique index if not exists club_requests_one_open on public.club_requests
 alter table public.club_requests enable row level security;
 revoke all on public.club_requests from anon, authenticated;
 
+-- ---------- Admin-Hinweise auch an ein Spielkonto ----------
+-- Ein Admin kann festlegen, dass seine Admin-Push-Nachrichten (Registrierung, Vereinsanträge,
+-- Rückmeldungen) zusätzlich an ein anderes Konto gehen. Das Konto bekommt keine Admin-Rechte.
+create table if not exists public.admin_push_cc (
+  admin_id   uuid primary key references public.profiles(user_id) on delete cascade,
+  target_id  uuid not null references public.profiles(user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check (admin_id <> target_id)
+);
+alter table public.admin_push_cc enable row level security;
+revoke all on public.admin_push_cc from public, anon, authenticated;
+
+-- Empfänger von Admin-Hinweisen: aktive Admins plus deren eingetragene Konten, ohne den Auslöser
+create or replace function public._admin_push_targets(p_exclude uuid default null)
+returns table (user_id uuid) language sql stable security definer set search_path = public as $$
+  select distinct t.user_id from (
+    select a.user_id from public.profiles a where a.is_admin and a.deleted_at is null
+    union
+    select x.target_id from public.admin_push_cc x
+      join public.profiles a on a.user_id = x.admin_id and a.is_admin and a.deleted_at is null
+      join public.profiles z on z.user_id = x.target_id and z.deleted_at is null
+  ) t where p_exclude is null or t.user_id <> p_exclude
+$$;
+
+create or replace function public.admin_push_cc_get()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r record;
+begin
+  perform public._require_admin();
+  select x.target_id, z.display_name into r from public.admin_push_cc x
+    join public.profiles z on z.user_id = x.target_id and z.deleted_at is null
+   where x.admin_id = auth.uid();
+  if not found then return null; end if;
+  return jsonb_build_object('user_id', r.target_id, 'display_name', r.display_name);
+end $$;
+
+create or replace function public.admin_push_cc_set(p_target uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_name text;
+begin
+  perform public._require_admin();
+  if p_target is null then
+    delete from public.admin_push_cc where admin_id = auth.uid();
+    return;
+  end if;
+  if p_target = auth.uid() then raise exception 'Wähle ein anderes Konto als dein Admin-Konto'; end if;
+  select display_name into v_name from public.profiles where user_id = p_target and deleted_at is null;
+  if not found then raise exception 'Mitglied nicht gefunden'; end if;
+  insert into public.admin_push_cc (admin_id, target_id) values (auth.uid(), p_target)
+  on conflict (admin_id) do update set target_id = excluded.target_id, created_at = now();
+end $$;
+
+-- Ist dieses Konto Empfänger von Admin-Hinweisen? (für den Schalter unter „Mein Verein“)
+create or replace function public.push_admin_cc_active()
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.admin_push_cc x
+      join public.profiles a on a.user_id = x.admin_id and a.is_admin and a.deleted_at is null
+     where x.target_id = auth.uid())
+$$;
+
+-- Neue Registrierung: an alle Admins und deren eingetragene Konten
+create or replace function public._trg_push_registration()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  for r in select user_id from public._admin_push_targets(new.user_id) loop
+    perform public._push_add(r.user_id, 'registrierung', 'r:' || new.user_id,
+      'Neue Registrierung', format('%s hat sich registriert.', new.display_name), './#admin');
+  end loop;
+  return null;
+end $$;
+
 create or replace function public.request_club(p_club uuid)
 returns void language plpgsql security definer set search_path = public as $$
 declare c public.clubs%rowtype; v_name text;
@@ -109,7 +182,7 @@ begin
   select display_name into v_name from public.profiles where user_id = auth.uid();
   perform public._push_add(a.user_id, 'registrierung', 'v:' || auth.uid() || ':' || p_club, 'Antrag auf Vereinsübernahme',
                            format('%s möchte %s übernehmen.', v_name, c.name), './#admin')
-     from public.profiles a where a.is_admin and a.deleted_at is null;
+     from public._admin_push_targets(auth.uid()) a;
 end $$;
 
 create or replace function public.withdraw_club_request()
@@ -265,7 +338,7 @@ begin
   select display_name into v_name from public.profiles where user_id = auth.uid();
   perform public._push_add(a.user_id, 'registrierung', 'f:' || v_id, format('Rückmeldung von %s', v_name),
                            left(v_body, 140) || case when char_length(v_body) > 140 then ' …' else '' end, './#admin')
-     from public.profiles a where a.is_admin and a.deleted_at is null and a.user_id <> auth.uid();
+     from public._admin_push_targets(auth.uid()) a;
 end $$;
 
 create or replace function public.admin_feedback()
@@ -371,13 +444,15 @@ end $$;
 revoke all on function public.admin_delete_member(uuid, text), public.request_club(uuid), public.withdraw_club_request(),
   public.my_club_request(), public.admin_club_requests(), public.admin_decide_club_request(bigint, boolean, text),
   public.chat_list(text, bigint, int), public.chat_send(text, text), public.chat_delete(bigint),
-  public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean) from public, anon;
+  public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean),
+  public.admin_push_cc_get(), public.admin_push_cc_set(uuid), public.push_admin_cc_active() from public, anon;
 grant execute on function public.admin_delete_member(uuid, text), public.request_club(uuid), public.withdraw_club_request(),
   public.my_club_request(), public.admin_club_requests(), public.admin_decide_club_request(bigint, boolean, text),
   public.chat_list(text, bigint, int), public.chat_send(text, text), public.chat_delete(bigint),
-  public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean) to authenticated;
+  public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean),
+  public.admin_push_cc_get(), public.admin_push_cc_set(uuid), public.push_admin_cc_active() to authenticated;
 revoke all on function public._chat_allowed(text), public._chat_cleanup(), public._report_texts_100(),
-  public._start_report(uuid, uuid, uuid) from public, anon, authenticated;
+  public._start_report(uuid, uuid, uuid), public._admin_push_targets(uuid) from public, anon, authenticated;
 
 -- ---------- Zeitsteuerung ----------
 do $$ begin

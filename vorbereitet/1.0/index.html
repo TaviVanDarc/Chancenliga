@@ -812,10 +812,14 @@ async function pushBox() {
     return `<section><details class="pw-box"><summary>Benachrichtigungen</summary><p class="small" style="margin-top:.6rem">${txt}</p></details></section>`;
   }
   const ep = await api.pushCurrent().catch(() => null);
-  const st = await api.rpc('push_status', { p_endpoint: ep }).catch(() => null);
+  const [st, cc] = await Promise.all([
+    api.rpc('push_status', { p_endpoint: ep }).catch(() => null),
+    S.profile.is_admin ? Promise.resolve(false) : api.rpc('push_admin_cc_active').catch(() => false),
+  ]);
   if (!st) return '';
   const an = !!st.this_device;
-    const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierungen, Vereinsanträge und Rückmeldungen (nur für den Admin)']] : PUSH_ARTEN;
+  const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierungen, Vereinsanträge und Rückmeldungen (nur für den Admin)']]
+    : cc ? [...PUSH_ARTEN, ['registrierung', 'Admin-Hinweise: Registrierungen, Vereinsanträge und Rückmeldungen']] : PUSH_ARTEN;
   const blockiert = api.pushPermission && api.pushPermission() === 'denied';
   const geraete = st.devices === 1 ? 'einem Gerät' : `${st.devices} Geräten`;
   return `<section><details class="pw-box"${S.pushOpen ? ' open' : ''} data-key="push"><summary>Benachrichtigungen${an ? ' · an' : ''}</summary>
@@ -1556,9 +1560,20 @@ async function feedbackAdminHtml() {
       <p style="margin:.3rem 0;white-space:pre-wrap">${esc(r.body)}</p>
       <label class="small" style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" data-change="fbdone" data-id="${r.id}"${r.done_at ? ' checked' : ''} style="width:auto"> erledigt</label></div>`).join('') : '<p class="muted">Noch keine Rückmeldungen.</p>'}</div>`;
 }
+async function adminCcBox(rows) {
+  const cc = await api.rpc('admin_push_cc_get').catch(() => null);
+  const wahl = rows.filter(r => r.user_id !== S.user.id);
+  return `<div class="box"><h2>Admin-Hinweise auch an ein Spielkonto</h2>
+    <p>Neue Registrierungen, Vereinsanträge und Rückmeldungen kommen als Push zusätzlich bei diesem Konto an, zum Beispiel bei deinem eigenen Spielkonto. Das Konto bekommt dadurch keine Admin-Rechte.</p>
+    <label class="sr" for="admincc">Konto für Admin-Hinweise</label>
+    <select id="admincc" data-change="admincc"><option value="">Niemand</option>
+      ${wahl.map(r => `<option value="${r.user_id}"${cc && cc.user_id === r.user_id ? ' selected' : ''}>${esc(r.display_name)}${r.clubs ? ` (${esc(r.clubs)})` : ''}</option>`).join('')}
+    </select>
+    ${cc ? `<p class="small">Push-Nachrichten kommen nur an, wenn ${esc(cc.display_name)} sie unter „Mein Verein“ auf einem Gerät eingeschaltet hat.</p>` : ''}</div>`;
+}
 async function mitgliederHtml() {
   const rows = await api.rpc('admin_members') || [];
-  return `<div class="box"><h2>Mitglieder</h2><p>Alle registrierten Spieler. Mit „Neues Passwort“ vergibst du ein vorläufiges Passwort und gibst es dem Spieler selbst weiter. Er kann es danach unter „Mein Verein“ ändern.</p>
+  return (await adminCcBox(rows)) + `<div class="box"><h2>Mitglieder</h2><p>Alle registrierten Spieler. Mit „Neues Passwort“ vergibst du ein vorläufiges Passwort und gibst es dem Spieler selbst weiter. Er kann es danach unter „Mein Verein“ ändern.</p>
     <table class="adm"><thead><tr><th>Name</th><th>E-Mail</th><th>Verein</th><th>Registriert</th><th>Letzter Login</th><th></th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${esc(r.display_name)}${r.is_admin ? ' <span class="tag">Admin</span>' : ''}</td><td>${esc(r.email)}</td><td>${esc(r.clubs || '–')}</td>
       <td>${r.registered_at ? fmtDatum.format(new Date(r.registered_at)) : '–'}</td><td>${r.last_login ? fmtStamp.format(new Date(r.last_login)) : 'noch nie'}</td>
@@ -1960,6 +1975,12 @@ document.addEventListener('change', async ev => {
     el.disabled = true;
     try { await api.rpc('admin_feedback_done', { p_id: Number(el.dataset.id), p_done: el.checked }); await render(); }
     catch (e) { el.checked = !el.checked; el.disabled = false; toast(e.message, 'err'); }
+    return;
+  }
+  if (c === 'admincc') {
+    el.disabled = true;
+    try { await api.rpc('admin_push_cc_set', { p_target: el.value || null }); toast(el.value ? 'Admin-Hinweise gehen jetzt auch an dieses Konto.' : 'Admin-Hinweise gehen nur noch an dich.'); await render(); }
+    catch (e) { el.disabled = false; toast(e.message, 'err'); }
     return;
   }
   if (c === 'pushpref') {

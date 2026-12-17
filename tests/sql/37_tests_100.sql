@@ -125,6 +125,53 @@ begin
   x := t.as_('s04', 'select public.feedback_send('''')');
   perform t.check('F6 leere Rückmeldung abgelehnt', x like 'ERR%', x);
 
+  -- ---------- Admin-Hinweise auch an ein Spielkonto ----------
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
+    (t.u('admin'), 'https://push.test/admin', repeat('k', 60), repeat('a', 16)), (t.u('bvb'), 'https://push.test/bvb', repeat('k', 60), repeat('a', 16)), (t.u('koe'), 'https://push.test/koe', repeat('k', 60), repeat('a', 16));
+  x := t.as_('bvb', format('select public.admin_push_cc_set(%L)', t.u('bvb')));
+  perform t.check('A1 nur Admin darf festlegen', x like 'ERR%', x);
+  x := t.as_('admin', format('select public.admin_push_cc_set(%L)', t.u('admin')));
+  perform t.check('A2 eigenes Admin-Konto abgelehnt', x like 'ERR%', x);
+  x := t.as_('bvb', 'select public.push_admin_cc_active()::text');
+  perform t.check('A3 vorher kein Empfänger', x = 'false', x);
+  x := t.as_('admin', format('select public.admin_push_cc_set(%L)', t.u('bvb')));
+  perform t.check('A4 Spielkonto eingetragen', x = 'OK', x);
+  x := t.as_('admin', 'select public.admin_push_cc_get() ->> ''display_name''');
+  perform t.check('A5 Admin sieht Eintrag', x = 'bvb', x);
+  x := t.as_('bvb', 'select public.push_admin_cc_active()::text');
+  perform t.check('A6 Spielkonto weiß davon, ohne Admin zu sein', x = 'true' and not (select is_admin from public.profiles where user_id = t.u('bvb')), x);
+  x := t.as_('bvb', 'select count(*)::text from public.admin_feedback()');
+  perform t.check('A7 Spielkonto bekommt keine Admin-Rechte', x like 'ERR%', x);
+  delete from public.push_queue;
+  perform t.as_('koe', 'select public.feedback_send(''Hinweis-Test'')');
+  perform t.check('A8 Rückmeldung geht an Admin und Spielkonto',
+    (select count(*) from public.push_queue where kind = 'registrierung' and user_id in (t.u('admin'), t.u('bvb'))) = 2,
+    (select string_agg(user_id::text, ',') from public.push_queue));
+  delete from public.push_queue;
+  perform t.as_('bvb', 'select public.feedback_send(''eigene Rückmeldung'')');
+  perform t.check('A9 eigene Rückmeldung nicht an sich selbst',
+    exists (select 1 from public.push_queue where user_id = t.u('admin'))
+    and not exists (select 1 from public.push_queue where user_id = t.u('bvb')));
+  delete from public.push_queue;
+  insert into auth.users (email) values ('neu-cc@x.de');
+  perform t.check('A10 Registrierung geht an Admin und Spielkonto',
+    (select count(*) from public.push_queue where kind = 'registrierung' and title = 'Neue Registrierung') = 2);
+  delete from public.push_queue;
+  perform t.as_('bvb', 'select public.push_set(''registrierung'', false)');
+  perform t.as_('koe', 'select public.feedback_send(''nochmal'')');
+  perform t.check('A11 Spielkonto kann Admin-Hinweise abschalten',
+    not exists (select 1 from public.push_queue where user_id = t.u('bvb')) and exists (select 1 from public.push_queue where user_id = t.u('admin')));
+  perform t.as_('bvb', 'select public.push_set(''registrierung'', true)');
+  x := t.as_('admin', 'select public.admin_push_cc_set(null)');
+  delete from public.push_queue;
+  perform t.as_('koe', 'select public.feedback_send(''zuletzt'')');
+  perform t.check('A12 Eintrag entfernt: nur noch Admin',
+    x = 'OK' and not exists (select 1 from public.admin_push_cc)
+    and not exists (select 1 from public.push_queue where user_id = t.u('bvb')) and exists (select 1 from public.push_queue where user_id = t.u('admin')));
+  x := t.as_('bvb', 'select count(*)::text from public.admin_push_cc');
+  perform t.check('A13 Tabelle für Spieler nicht lesbar', x like 'ERR%', x);
+  delete from public.push_subscriptions where endpoint like 'https://push.test/%';
+
   -- ---------- Schlagzeilen Meister und Liganeuling ----------
   update public.seasons set status = 'beendet' where status = 'laufend';
   s := t.new_season('MEISTER-ALT', array['BMG', 'S04', 'BVB', 'KOE']);

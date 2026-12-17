@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 DB = sys.argv[1] if len(sys.argv) > 1 else 't3'
 WEBROOT = sys.argv[2] if len(sys.argv) > 2 else '.'
 SRF = {'chat_list', 'my_club_request', 'admin_club_requests', 'admin_feedback', 'league_table', 'champions', 'eternal_table', 'league_table_at', 'comments_list', 'admin_members', 'my_interviews', 'admin_interviews'}
-JSONF = {'polls_feed', 'admin_interview_catalog', 'meistertipp_result', 'push_status'}
+JSONF = {'polls_feed', 'admin_interview_catalog', 'meistertipp_result', 'push_status', 'admin_push_cc_get', 'push_admin_cc_active'}
 STORE = '/tmp/cl_storage'
 NAME = re.compile(r'^[a-z_][a-z0-9_]*$')
 COLS = re.compile(r'^[a-z_,]+$')
@@ -121,7 +121,7 @@ class H(SimpleHTTPRequestHandler):
             return json.loads(out)
         out = run("select public.%s(%s)::text" % (fn, args), r.get('uid'))
         if fn in JSONF:
-            return json.loads(out)
+            return json.loads(out) if out != '' else None
         if out == '':
             return None
         return int(out) if re.fullmatch(r'-?\d+', out) else out
