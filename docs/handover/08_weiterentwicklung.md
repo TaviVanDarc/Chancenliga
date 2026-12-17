@@ -80,3 +80,11 @@ Die Pokal- und Supercup-Regeln stammen aus einem Konzeptdokument des Projektinha
 - jsdelivr-CDN für supabase-js.
 - Mailversand über Supabase ist ratenbegrenzt **[Grenzwerte ungeprüft]**.
 - Höchstens 16 Vereine je Saison (Regel und Prüfung in `admin_start_season`).
+
+## Aufräumplan Datenbank (beschlossen am 17.12.2026)
+
+1. **Mit 1.5:** Alle Funktionen, die die Liga dazubekommen, werden komplett neu geschrieben statt per Textersetzung (`pg_get_functiondef` + `replace`) geflickt. Bisher gibt es 11 solcher Flicken in 7 Migrationen.
+2. **Nach 1.5:** Eine Gesamtdatei `sql/basis/chancenliga_basis_1_5.sql` baut die Datenbank in einem Rutsch auf (Notfall und Neuaufbau). Die alten Migrationen wandern ins Archiv. Prüfung per Fingerabdruck-Vergleich gegen live. Live ändert sich dabei nichts.
+3. **Wenn 1.5 sauber läuft:** Ein eigener kleiner Live-Schritt löscht ungenutzte Funktionen, führt die Zeitungstexte (`_report_texts`, `_report_texts_extra`, `_report_texts_100`) zusammen und entzieht die überflüssigen TRUNCATE-, REFERENCES- und TRIGGER-Rechte. Nur mit Andis OK.
+
+Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
