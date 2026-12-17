@@ -83,6 +83,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 6. Edge Function `push-senden` aus `supabase/functions/push-senden/` bereitstellen (JWT-Prüfung **aus**, die Funktion prüft selbst den Kopf `x-push-secret`) und ihre Secrets setzen: `PUSH_SECRET` (wie im Vault), `VAPID_PUBLIC_KEY` (steht auch in `CONFIG.vapid` der Seite), `VAPID_PRIVATE_KEY` (nur beim Projektinhaber/in Supabase).
 7. Seite: `vorbereitet/0.9.7/index.html` und `sw.js` in den Hauptordner (Cache-Name ist schon `chancenliga-v2`).
 8. Live testen: unter „Mein Verein“ einschalten → „Testnachricht senden“ → kommt innerhalb einer Minute. Fehlersuche: `select * from public.push_batches order by created_at desc limit 5;` und `select status_code, content from net._http_response order by created desc limit 5;`
+9. Doku aufräumen (Andis Wunsch vom 17.12.: keine Übergabe, Claude bleibt am Projekt): reine Übergabe-Teile löschen, den Rest als schlanke Projektdoku nach `docs/projekt/` umziehen.
 
 ### Release-Checkliste 1.0
 
