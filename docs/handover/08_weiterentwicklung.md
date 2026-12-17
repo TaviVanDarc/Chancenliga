@@ -72,7 +72,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
   - Ein Klick erstellt den ganzen Saisonplan (Liga + Pokal, Termine für Supercup und CL frei gehalten bis 2.0). Reihenfolge: Supercup zuerst; Pokalrunden an eigenen Tagen zwischen den Ligaspieltagen; letzter Ligaspieltag für alle Ligen am selben Tag; danach Pokalfinale; als Letztes CL-Finale. Letzten Spieltag und Finals darf nur der Haupt-Admin verschieben. Auswertung immer zur selben Uhrzeit.
   - Pokal-Restbudget des Gegners ist nicht sichtbar (wie in der Liga).
   - KI wählt im Elfmeterschießen Schüsse, Sprünge und Schätzzahl zufällig.
-  - Neue Zeitungsartikel: Pokalrunden (eigene Textpools), eigener Artikel fürs Elfmeterschießen (Schuss für Schuss), Schätzfrage und Losentscheid (Losfee Hilde Hirsch), sehr großer Artikel zum Pokalfinale.
+  - Neue Zeitungsartikel: Pokalrunden (eigene Textpools), eigene Artikelvarianten für Spiele mit Elfmeterschießen (Ergebnis plus Hinweis auf das Elfmeterschießen, kein Schuss-für-Schuss-Protokoll), Schätzfrage und Losentscheid (Losfee Hilde Hirsch), sehr großer Artikel zum Pokalfinale.
 
 ### 2.0 – Supercup und Champions League (später; beide ab Saison 3; beschlossen am 17.12.2026)
 - Supercup: Meister gegen Pokalsieger vor dem ersten Ligaspiel; 7 Angriffe gegen 7 Abwehraktionen (siehe unten); optionaler Elfmeter-Joker (1 Ligachance); nur Titel.
