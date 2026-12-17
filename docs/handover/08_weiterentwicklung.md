@@ -63,6 +63,15 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Pokal je Ligasystem (Regeln siehe oben). Supercup ebenfalls je System, aber erst in 2.0.
 - Ewige Tabelle/Meistertitel je System nur oberste Liga; Titel unterer Ligen ohne Stern.
 - Champions League später, nicht in 1.5.
+- Ergänzungen vom 17.12.2026:
+  - Namen und Aufteilung der Ligen legt der Admin beim Saisonstart fest.
+  - Ungerade Vereinszahl bei der Planerstellung → automatisch ein freier KI-Verein dazu. KI-Vereine legt der Admin selbst an; fehlt einer, bricht die Planerstellung mit Hinweis ab.
+  - Liga-Admins, die selbst spielen, sehen fremde Abgaben erst nach der Auswertung.
+  - Spieler dürfen Zeitung und Tabellen anderer Ligen lesen, aber dort nicht kommentieren (dafür Welt-Chat).
+  - Höchstens 14 Vereine je Liga. Sind es mehr, werden die Überzähligen (die Letztplatzierten) automatisch eine Liga tiefer geschoben; gibt es keine tiefere Liga, wird möglichst gleichmäßig in 1. und 2. Liga geteilt (ggf. mit KI aufgefüllt). Neue Vereine immer in die unterste Liga. Der Liga-Admin hat das letzte Wort und kann noch verschieben.
+  - Ein Klick erstellt den ganzen Saisonplan (Liga + Pokal, Termine für Supercup und CL frei gehalten bis 2.0). Reihenfolge: Supercup zuerst; Pokalrunden an eigenen Tagen zwischen den Ligaspieltagen; letzter Ligaspieltag für alle Ligen am selben Tag; danach Pokalfinale; als Letztes CL-Finale. Letzten Spieltag und Finals darf nur der Haupt-Admin verschieben. Auswertung immer zur selben Uhrzeit.
+  - Pokal-Restbudget des Gegners ist nicht sichtbar (wie in der Liga).
+  - KI wählt im Elfmeterschießen Schüsse, Sprünge und Schätzzahl zufällig.
 
 ### 2.0 – Supercup und Champions League (später; beide ab Saison 3; beschlossen am 17.12.2026)
 - Supercup: Meister gegen Pokalsieger vor dem ersten Ligaspiel; 7 Angriffe gegen 7 Abwehraktionen (siehe unten); optionaler Elfmeter-Joker (1 Ligachance); nur Titel.
