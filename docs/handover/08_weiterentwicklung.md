@@ -42,15 +42,17 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Meisterschale (kleine silberne Grafik) beim amtierenden Meister in Tabelle, Vereinsseite und Mini-Tabelle
 - Schlagzeilen „Liganeuling“ und „Meister“ (hohes Gewicht an Spieltag 1, abnehmend bis Spieltag 5)
 - Rückmeldungen (Feedback der Spieler)
-- **Pokal → verschoben in 1.5** (Plan: vor dem 07.01.2027, zusammen mit Supercup und mehreren Ligen):
+- **Pokal → verschoben in 1.5** (Plan: vor dem 07.01.2027, zusammen mit mehreren Ligen; Stand 17.12.2026):
   - K.-o.-Modus, alle Ligavereine inkl. KI, jede Runde neu ausgelost, eigener Abgabetermin je Runde zwischen den Ligaspieltagen, Finale nach dem letzten Ligaspieltag.
-  - Eigenes Pokal-Budget: 3 Chancen je Runde + 1 (8 Vereine: 10), frei aufteilbar auf 90 Minuten und Verlängerung; Verlängerungs-Chancen zählen nur bei Unentschieden, sind aber in jedem Fall verbraucht.
+  - Eigenes Pokal-Budget: 3 Chancen je Runde + 1 (8 Vereine: 10), alle für die 90 Minuten. **Keine Verlängerung.**
+  - Bonus-Chance: Sieg in den 90 Minuten → 1 Chance zurück ins Pokal-Budget (nicht ins Ligakonto).
   - Freilose bei Vereinszahl ≠ 4/8/16 per Los in einer Vorrunde; Freilos-Vereine starten mit 3 Chancen weniger.
-  - Unentschieden: Verlängerung → Elfmeterschießen (je 10 vorab festgelegte Schüsse links/Mitte/rechts und 10 Torwart-Sprünge; gleiche Richtung = gehalten; 5 regulär, dann bis zu 5 Sudden Death) → mehr Rest-Chancen im Pokal-Budget → frühere Abgabe.
-  - Versäumte Abgabe wie in der Liga (0 Chancen); fehlende Elfmeter = alle verschossen.
+  - Unentschieden nach 90 Minuten: (1) Elfmeterschießen (je 10 vorab festgelegte Schüsse links/Mitte/rechts und 10 Torwart-Sprünge; gleiche Richtung = gehalten; 5 regulär, dann bis zu 5 Sudden Death) → (2) Schätzfrage (Zahl 1,00–50,00 mit der Abgabe; Server zieht Zufallszahl; näher dran gewinnt) → (3) mehr Rest-Chancen im Pokal-Budget → (4) frühere Abgabe → (5) weniger verpasste Abgaben in der laufenden Saison (Liga + Pokal) → (6) Losentscheid (Bericht: „Grippewelle … Losfee Hilde Hirsch“).
+  - Versäumte Abgabe wie in der Liga (0 Chancen); fehlende Elfmeter = alle verschossen und der Torwart hält keinen; fehlende Schätzzahl = Schätzfrage verloren.
   - Pokal-Reiter mit Turnierbaum, Zeitungsberichte, kleines Pokalsymbol für den Sieger.
+  - Elfmeter-Test am 17.12. mit zwei Spielern (Formular als claude.ai-Seite): lief, 7:6 im Sudden Death.
 
-### 1.5 – Pokal, Supercup, mehrere Ligen (Ziel: vor dem 07.01.2027; beschlossen am 16.12.2026)
+### 1.5 – Pokal und mehrere Ligen (Ziel: vor dem 07.01.2027; beschlossen am 16.12.2026)
 - Bestehende Liga heißt „Chancenliga“, umbenennbar durch Admin und Liga-Admin.
 - Ligasysteme (1./2. Liga mit Auf-/Abstieg) und parallele Systeme; jede Saison gehört zu genau einer Liga. Eigener Spielplan je Liga, aber gemeinsamer Saisonstart und gemeinsames Saisonende.
 - Auf-/Abstieg: Anzahl direkt vor der Saison, nach Tabellenplatz, keine Relegation, je Liga vom Liga-Admin festgelegt.
@@ -58,9 +60,16 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Liga-Admins: Saison, Spielplan, Auswertung, Verschieben, Korrektur, Meldungen, Umfragen, Interviews, Derbys, Umbenennen – nur in ihrer Liga; nicht Mitglieder löschen oder Passwörter setzen. Haupt-Admin hat Vorrang und setzt Voreinstellungen, Liga-Admin darf bis Saisonstart anpassen.
 - Zwei Vereine pro Konto nur in parallelen Systemen, einer je System, per Antrag mit Zustimmung des Admins.
 - Zeitung je Liga; Liga-Chats intern (nur der Haupt-Admin sieht alle), erst ab mehr als einer Liga; sonst Welt-Chat (in 1.0 ist deshalb nur der Welt-Chat sichtbar).
-- Pokal und Supercup je Ligasystem (Regeln siehe oben unter Pokal und Supercup).
+- Pokal je Ligasystem (Regeln siehe oben). Supercup ebenfalls je System, aber erst in 2.0.
 - Ewige Tabelle/Meistertitel je System nur oberste Liga; Titel unterer Ligen ohne Stern.
 - Champions League später, nicht in 1.5.
+
+### 2.0 – Supercup und Champions League (später; beide ab Saison 3; beschlossen am 17.12.2026)
+- Supercup: Meister gegen Pokalsieger vor dem ersten Ligaspiel; 7 Angriffe gegen 7 Abwehraktionen (siehe unten); optionaler Elfmeter-Joker (1 Ligachance); nur Titel.
+- Champions League: je System Meister und Pokalsieger der Vorsaison (4 Vereine). Ist der Meister auch Pokalsieger, rückt der Pokalfinalist nach; der Vizemeister nur, wenn es keinen Pokal gab. Spieler mit zwei qualifizierten Vereinen wählt einen, für den anderen rückt der Nächste nach.
+- Modus: Halbfinale über Kreuz (Meister A – Pokalsieger B und umgekehrt) mit Hin- und Rückspiel (Summe), dann ein Finale. Komplett im Supercup-Modus, ohne Chancen-Budget und **ohne** Elfmeter-Joker. Gleichstand: Elfmeterschießen, Schätzfrage, Aktivität, Los.
+- Termine zwischen den Ligaspieltagen; am Saisonende: letzter Ligaspieltag → Pokalfinale → CL-Finale.
+- Belohnung: Sieger 3, Finalgegner 1 Bonus-Chance für das Ligabudget der folgenden Saison.
 
 ### 1.1 – ältere Ideen (teilweise in 1.5 aufgegangen)
 - Ligasysteme: 1./2. Liga (mind. 8 Vereine je Liga, direkte Auf-/Abstiege) und/oder parallele Ligen mit eigenen Namen, eigener Zeitung und Liga-Admins; Standardansicht nur die eigene Liga; ewige Tabelle zählt nur die 1. Liga.
