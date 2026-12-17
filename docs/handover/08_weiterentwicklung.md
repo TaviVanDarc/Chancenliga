@@ -72,6 +72,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
   - Ein Klick erstellt den ganzen Saisonplan (Liga + Pokal, Termine für Supercup und CL frei gehalten bis 2.0). Reihenfolge: Supercup zuerst; Pokalrunden an eigenen Tagen zwischen den Ligaspieltagen; letzter Ligaspieltag für alle Ligen am selben Tag; danach Pokalfinale; als Letztes CL-Finale. Letzten Spieltag und Finals darf nur der Haupt-Admin verschieben. Auswertung immer zur selben Uhrzeit.
   - Pokal-Restbudget des Gegners ist nicht sichtbar (wie in der Liga).
   - KI wählt im Elfmeterschießen Schüsse, Sprünge und Schätzzahl zufällig.
+  - Neue Zeitungsartikel: Pokalrunden (eigene Textpools), eigener Artikel fürs Elfmeterschießen (Schuss für Schuss), Schätzfrage und Losentscheid (Losfee Hilde Hirsch), sehr großer Artikel zum Pokalfinale.
 
 ### 2.0 – Supercup und Champions League (später; beide ab Saison 3; beschlossen am 17.12.2026)
 - Supercup: Meister gegen Pokalsieger vor dem ersten Ligaspiel; 7 Angriffe gegen 7 Abwehraktionen (siehe unten); optionaler Elfmeter-Joker (1 Ligachance); nur Titel.
@@ -79,6 +80,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Modus: Halbfinale über Kreuz (Meister A – Pokalsieger B und umgekehrt) mit Hin- und Rückspiel (Summe), dann ein Finale. Komplett im Supercup-Modus, ohne Chancen-Budget und **ohne** Elfmeter-Joker. Gleichstand: Elfmeterschießen, Schätzfrage, Aktivität, Los.
 - Termine zwischen den Ligaspieltagen; am Saisonende: letzter Ligaspieltag → Pokalfinale → CL-Finale.
 - Belohnung: Sieger 3, Finalgegner 1 Bonus-Chance für das Ligabudget der folgenden Saison.
+- Zeitung: sehr großer Artikel zum Supercup und zum CL-Finale, eigene Texte für CL-Halbfinale (Hin- und Rückspiel), Angriff-für-Angriff-Erzählung.
 
 ### 1.1 – ältere Ideen (teilweise in 1.5 aufgegangen)
 - Ligasysteme: 1./2. Liga (mind. 8 Vereine je Liga, direkte Auf-/Abstiege) und/oder parallele Ligen mit eigenen Namen, eigener Zeitung und Liga-Admins; Standardansicht nur die eigene Liga; ewige Tabelle zählt nur die 1. Liga.
