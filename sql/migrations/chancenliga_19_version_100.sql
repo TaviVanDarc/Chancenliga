@@ -419,6 +419,77 @@ begin
     'vars', public._club_vars('K', v_club) || public._club_vars('J', case when v_club = m.home_club_id then m.away_club_id else m.home_club_id end));
 end $$;
 
+-- ---------- Schlagzeilen: Sensation und Verfolgerduell (17.12.2026) ----------
+create or replace function public._report_texts_table()
+returns jsonb language sql immutable as $$
+select '{
+  "sensation": {"w": 98,
+    "h": ["Sensation! Schlusslicht {W} stürzt Spitzenreiter {L}", "Der Letzte schlägt den Ersten: {W} siegt {E}", "Tabellenkeller schlägt Tabellenspitze: {W} besiegt {L}"],
+    "b": ["Damit hat niemand gerechnet: Das Schlusslicht {W} gewinnt {E} gegen Tabellenführer {L}.", "{^Ln} {L:reist|reisen} als Spitzenreiter an und {L:verliert|verlieren} {EL} gegen den Tabellenletzten {W}.", "Die Tabelle steht kopf: Schlusslicht {W} schlägt den Ersten {L} mit {E}."]},
+  "sensation_pleiten": {"w": 98,
+    "h": ["Sensation! Schlusslicht {W} stürzt Spitzenreiter {L}", "Aus dem Nichts: {W} schlägt den Tabellenführer", "Nach {PL} Pleiten: {W} schlägt den Ersten"],
+    "b": ["Nach {PL} Niederlagen in Folge gelingt dem Schlusslicht {W} ausgerechnet gegen Tabellenführer {L} der Befreiungsschlag: {E}.", "{PL} Spiele, {PL} Niederlagen, und dann das: {W} schlägt Spitzenreiter {L} mit {E}.", "Ausgerechnet gegen den Ersten endet die Pleitenserie des Schlusslichts: {W} schlägt {L} mit {E}."]},
+  "sensation_serie": {"w": 98,
+    "h": ["Sensation! Schlusslicht {W} stoppt Spitzenreiter {L}", "Serie gerissen: {L} verliert beim Letzten", "{W} beendet die Siegesserie von {L}"],
+    "b": ["{SR} Siege in Folge hatte Tabellenführer {L} gesammelt, ausgerechnet das Schlusslicht {W} beendet die Serie mit {E}.", "Der Spitzenreiter {L} kommt mit {SR} Siegen im Rücken und verliert {EL} gegen den Tabellenletzten {W}.", "Die Serie von {L} reißt beim Letzten: {W} gewinnt {E}."]},
+  "sensation_doppel": {"w": 98,
+    "h": ["Sensation! Schlusslicht {W} stürzt Spitzenreiter {L}", "Die Welt steht kopf: {W} schlägt {L}", "Der Letzte schlägt den Ersten: {W} siegt {E}"],
+    "b": ["{PL} Niederlagen in Folge auf der einen Seite, {SR} Siege in Folge auf der anderen. Und dann gewinnt das Schlusslicht {W} {E} gegen Tabellenführer {L}.", "Eine Pleitenserie trifft auf eine Siegesserie, und die Pleitenserie gewinnt: {W} schlägt Spitzenreiter {L} mit {E}.", "Nach {PL} Niederlagen in Folge stoppt ausgerechnet das Schlusslicht {W} den Tabellenführer {L}, der zuvor {SR}-mal in Folge gewonnen hatte: {E}."]},
+  "verfolgerduell": {"w": 72,
+    "h": ["{W} gewinnt das Verfolgerduell", "Verfolgerduell an {W}", "{^Wn} {W:setzt|setzen} sich im Verfolgerduell durch"],
+    "b": ["Im Duell der Verfolger setzt sich {W} mit {E} gegen {L} durch.", "Zweiter gegen Dritter: {W} gewinnt {E} und lässt {L} hinter sich.", "Das Verfolgerduell geht mit {E} an {W}. Für {L} ist das ein Rückschlag im Kampf um die Spitze."]},
+  "verfolgerduell_remis": {"w": 72,
+    "h": ["Verfolgerduell ohne Sieger", "Remis im Verfolgerduell", "{H} und {A} trennen sich im Verfolgerduell"],
+    "b": ["Im Duell der Verfolger trennen sich {H} und {A} {ER}.", "Zweiter gegen Dritter endet {ER}. Keiner kann sich absetzen.", "Das Verfolgerduell zwischen {H} und {A} bringt keinen Sieger: {ER}."]}
+}'::jsonb;
+$$;
+
+-- Serie eines Vereins vor einem Spieltag: Anzahl Siege (p_win) bzw. Niederlagen (not p_win) in Folge
+create or replace function public._streak_before(p_season uuid, p_club uuid, p_matchday uuid, p_win boolean)
+returns int language plpgsql stable security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select case when m.home_club_id = p_club then m.home_goals - m.away_goals else m.away_goals - m.home_goals end as diff
+             from public.matches m join public.matchdays d on d.id = m.matchday_id
+            where d.season_id = p_season and d.evaluated_at is not null and d.id <> p_matchday
+              and p_club in (m.home_club_id, m.away_club_id)
+            order by d.evaluated_at desc, d.number desc loop
+    exit when (p_win and r.diff <= 0) or (not p_win and r.diff >= 0);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- Sensation (ab Spieltag 3: Letzter schlägt Ersten) und Verfolgerduell (ab Spieltag 5: Zweiter gegen Dritten),
+-- jeweils nach der Tabelle vor dem Spieltag
+create or replace function public._table_report(p_matchday uuid, p_match uuid, p_win uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_season uuid; v_no int; m public.matches%rowtype; v_los uuid; v_last int;
+        rh int; ra int; ph int; pa int; v_pl int; v_sr int; v_cat text;
+begin
+  select season_id, number into v_season, v_no from public.matchdays where id = p_matchday;
+  if v_no < 3 then return '{}'; end if;
+  select * into m from public.matches where id = p_match;
+  select t.rank, t.played into rh, ph from public._league_table_excl(v_season, p_matchday) t where t.club_id = m.home_club_id;
+  select t.rank, t.played into ra, pa from public._league_table_excl(v_season, p_matchday) t where t.club_id = m.away_club_id;
+  if coalesce(ph, 0) = 0 or coalesce(pa, 0) = 0 then return '{}'; end if;
+  select max(t.rank) into v_last from public._league_table_excl(v_season, p_matchday) t;
+  if p_win is not null and v_last > 1 then
+    v_los := case when p_win = m.home_club_id then m.away_club_id else m.home_club_id end;
+    if (p_win = m.home_club_id and rh = v_last and ra = 1) or (p_win = m.away_club_id and ra = v_last and rh = 1) then
+      v_pl := public._streak_before(v_season, p_win, p_matchday, false);
+      v_sr := public._streak_before(v_season, v_los, p_matchday, true);
+      v_cat := case when v_pl >= 3 and v_sr >= 3 then 'sensation_doppel' when v_pl >= 3 then 'sensation_pleiten'
+                    when v_sr >= 3 then 'sensation_serie' else 'sensation' end;
+      return jsonb_build_object('cats', jsonb_build_array(v_cat), 'vars', jsonb_build_object('PL', v_pl, 'SR', v_sr));
+    end if;
+  end if;
+  if v_no >= 5 and least(rh, ra) = 2 and greatest(rh, ra) = 3 then
+    return jsonb_build_object('cats', jsonb_build_array(case when p_win is null then 'verfolgerduell_remis' else 'verfolgerduell' end));
+  end if;
+  return '{}';
+end $$;
+
 do $$
 declare d text; d0 text;
 begin
@@ -426,15 +497,19 @@ begin
   if position('_start_report' in d) > 0 then return; end if;
   d0 := d;
   d := replace(d, 'v_txt jsonb := public._report_texts() || public._report_texts_extra();',
-                  'v_txt jsonb := public._report_texts() || public._report_texts_extra() || public._report_texts_100(); v_sr jsonb;');
+                  'v_txt jsonb := public._report_texts() || public._report_texts_extra() || public._report_texts_100() || public._report_texts_table(); v_sr jsonb; v_tr jsonb;');
   d := replace(d, E'    v_vars := v_vars || coalesce(public._extra_report(p_matchday, m.id, v_win, v_los) -> ''vars'', ''{}'');\n',
                   E'    v_vars := v_vars || coalesce(public._extra_report(p_matchday, m.id, v_win, v_los) -> ''vars'', ''{}'');\n'
                || E'    v_sr := public._start_report(p_matchday, m.id, v_win);\n'
                || E'    v_cats := v_cats || coalesce(array(select jsonb_array_elements_text(v_sr -> ''cats'')), ''{}'');\n'
-               || E'    v_vars := v_vars || coalesce(v_sr -> ''vars'', ''{}'');\n');
+               || E'    v_vars := v_vars || coalesce(v_sr -> ''vars'', ''{}'');\n'
+               || E'    v_tr := public._table_report(p_matchday, m.id, v_win);\n'
+               || E'    v_cats := v_cats || coalesce(array(select jsonb_array_elements_text(v_tr -> ''cats'')), ''{}'');\n'
+               || E'    v_vars := v_vars || coalesce(v_tr -> ''vars'', ''{}'');\n');
   d := replace(d, E'      v_w := (v_txt -> v_cat ->> ''w'')::int;\n',
                   E'      v_w := case when v_cat like ''meister\\_%'' or v_cat like ''neuling\\_%'' then (v_sr ->> ''w'')::int else (v_txt -> v_cat ->> ''w'')::int end;\n');
-  if (length(d) - length(d0)) < 300 or position('v_sr :=' in d) = 0 or position('(v_sr ->> ''w'')' in d) = 0 then
+  if (length(d) - length(d0)) < 300 or position('v_sr :=' in d) = 0 or position('v_tr :=' in d) = 0
+     or position('_report_texts_table()' in d) = 0 or position('(v_sr ->> ''w'')' in d) = 0 then
     raise exception '_generate_reports: Stelle nicht gefunden';
   end if;
   execute d;
@@ -452,7 +527,8 @@ grant execute on function public.admin_delete_member(uuid, text), public.request
   public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean),
   public.admin_push_cc_get(), public.admin_push_cc_set(uuid), public.push_admin_cc_active() to authenticated;
 revoke all on function public._chat_allowed(text), public._chat_cleanup(), public._report_texts_100(),
-  public._start_report(uuid, uuid, uuid), public._admin_push_targets(uuid) from public, anon, authenticated;
+  public._start_report(uuid, uuid, uuid), public._admin_push_targets(uuid), public._report_texts_table(),
+  public._streak_before(uuid, uuid, uuid, boolean), public._table_report(uuid, uuid, uuid) from public, anon, authenticated;
 
 -- ---------- Zeitsteuerung ----------
 do $$ begin

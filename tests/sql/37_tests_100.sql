@@ -207,3 +207,59 @@ begin
   perform t.check('S4 ab Spieltag 6 keine Meister-/Neuling-Schlagzeile',
     not exists (select 1 from public.match_reports mr where mr.matchday_id = t.md(s2, 6) and (mr.category like 'meister\_%' or mr.category like 'neuling\_%')));
 end $$;
+
+-- ---------- Schlagzeilen Sensation und Verfolgerduell ----------
+create function t.set_by_strength(p_season uuid, p_upto int, p_order uuid[]) returns void language plpgsql as $$
+declare m record;
+begin
+  for m in select x.id, x.home_club_id h, x.away_club_id a from public.matches x join public.matchdays d on d.id = x.matchday_id
+            where d.season_id = p_season and d.number <= p_upto loop
+    update public.matches set
+      home_goals = case when array_position(p_order, m.h) < array_position(p_order, m.a) then 1 else 0 end,
+      away_goals = case when array_position(p_order, m.h) < array_position(p_order, m.a) then 0 else 1 end
+     where id = m.id;
+  end loop;
+  update public.matchdays d set evaluated_at = now() - make_interval(days => 100 - d.number)
+   where d.season_id = p_season and d.number <= p_upto;
+end $$;
+
+do $$
+declare s uuid; m3 record; m5 record; o uuid[]; x jsonb; v_ok boolean := true; c text;
+begin
+  update public.seasons set status = 'beendet' where status = 'laufend';
+  s := t.new_season('TABELLE', array['BMG', 'S04', 'BVB', 'KOE']);
+  select x.* into m3 from public.matches x where x.matchday_id = t.md(s, 3) limit 1;
+  -- Heim = Letzter, Gast = Erster vor Spieltag 3
+  o := array[m3.away_club_id] || array(select c2 from unnest(array[t.c('BMG'), t.c('S04'), t.c('BVB'), t.c('KOE')]) c2
+                                        where c2 not in (m3.home_club_id, m3.away_club_id)) || array[m3.home_club_id];
+  perform t.set_by_strength(s, 2, o);
+  x := public._table_report(t.md(s, 3), m3.id, m3.home_club_id);
+  perform t.check('T1 Letzter schlägt Ersten ab Spieltag 3: Sensation', x -> 'cats' ->> 0 = 'sensation' and (x -> 'vars' ->> 'PL')::int = 2, x::text);
+  x := public._table_report(t.md(s, 3), m3.id, m3.away_club_id);
+  perform t.check('T2 Erster schlägt Letzten: keine Sensation', x = '{}', x::text);
+  x := public._table_report(t.md(s, 3), m3.id, null);
+  perform t.check('T3 Remis Letzter gegen Ersten: keine Sensation', x = '{}', x::text);
+  perform t.check('T4 Spieltag 2: noch keine Sensation', public._table_report(t.md(s, 2),
+    (select id from public.matches where matchday_id = t.md(s, 2) limit 1), (select home_club_id from public.matches where matchday_id = t.md(s, 2) limit 1)) = '{}');
+
+  select x.* into m5 from public.matches x where x.matchday_id = t.md(s, 5) limit 1;
+  o := array(select c2 from unnest(array[t.c('BMG'), t.c('S04'), t.c('BVB'), t.c('KOE')]) c2 where c2 not in (m5.home_club_id, m5.away_club_id));
+  o := array[o[1], m5.home_club_id, m5.away_club_id, o[2]];
+  perform t.set_by_strength(s, 4, o);
+  x := public._table_report(t.md(s, 5), m5.id, m5.away_club_id);
+  perform t.check('T5 Zweiter gegen Dritten ab Spieltag 5: Verfolgerduell', x -> 'cats' ->> 0 = 'verfolgerduell', x::text);
+  x := public._table_report(t.md(s, 5), m5.id, null);
+  perform t.check('T6 Verfolgerduell remis', x -> 'cats' ->> 0 = 'verfolgerduell_remis', x::text);
+  perform t.check('T7 Serien vor Spieltag 5: Erster 4 Siege, Letzter 4 Niederlagen',
+    public._streak_before(s, o[1], t.md(s, 5), true) = 4 and public._streak_before(s, o[4], t.md(s, 5), false) = 4);
+
+  for c in select jsonb_object_keys(public._report_texts_table()) loop
+    v_ok := v_ok and not exists (
+      select 1 from jsonb_array_elements_text((public._report_texts_table() -> c -> 'h') || (public._report_texts_table() -> c -> 'b')) tx
+       where public._fill(tx, public._club_vars('W', t.c('BMG')) || public._club_vars('L', t.c('S04')) || public._club_vars('H', t.c('BMG'))
+               || public._club_vars('A', t.c('S04')) || jsonb_build_object('E', '2:1', 'EL', '1:2', 'ER', '1:1', 'PL', 3, 'SR', 4)) ~ '[{}]');
+  end loop;
+  perform t.check('T8 alle Texte vollständig ausgefüllt', v_ok);
+  perform t.check('T9 Sensation wiegt mehr als Schützenfest',
+    (public._report_texts_table() -> 'sensation' ->> 'w')::int > coalesce(((public._report_texts() || public._report_texts_extra()) -> 'schuetzenfest' ->> 'w')::int, 0));
+end $$;
