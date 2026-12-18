@@ -461,10 +461,10 @@ select '{
     "b": ["{PL} Niederlagen in Folge auf der einen Seite, {SR} Siege in Folge auf der anderen. Und dann gewinnt das Schlusslicht {W} {E} gegen Tabellenführer {L}.", "Eine Pleitenserie trifft auf eine Siegesserie, und die Pleitenserie gewinnt: {W} schlägt Spitzenreiter {L} mit {E}.", "Nach {PL} Niederlagen in Folge stoppt ausgerechnet das Schlusslicht {W} den Tabellenführer {L}, der zuvor {SR}-mal in Folge gewonnen hatte: {E}."]},
   "verfolgerduell": {"w": 72,
     "h": ["{W} gewinnt das Verfolgerduell", "Verfolgerduell an {W}", "{^Wn} {W:setzt|setzen} sich im Verfolgerduell durch"],
-    "b": ["Im Duell der Verfolger setzt sich {W} mit {E} gegen {L} durch.", "Zweiter gegen Dritter: {W} gewinnt {E} und lässt {L} hinter sich.", "Das Verfolgerduell geht mit {E} an {W}. Für {L} ist das ein Rückschlag im Kampf um die Spitze."]},
+    "b": ["Im Duell der Verfolger setzt sich {W} mit {E} gegen {L} durch.", "Zweiter gegen Dritten: {W} gewinnt {E} und lässt {L} hinter sich.", "Das Verfolgerduell geht mit {E} an {W}. Für {L} ist das ein Rückschlag im Kampf um die Spitze."]},
   "verfolgerduell_remis": {"w": 72,
     "h": ["Verfolgerduell ohne Sieger", "Remis im Verfolgerduell", "{H} und {A} trennen sich im Verfolgerduell"],
-    "b": ["Im Duell der Verfolger trennen sich {H} und {A} {ER}.", "Zweiter gegen Dritter endet {ER}. Keiner kann sich absetzen.", "Das Verfolgerduell zwischen {H} und {A} bringt keinen Sieger: {ER}."]}
+    "b": ["Im Duell der Verfolger trennen sich {H} und {A} {ER}.", "Zweiter gegen Dritten endet {ER}. Keiner kann sich absetzen.", "Das Verfolgerduell zwischen {H} und {A} bringt keinen Sieger: {ER}."]}
 }'::jsonb;
 $$;
 
