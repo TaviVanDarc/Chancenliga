@@ -326,6 +326,15 @@ button.clublink:hover .cn { text-decoration: underline; }
 .harry { background: var(--weiss); border: 1px solid var(--linie); border-left: 5px solid var(--gelb); border-radius: 0 6px 6px 0; padding: 1rem 1.1rem; display: grid; gap: .9rem; }
 .harry h2 { font-size: 1.35rem; }
 .harry .iv + .iv { border-top: 1px solid var(--linie); padding-top: .9rem; }
+.harry .iv > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; align-items: baseline; }
+.harry .iv > summary::-webkit-details-marker { display: none; }
+.harry .iv > summary::before { content: '▸'; grid-row: span 2; color: var(--grau); transition: transform .15s; }
+.harry .iv[open] > summary::before { transform: rotate(90deg); }
+.harry .iv > summary .iv-frage { font-size: 1.05rem; }
+.harry .iv[open] > summary { margin-bottom: .5rem; }
+.iv-frist { font-size: .9rem; }
+.iv-offen { color: #a15c00; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .harry .iv > summary::before { transition: none; } }
 .iv-frage { font-family: var(--zeitung); font-size: 1.15rem; line-height: 1.35; }
 .iv-frage::before { content: '„'; } .iv-frage::after { content: '“'; }
 .iv form { display: grid; gap: .35rem; margin-top: .5rem; }
@@ -1008,18 +1017,23 @@ async function viewVereinInhalt() {
 }
 
 // Interviews mit Harry Hirsch
+function ivKopf(i, erledigt, wort) {
+  const status = !i.editable ? '<span class="muted">Frist abgelaufen</span>'
+    : erledigt ? '<span class="iv-ok">✓ erledigt</span>' : '<span class="iv-offen">offen</span>';
+  return `<summary><span class="iv-frage">${esc(i.question)}</span><span class="iv-frist">${status} · ${wort} bis <strong>${esc(deadlineText(i.deadline))}</strong></span></summary>`;
+}
 function harryBox(ivs) {
   const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
   return `<div class="harry" id="interviews"><div><h2>Harry Hirsch vom Chancenliga-Kurier hat ${ivs.length === 1 ? 'eine Frage' : ivs.length + ' Fragen'} an dich</h2>
-    <p class="small muted" style="margin-top:.2rem">${offen ? `Noch ${offen} offen. ` : ''}Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht. Bis zur Frist kannst du sie beliebig oft ändern.</p></div>
+    <p class="small muted" style="margin-top:.2rem">${offen ? `Noch ${offen} offen. ` : ''}Antippen zum Öffnen. Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht und lässt sich bis zur Frist ändern.</p></div>
     ${ivs.map(i => {
-      const frist = `Antwort bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}, erscheint im Bericht zum Spiel gegen ${esc(i.opponent)}`;
+      const frist = `Erscheint im Bericht zum Spiel gegen ${esc(i.opponent)} (Spieltag ${i.matchday}).`;
       if (i.kind === 'meistertipp') {
-        return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">Tipp bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}. Nach Spieltag 1 zeigt die Zeitung, wie die Trainer getippt haben, ohne Namen.</p>
+        return `<details class="iv">${ivKopf(i, !!i.tip_club, 'Tipp')}<p class="iv-meta">Nach Spieltag 1 zeigt die Zeitung, wie die Trainer getippt haben, ohne Namen.</p>
           <form data-submit="interview" data-id="${i.id}" data-kind="meistertipp"><label class="sr" for="mt-${i.id}">Dein Meistertipp</label>
             <select id="mt-${i.id}" name="club" required${i.editable ? '' : ' disabled'}><option value="">Bitte wählen</option>${(i.answers || []).map(a => `<option value="${a.id}"${a.id === i.tip_club ? ' selected' : ''}>${esc(a.text)}</option>`).join('')}</select>
             ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.tip_club ? 'Tipp ändern' : 'Tipp abgeben'}</button>${i.tip_club ? ' <span class="iv-ok small">✓ abgegeben</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
-          </form></div>`;
+          </form></details>`;
       }
       const opts = (i.answers || []).map(a => {
         const sel = a.id === i.answer_id;
@@ -1028,10 +1042,10 @@ function harryBox(ivs) {
           : esc(a.text);
         return `<label><input type="radio" name="a" value="${a.id}" data-typ="${esc(a.typ)}"${sel ? ' checked' : ''}${i.editable ? '' : ' disabled'} required>${text}</label>`;
       }).join('');
-      return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">${frist}</p>
+      return `<details class="iv">${ivKopf(i, !!i.answer_id, 'Antwort')}<p class="iv-meta">${frist}</p>
         <form data-submit="interview" data-id="${i.id}">${opts}
           ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.answer_id ? 'Antwort ändern' : 'Antworten'}</button>${i.answer_id ? ' <span class="iv-ok small">✓ beantwortet</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
-        </form></div>`;
+        </form></details>`;
     }).join('')}</div>`;
 }
 
@@ -1267,7 +1281,7 @@ async function viewZeitung() {
   if (eigener && s && s.status === 'laufend' && !archiv) {
     const ivs = await api.rpc('my_interviews', { p_club: eigener.id }).catch(() => []) || [];
     const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
-    if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein">Zum Interview</button></div>`;
+    if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein" data-iv="1">Zum Interview</button></div>`;
   }
   const ohneVerein = !S.profile.is_admin && !S.myClubs.length
     ? `<div class="banner" style="margin-bottom:1rem"><p><strong>Du hast noch keinen Verein.</strong> Gründe ihn jetzt, damit du in der nächsten Saison mitspielen kannst.</p><button class="primary" data-act="nav" data-view="verein">Verein gründen</button></div>` : '';
@@ -2146,7 +2160,12 @@ document.addEventListener('click', async ev => {
     history.replaceState(null, '', '#' + S.view);
     window.scrollTo(0, 0);
     $app.innerHTML = '<p class="muted">Lädt …</p>';
-    return render();
+    await render();
+    if (el.dataset.iv) {
+      const d = [...document.querySelectorAll('.harry details.iv')].find(x => x.querySelector('.iv-offen')) || document.querySelector('.harry details.iv');
+      if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+    }
+    return;
   }
   if (a === 'authmode') { S.authMode = el.dataset.mode; return renderLogin(); }
   if (a === 'logout') { await api.signOut(); S.user = null; S.profile = null; return render(); }
