@@ -56,13 +56,13 @@ Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die
 ## Oberflächentest (`tests/web/`)
 
 - `server.py` – kleiner HTTP-Server: liefert den Webordner aus und beantwortet `/api/rpc`, `/api/select`, `/api/login`, `/api/signup`, `/api/upload`, `/api/password`, indem er SQL als der angemeldete Testnutzer gegen die lokale Datenbank ausführt (Rolle `authenticated`, also mit RLS). Logos landen in `/tmp/cl_storage`; der Upload bildet die Storage-Policy (Ordner = eigener Verein oder Admin, nur PNG/JPG, höchstens 1 MB) nach. Die Test-Anmeldung prüft **kein Passwort**, nur die E-Mail.
-- `flow.py` – Playwright-Skript. Spritzt `window.CHANCENLIGA_TEST_API` in die Seite, damit sie statt Supabase den Testserver nutzt, und klickt 55 Schritte (1.0) bzw. 59 Schritte (1.5) als Admin, mehrere Manager und in Handygröße durch (Saison anlegen, Spielplan, Start, Abgaben, Auswertung, Zeitung, Kommentare, Archiv, Interviews, Fragenkatalog, Mitglieder, Passwort, Handy-Menü …). Prüft zusätzlich Datenbankzustände per `psql`. Bildschirmfotos nach `tests/web/shots/`.
+- `flow.py` – Playwright-Skript. Spritzt `window.CHANCENLIGA_TEST_API` in die Seite, damit sie statt Supabase den Testserver nutzt, und klickt 55 Schritte (1.0) bzw. 60 Schritte (1.5) als Admin, mehrere Manager und in Handygröße durch (Saison anlegen, Spielplan, Start, Abgaben, Auswertung, Zeitung, Kommentare, Archiv, Interviews, Fragenkatalog, Mitglieder, Passwort, Handy-Menü …). Prüft zusätzlich Datenbankzustände per `psql`. Bildschirmfotos nach `tests/web/shots/`.
 - `run_web_test.sh [webordner]` – baut die Datenbank `chancenliga_web`, startet den Server und den Klickpfad. Standard-Webordner: `vorbereitet/0.9.7`.
 
 Voraussetzungen: Python 3, `pip install playwright`, `playwright install chromium`.
 
 Hinweise:
-- `flow.py` erwartet die Versionsnummer aus `EXPECT_VERSION` (`run_web_test.sh` setzt sie nach dem Ordnernamen: 0.9.7, 1.0 oder 1.5). Nur bei 1.5 läuft zusätzlich der Teil Spielzeit/Ligen/Pokal/Liga-Chat/Liga-Admin. Push wird im Klickpfad über Platzhalter im `TEST_API` simuliert (kein echter Service Worker); echter Versand ist nur live prüfbar (Knopf „Testnachricht senden“).
+- `flow.py` erwartet die Versionsnummer aus `EXPECT_VERSION` (`run_web_test.sh` setzt sie nach dem Ordnernamen: 0.9.7, 1.0 oder 1.5). Nur bei 1.5 läuft zusätzlich der Teil Spielzeit/Ligen/Pokal/Liga-Chat/Liga-Admin/zweiter Verein. Push wird im Klickpfad über Platzhalter im `TEST_API` simuliert (kein echter Service Worker); echter Versand ist nur live prüfbar (Knopf „Testnachricht senden“).
 - In der Ausgabe stehen „Konsole: Failed to load resource … 400“. Der Testserver antwortet auf jede abgelehnte RPC mit HTTP 400; der Klickpfad löst absichtlich Ablehnungen aus. Die Meldungen wurden nicht einzeln den Schritten zugeordnet **[ungeprüft im Detail]**, keiner der 48 Schritte schlägt fehl.
 - Die Stände 0.9.5 und 0.9.2 haben keinen eigenen Klickpfad im Repository; `flow.py` ist auf 0.9.7 geschrieben.
 

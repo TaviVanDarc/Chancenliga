@@ -706,7 +706,7 @@ const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'pokal', 'ch
 async function loadBase() {
   const [prof, clubs, seasons, mgr, champs, derbies, leagues, ligaChat, cups] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
-    api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path,nick,nick_genus,registered,is_ai', { order: [['short_name', true]] }),
+    api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path,nick,nick_genus,registered,is_ai,system_id', { order: [['short_name', true]] }),
     api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme,double_round,interview_min,interview_max,interview_bonus,league_id,period_id,promote,relegate', { order: [['created_at', false]] }),
     api.select('v_club_managers', 'club_id,display_name'),
     api.rpc('champions'),
@@ -824,8 +824,10 @@ const pwBox = () => `<section><details class="pw-box"><summary>Passwort ändern<
   </form></details></section>`;
 async function viewVerein() { S.konto = null; return (await viewVereinInhalt()) + (await zweiterVereinBox()) + (await pushBox()) + pwBox() + feedbackBox(); }
 async function zweiterVereinBox() {
-  const systeme = [...new Map(S.leagues.map(l => [l.system_id, l.system_name])).entries()];
-  if (S.myClubs.length !== 1 || systeme.length < 2) return '';
+  const eigen = new Set(S.leagues.filter(l => l.mine).map(l => l.system_id));
+  if (!eigen.size && S.leagues.length) eigen.add((S.myClubs[0] || {}).system_id || S.leagues[0].system_id);
+  const systeme = [...new Map(S.leagues.filter(l => !eigen.has(l.system_id)).map(l => [l.system_id, l.system_name])).entries()];
+  if (S.myClubs.length !== 1 || !systeme.length) return '';
   const [antrag] = await api.rpc('my_club_request').catch(() => []) || [];
   if (antrag && antrag.status === 'offen') return `<section><div class="box"><h2>Antrag auf zweiten Verein</h2><p>Dein Antrag${antrag.new_name ? ` für <strong>${esc(antrag.new_name)}</strong>` : ''} liegt beim Administrator.</p><button class="link" data-act="clubwithdraw">Antrag zurückziehen</button></div></section>`;
   return `<section><details class="pw-box"><summary>Zweiten Verein beantragen</summary>
@@ -2385,7 +2387,7 @@ document.addEventListener('submit', async ev => {
   if (t === 'feedback') { S.fbOpen = false; return act(btn, () => api.rpc('feedback_send', { p_body: fd.get('body') }), 'Danke! Deine Rückmeldung ist beim Administrator.'); }
   if (t === 'clubdecide') {
     const ok = ev.submitter ? ev.submitter.value === '1' : true;
-    return act(btn, async () => { await api.rpc('admin_decide_club_request', { p_id: Number(f.dataset.id), p_accept: ok, p_reason: fd.get('reason') || null }); await reloadBase(); }, ok ? 'Übernahme bestätigt.' : 'Antrag abgelehnt.');
+    return act(btn, async () => { await api.rpc('admin_decide_club_request', { p_id: Number(f.dataset.id), p_accept: ok, p_reason: fd.get('reason') || null }); await reloadBase(); }, ok ? 'Antrag angenommen.' : 'Antrag abgelehnt.');
   }
   if (t === 'delmember') {
     S.delOpen = null;
