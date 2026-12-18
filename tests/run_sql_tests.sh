@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Baut eine frische lokale Testdatenbank aus allen Migrationen und führt die SQL-Tests aus.
 # Voraussetzung: lokaler PostgreSQL-Server (getestet mit 16) mit Erweiterung pgcrypto.
-# Aufruf: tests/run_sql_tests.sh [bis]   bis = höchste Migrationsnummer (Standard: 21 = alles)
+# Aufruf: tests/run_sql_tests.sh [bis]   bis = höchste Migrationsnummer (Standard: 22 = alles)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${PGHOST:=/tmp/pg}"; : "${PGUSER:=postgres}"; : "${TESTDB:=chancenliga_test}"; BIS="${1:-21}"
+: "${PGHOST:=/tmp/pg}"; : "${PGUSER:=postgres}"; : "${TESTDB:=chancenliga_test}"; BIS="${1:-22}"
 export PGHOST PGUSER
 P="psql -v ON_ERROR_STOP=1 -q -d $TESTDB"
 psql -q -d postgres -c "drop database if exists $TESTDB" -c "create database $TESTDB"
 $P -f tests/sql/00_supabase_mock.sql
 # Jede Testdatei läuft direkt nach der Migration, deren Stand sie prüft
-# (20–33: bis 15, 34: 16, 35: 17, 36: 18, 37: 19, 38: 20, 39: 21). So prüfen ältere Tests das Verhalten
+# (20–33: bis 15, 34: 16, 35: 17, 36: 18, 37: 19, 38: 20, 39: 21, 40: 22). So prüfen ältere Tests das Verhalten
 # ihrer Version, auch wenn spätere Migrationen es bewusst ändern (z. B. Schlagzeilen ab 1.0).
-need_of() { case "$1" in 34) echo 16 ;; 35) echo 17 ;; 36) echo 18 ;; 37) echo 19 ;; 38) echo 20 ;; 39) echo 21 ;; *) echo 15 ;; esac; }
+need_of() { case "$1" in 34) echo 16 ;; 35) echo 17 ;; 36) echo 18 ;; 37) echo 19 ;; 38) echo 20 ;; 39) echo 21 ;; 40) echo 22 ;; *) echo 15 ;; esac; }
 run_tests_for() {
-  for t in tests/sql/2*_tests*.sql tests/sql/3*_tests*.sql; do
+  for t in tests/sql/[2-9]*_tests*.sql; do
     n=$(basename "$t" | cut -d_ -f1)
     [ "$(need_of "$n")" = "$1" ] || continue
     $P -f "$t" 2>&1 | grep -E "FAIL|ERROR" || true

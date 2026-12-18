@@ -63,7 +63,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 - Pokal je Ligasystem (Regeln siehe oben). Supercup ebenfalls je System, aber erst in 2.0.
 - Ewige Tabelle/Meistertitel je System nur oberste Liga; Titel unterer Ligen ohne Stern.
 - Champions League später, nicht in 1.5.
-- **Baufortschritt 1.5:** Teil 1 (Migration 20: Ligasysteme, Ligen, Meister nur oberste Liga) und Teil 2 (Migration 21: Liga-Admins) fertig und getestet am 18.12.2026. Offen in Teil 2: Meldungen/Umfragen je Liga (kommt mit Zeitung je Liga). Als Nächstes: Saisonstart mit Aufteilung, Ein-Klick-Plan, zweiter Verein, Pokal, Zeitung/Chats je Liga, Oberfläche.
+- **Baufortschritt 1.5:** Teil 1 (Migration 20: Ligasysteme, Ligen, Meister nur oberste Liga) Teil 2 (Migration 21: Liga-Admins) und Teil 3 (Migration 22: Spielzeiten, Auf-/Abstieg, Vorbereitung, Ein-Klick-Plan, gemeinsamer Start) fertig und getestet am 18.12.2026. Offen in Teil 2: Meldungen/Umfragen je Liga (kommt mit Zeitung je Liga). Als Nächstes: Saisonstart mit Aufteilung, Ein-Klick-Plan, zweiter Verein, Pokal, Zeitung/Chats je Liga, Oberfläche.
 - Ergänzungen vom 17.12.2026:
   - Namen und Aufteilung der Ligen legt der Admin beim Saisonstart fest.
   - Ungerade Vereinszahl bei der Planerstellung → automatisch ein freier KI-Verein dazu. KI-Vereine legt der Admin selbst an; fehlt einer, bricht die Planerstellung mit Hinweis ab.
