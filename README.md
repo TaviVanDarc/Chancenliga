@@ -2,18 +2,13 @@
 
 Private Browser-Fußballliga. Jeder Manager führt einen erfundenen Verein und verteilt über die Saison ein festes Budget an **Chancen** auf seine Spiele. Das Ergebnis eines Spiels ist allein die Gegenüberstellung der eingesetzten Chancen (5 gegen 3 ergibt 5:3). Es gibt keinen Zufall in der Liga, keine Kader und keine Taktik.
 
-- **Live:** https://tavivandarc.github.io/Chancenliga/ (Umzug auf https://chancenliga.de vorbereitet, siehe `docs/handover/07_betrieb.md`)
-- **Live-Version:** 0.9.5 (seit 16.12.2026)
+- **Live:** https://chancenliga.de
+- **Live-Version:** 0.9.7 (seit 18.12.2026)
 - **Technik:** eine statische Seite (`index.html`, reines JavaScript ohne Build) auf GitHub Pages, Backend komplett in Supabase (PostgreSQL mit Row Level Security, Spielregeln als SQL-Funktionen, pg_cron für die Auswertung)
 
-## Wo fange ich an?
+## Projektdoku
 
-Die vollständige technische Übergabe liegt in [`docs/handover/`](docs/handover/README.md). Lesereihenfolge für neue Entwickler:
-
-1. [`docs/handover/README.md`](docs/handover/README.md) – Überblick und Index
-2. [`docs/handover/01_architektur.md`](docs/handover/01_architektur.md)
-3. [`docs/handover/03_spiellogik.md`](docs/handover/03_spiellogik.md)
-4. [`docs/handover/07_betrieb.md`](docs/handover/07_betrieb.md) und [`docs/handover/06_tests.md`](docs/handover/06_tests.md)
+Technische Doku in [`docs/projekt/`](docs/projekt/): Architektur, Datenbank, Spiellogik, Stand, Tests, Betrieb/Releases, Weiterentwicklung, Bibliotheken, Wiederherstellung, Einstellungen.
 
 ## Ordner
 
@@ -21,12 +16,12 @@ Die vollständige technische Übergabe liegt in [`docs/handover/`](docs/handover
 |---|---|
 | `index.html` | **Live-Seite** (wird von GitHub Pages ausgeliefert). Nur ändern, wenn ein Release live gehen soll. |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Web-App (installierbar, seit 0.9.5) |
-| `vorbereitet/0.9.7/` | Seite für Release 0.9.7 (Interviews). Enthält alles aus 0.9.5. Noch nicht live. |
+| `vorbereitet/1.0/` | Seite für Release 1.0. Noch nicht live. |
+| `supabase/functions/push-senden/` | Edge Function für Push-Nachrichten |
 | `sql/migrations/` | Alle Datenbank-Migrationen in Ausführungsreihenfolge |
-| `sql/snapshot/` | Schema-Abzug des Live-Stands (nur zum Nachschlagen) |
 | `sql/tools/` | Gefährliche Wartungsskripte (Reset) |
 | `tests/` | SQL-Tests und Oberflächentest |
-| `docs/handover/` | Übergabedokumentation |
+| `docs/projekt/` | Projektdoku |
 
 ## Regeln für die Weiterentwicklung (vom Projektinhaber)
 

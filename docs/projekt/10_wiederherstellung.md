@@ -20,7 +20,7 @@ Weitere Free-Tarif-Besonderheit: Supabase pausiert Free-Projekte nach einer Woch
 | **Logo-Dateien** | **nein** – Supabase-Sicherungen enthalten keine Storage-Dateien | separat herunterladen (Dashboard → Storage → logos) |
 | Cron-Job | **nein** (Schema `cron`) | `chancenliga_13_cron_auswertung.sql` ausführen |
 | Migrationshistorie | nein | optional (siehe Supabase-Anleitung „Preserving migration history“) |
-| Auth-Einstellungen, API-Schlüssel, E-Mail-Vorlagen | nein (nicht in der Datenbank) | von Hand, siehe `12_einstellungen.md` |
+| Auth-Einstellungen, API-Schlüssel, E-Mail-Vorlagen | nein (nicht in der Datenbank) | von Hand, siehe `11_einstellungen.md` |
 
 ## Sicherung erstellen (empfohlen: vor jeder Migration und wöchentlich)
 
@@ -63,7 +63,7 @@ Kein Vollrestore. Die betroffenen Zeilen aus `data.sql` heraussuchen und per SQL
    - Auth-Trigger: den Block `create trigger on_auth_user_created …` aus `sql/migrations/chancenliga_01_schema.sql` ausführen.
    - Storage: `sql/migrations/chancenliga_06_logo_speicher.sql` ausführen (wiederholbar), dann die Logo-Dateien in denselben Pfaden (`<club_id>/logo-….png`) hochladen.
    - Cron: `sql/migrations/chancenliga_13_cron_auswertung.sql` ausführen.
-5. Einstellungen aus `12_einstellungen.md` übertragen (Auth, Site-URL, Event-Trigger `ensure_rls` ist eine Projektoption).
+5. Einstellungen aus `11_einstellungen.md` übertragen (Auth, Site-URL, Event-Trigger `ensure_rls` ist eine Projektoption).
 6. In `index.html` `CONFIG.url` und `CONFIG.key` auf das neue Projekt ändern und veröffentlichen. Alle Nutzer melden sich neu an.
 7. Prüfen: Fingerabdruck-Abfrage aus `06_tests.md` gegen die erwarteten Werte, Zeilenzahlen der Kerntabellen gegen die Sicherung, `select * from cron.job`, Testanmeldung, Tabelle der laufenden Saison.
 

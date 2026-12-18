@@ -29,7 +29,7 @@ Es gibt **keinen eigenen Server**, keine Edge Functions (geprüft: Liste ist lee
 | Schriften | Google Fonts: Barlow, Barlow Condensed, Newsreader | von `fonts.googleapis.com` geladen |
 | Datenbank | PostgreSQL **17.12** (Supabase, Free-Tarif, eu-central-1) | Erweiterungen live: `pg_cron` 1.6.4, `pgcrypto` 1.3, `uuid-ossp`, `pg_stat_statements`, `supabase_vault` |
 | Hosting | GitHub Pages, `.nojekyll` | Domain `chancenliga.de` vorbereitet, noch nicht aktiv |
-| Tests | PostgreSQL 16 lokal, Python 3, Playwright (Chromium) | siehe `06_tests.md`; alle Versionen in `10_externe_bibliotheken.md` |
+| Tests | PostgreSQL 16 lokal, Python 3, Playwright (Chromium) | siehe `06_tests.md`; alle Versionen in `09_externe_bibliotheken.md` |
 
 ## Projektstruktur
 
@@ -84,7 +84,7 @@ Live (0.9.2) ruft das Frontend 31 Funktionen auf:
 | Anzeige | `league_table`, `eternal_table`, `champions`, `polls_feed` |
 | Admin | `admin_create_season`, `admin_generate_schedule`, `admin_start_season`, `admin_finish_season`, `admin_evaluate_matchday`, `admin_move_matchday`, `admin_correct_result`, `admin_set_max_per_week`, `admin_create_club`, `admin_update_club`, `admin_assign_manager`, `admin_set_club_ai`, `admin_set_derbies`, `admin_confirm_reentry`, `admin_save_news`, `admin_delete_news`, `admin_save_poll`, `admin_delete_poll` |
 
-Der vorbereitete Stand 0.9.7 ruft 50 Funktionen auf (neu u. a. `comments_list`, `add_comment`, `delete_comment`, `league_table_at`, `admin_members`, `admin_set_password`, `my_interviews`, `answer_interview`, `answer_meistertipp`, `meistertipp_result` und die `admin_iv_*`-Funktionen). Die vollständige Liste mit Signaturen steht in `referenz/`.
+Der Stand 0.9.7 (live seit 18.12.2026) ruft 50 Funktionen auf (neu u. a. `comments_list`, `add_comment`, `delete_comment`, `league_table_at`, `admin_members`, `admin_set_password`, `my_interviews`, `answer_interview`, `answer_meistertipp`, `meistertipp_result` und die `admin_iv_*`-Funktionen). Die vollständige Liste mit Signaturen steht in `referenz/`.
 
 Fehler: Jede Regelverletzung ist eine PostgreSQL-Exception mit deutschem, für Nutzer gedachtem Text. Das Frontend zeigt `error.message` unverändert im Toast an. **Fehlertexte sind deshalb Teil der Oberfläche.**
 

@@ -1,6 +1,6 @@
 # 03 – Spiellogik: Regeln, Umsetzung, Status
 
-Verbindliche Quelle ist das **Regelwerk Version 1.8** (Stand 09.12.2026), unverändert als [`referenz/regelwerk_1_8.md`](referenz/regelwerk_1_8.md) abgelegt. Es enthält auch 71 nummerierte Testfälle und alle vom Projektinhaber bestätigten Klarstellungen. Das Regelwerk wird vom Projektinhaber gepflegt; **Regeln ändern sich nur mit seiner ausdrücklichen Freigabe.**
+Verbindliche Quelle ist das **Regelwerk** als Claude-Dokument (https://claude.ai/artifact/74rC851p4V6V4h4TmcFXKN, Version 2.0, Stand 18.12.2026; wird bei jedem Release ohne Nachfrage aktualisiert). Es enthält auch 71 nummerierte Testfälle und alle vom Projektinhaber bestätigten Klarstellungen. Das Regelwerk wird vom Projektinhaber gepflegt; **Regeln ändern sich nur mit seiner ausdrücklichen Freigabe.**
 
 Dieses Dokument ordnet jede Regel ihrer technischen Umsetzung zu.
 

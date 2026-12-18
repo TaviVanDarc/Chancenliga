@@ -6,7 +6,7 @@
 -- weiterer Kommentar, neue Registrierung (Admin), Testnachricht.
 -- Voraussetzung: 01–16 (17 optional: ohne Interviews entfällt der Harry-Anlass).
 -- Geheimnisse liegen NICHT hier: im Vault müssen „push_secret“ und „push_url“
--- angelegt werden (siehe docs/handover/07_betrieb.md). Mehrfach ausführbar.
+-- angelegt werden (siehe docs/projekt/07_betrieb.md). Mehrfach ausführbar.
 -- =====================================================================
 
 do $$ begin

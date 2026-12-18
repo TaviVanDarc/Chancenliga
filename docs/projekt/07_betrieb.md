@@ -64,26 +64,11 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 
 `index.html` (und für die Web-App `manifest.webmanifest`, `sw.js`, `icons/`) im Hauptordner von `main` ersetzen und pushen. GitHub Pages veröffentlicht innerhalb weniger Minuten. Danach im Browser neu laden (ab 0.9.5 lädt der Service Worker „network first“, alte Stände bleiben also nicht hängen **[nach Domainwechsel ungeprüft]**).
 
-### Release-Checkliste 0.9.5 (geplant 17.12.2026 nach 20:05 Uhr)
+### Erledigte Releases
 
-1. Auswertung von Spieltag 4 abwarten und prüfen. Vorher bzw. jetzt: Datensicherung nach `11_wiederherstellung.md`.
-2. Migration 16 live einspielen.
-3. In `vorbereitet/0.9.5/index.html`: `DATUM_095` auf das echte Datum setzen; auf der Updates-Seite steht bei 1.0 noch „zum Saisonende“ → auf „Anfang Januar“ ändern.
-4. `vorbereitet/0.9.5/index.html`, `manifest.webmanifest`, `sw.js` in den Hauptordner kopieren (die `icons/` liegen schon dort; im Ordner `vorbereitet/` selbst fehlen sie, dort werden die Symbole also nicht angezeigt), pushen.
-5. Domain aktivieren (siehe oben).
-6. Regelwerk um die 0.9.5-Regeln ergänzen (Projektinhaber-Dokument).
-
-### Release-Checkliste 0.9.7 (Interviews + Push)
-
-1. Erst nachdem 0.9.5 ein bis zwei Auswertungen fehlerfrei gelaufen ist.
-2. Versionsnummer ist in Seite, Updates-Seite und Klickpfad schon auf 0.9.7; beim Release `DATUM_097` auf das echte Datum setzen.
-3. Datensicherung.
-4. Migration 17, dann 18 live einspielen (18 legt pg_net an und die Cron-Jobs `chancenliga_push`, `chancenliga_erinnerung`).
-5. Vault-Einträge anlegen (Werte **nicht** ins Repository): `select vault.create_secret('<zufälliges Geheimnis>', 'push_secret');` und `select vault.create_secret('https://czyrvicahqoxoceirvhv.supabase.co/functions/v1/push-senden', 'push_url');`
-6. Edge Function `push-senden` aus `supabase/functions/push-senden/` bereitstellen (JWT-Prüfung **aus**, die Funktion prüft selbst den Kopf `x-push-secret`) und ihre Secrets setzen: `PUSH_SECRET` (wie im Vault), `VAPID_PUBLIC_KEY` (steht auch in `CONFIG.vapid` der Seite), `VAPID_PRIVATE_KEY` (nur beim Projektinhaber/in Supabase).
-7. Seite: `vorbereitet/0.9.7/index.html` und `sw.js` in den Hauptordner (Cache-Name ist schon `chancenliga-v2`).
-8. Live testen: unter „Mein Verein“ einschalten → „Testnachricht senden“ → kommt innerhalb einer Minute. Fehlersuche: `select * from public.push_batches order by created_at desc limit 5;` und `select status_code, content from net._http_response order by created desc limit 5;`
-9. Doku aufräumen (Andis Wunsch vom 17.12.: keine Übergabe, Claude bleibt am Projekt): reine Übergabe-Teile löschen, den Rest als schlanke Projektdoku nach `docs/projekt/` umziehen.
+- 0.9.5 am 16.12.2026, 0.9.7 am 18.12.2026 (Migrationen 17/18, Vault `push_secret`/`push_url`, Edge Function `push-senden` mit JWT-Prüfung aus, Secrets von Andi im Dashboard eingetragen, Testnachricht mit Status 201 angekommen).
+- Push-Fehlersuche: `select * from public.push_batches order by created_at desc limit 5;` und `select status_code, content from net._http_response order by created desc limit 5;`
+- Edge-Function-Secrets lassen sich nicht per MCP setzen (Abfrage beim Nutzer läuft ab); Andi trägt sie unter Edge Functions → Secrets ein. VAPID-Schlüssel liegen nur in Supabase und lokal unter `~/.geheim/` (nicht im Repo).
 
 ### Release-Checkliste 1.0
 
@@ -97,7 +82,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 ## Rollback
 
 - **Seite:** `git revert` des Release-Commits (oder alte `index.html` zurückkopieren) und pushen. Die Live-Seite 0.9.2 liegt in der Git-Historie (Commit `03cedaa`).
-- **Datenbank:** Es gibt **keine Rückwärts-Migrationen**. Migrationen fügen fast nur hinzu; die alte Seite läuft mit der neueren Datenbank weiter, daher genügt meist das Zurücksetzen der Seite. Falls Daten beschädigt wurden: Vorwärtskorrektur per neuer Migration oder Wiederherstellung aus einer Supabase-Sicherung. Der Free-Tarif hat **keine automatischen Sicherungen** – vor jeder Migration eine eigene Sicherung ziehen, Anleitung in `11_wiederherstellung.md`.
+- **Datenbank:** Es gibt **keine Rückwärts-Migrationen**. Migrationen fügen fast nur hinzu; die alte Seite läuft mit der neueren Datenbank weiter, daher genügt meist das Zurücksetzen der Seite. Falls Daten beschädigt wurden: Vorwärtskorrektur per neuer Migration oder Wiederherstellung aus einer Supabase-Sicherung. Der Free-Tarif hat **keine automatischen Sicherungen** – vor jeder Migration eine eigene Sicherung ziehen, Anleitung in `10_wiederherstellung.md`.
 - `sql/tools/chancenliga_11_reset_GEFAEHRLICH.sql` löscht alle Spieldaten und Konten außer dem Admin. **Nie im laufenden Betrieb ausführen.**
 
 ## Betriebliche Routine

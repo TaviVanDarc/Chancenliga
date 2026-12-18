@@ -2,9 +2,7 @@
 
 Projekt-Referenz: `czyrvicahqoxoceirvhv` (URL `https://czyrvicahqoxoceirvhv.supabase.co`). Region eu-central-1, Tarif **Free**, PostgreSQL 17.12 (geprüft über die Supabase-Verwaltungsschnittstelle).
 
-Vollständige, automatisch erzeugte Referenz (jede Spalte, Bedingung, jeder Index, Trigger, jede Policy und Funktion):
-- Live: [`referenz/schema_live_092.md`](referenz/schema_live_092.md) und als SQL `sql/snapshot/schema_live_092.sql`
-- Vorbereitet: [`referenz/schema_vorbereitet_095_097.md`](referenz/schema_vorbereitet_095_097.md)
+Das vollständige Schema ergibt sich aus `sql/migrations/` (live: 01–18, Stand 18.12.2026; 11 ist nur ein Wartungsskript unter `sql/tools/`). Abgleich live gegen lokal per Fingerabdruck (`06_tests.md`). Eine Gesamtdatei folgt nach 1.5 (Aufräumplan in `08_weiterentwicklung.md`).
 
 Dieses Dokument erklärt Zusammenhänge und Geschäftslogik.
 

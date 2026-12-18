@@ -1,6 +1,6 @@
 # 04 – Entwicklungsstand
 
-## Fertig und live (0.9.2)
+## Fertig und live (0.9.7 seit 18.12.2026)
 
 - Registrierung/Anmeldung, Vereinsgründung mit Farben, Logo, Spitzname
 - Saisonverwaltung: anlegen, Teilnehmer wählen, Spielplan erzeugen (einfach oder doppelt), starten mit Prämien, beenden, Anmeldephase
@@ -11,14 +11,13 @@
 - Zeitung mit regelbasierten Spielberichten, Meldungen mit Laufzeit, Umfragen, Meisterbericht
 - Admin: Ergebniskorrektur, Spieltag verschieben, Spieltage pro Woche, Vereine anlegen/ändern/zuordnen, Derbys, Protokoll, „als Verein handeln“
 - Infoseite und Updates-Seite
+- 0.9.5 (16.12.): Handy-Menü, kompakte Spieltage, Kommentare, Zeitungsarchiv, Passwort ändern/setzen, Warnhinweis, Web-App, Domain chancenliga.de
+- 0.9.7 (18.12.): Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Push-Nachrichten (Edge Function `push-senden`)
 
 ## Fertig, getestet, nicht live
 
 | Release | Inhalt | Dateien |
 |---|---|---|
-| 0.9.5 (geplant 17.12.2026 nach der Auswertung) | Handy-Menü ☰, kompakte Spieltage, Kommentare, Zeitungsarchiv mit Doppelspieltagen, Meldung bei Ergebniskorrektur, Verwaltung mit Untermenü, Mitgliederliste mit „Passwort setzen“, „Passwort ändern“ für Spieler, Warnhinweis bei hohem Einsatz, **Web-App** (installierbar, Logo) | `vorbereitet/0.9.5/`, `sql/migrations/chancenliga_16_version_095.sql`, `icons/` |
-| 0.9.7 (kurz vor Weihnachten) | Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Fragenkatalog in der Verwaltung; **Push-Benachrichtigungen** (Schalter unter „Mein Verein“, Testnachricht) | `vorbereitet/0.9.7/` (`index.html`, `sw.js`), `sql/migrations/chancenliga_17_version_096.sql`, `sql/migrations/chancenliga_18_push.sql`, `supabase/functions/push-senden/` |
-
 | 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen per Mail-Link, Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Sensation, Verfolgerduell, Rückmeldungen, Admin-Hinweise zusätzlich an ein Spielkonto | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
 
 ## Geplant, nicht gebaut
@@ -27,9 +26,9 @@ Siehe `08_weiterentwicklung.md` (Push-Benachrichtigungen für 0.9.7, Inhalt von 
 
 ## Bekannte Fehler
 
-Zum Zeitpunkt der Übergabe ist **kein offener Fehler in der Spiellogik bekannt**. Alle 476 SQL-Prüfungen laufen durch; der Klickpfad besteht mit 49 Schritten gegen 0.9.7 und 54 Schritten gegen 1.0.
+Stand 18.12.2026 ist **kein offener Fehler in der Spiellogik bekannt**. Alle 498 SQL-Prüfungen laufen durch; der Klickpfad besteht mit 49 Schritten gegen 0.9.7 und 55 Schritten gegen 1.0.
 
-Behoben am 16.12.2026 während der Übergabe: Der Test `I22` (höchstens ein Interview je Verein und Spiel) schlug gelegentlich fehl, weil er den Meistertipp mitzählte, der laut Datenmodell nicht unter diese Regel fällt (der eindeutige Index `interviews_slot` schließt ihn aus). Ob er fehlschlug, hing von der zufälligen Spielplanreihenfolge ab. Der Test wurde korrigiert, nicht der Code.
+Behoben am 16.12.2026: Der Test `I22` (höchstens ein Interview je Verein und Spiel) schlug gelegentlich fehl, weil er den Meistertipp mitzählte, der laut Datenmodell nicht unter diese Regel fällt (der eindeutige Index `interviews_slot` schließt ihn aus). Ob er fehlschlug, hing von der zufälligen Spielplanreihenfolge ab. Der Test wurde korrigiert, nicht der Code.
 
 ## Technische Schulden
 
@@ -48,7 +47,7 @@ Behoben am 16.12.2026 während der Übergabe: Der Test `I22` (höchstens ein Int
 | 11 | `clubs.manager_id` ist eindeutig, `_resolve_club` nimmt „den“ Verein des Nutzers | verhindert die 1.1-Idee „zwei Vereine pro Konto“ | beim Ligen-Umbau ändern |
 | 12 | Lokale Testumgebung bildet Supabase nur nach (Auth, Storage, Cron, Rechte) | Rechte, Storage-Policies, Cron und echte Anmeldung sind lokal nicht getestet | Live-Rechte nach jeder Migration prüfen (Abfrage in `06_tests.md`) |
 | 13 | „Passwort setzen“ (0.9.5) schreibt direkt `auth.users.encrypted_password` mit `extensions.crypt(…, gen_salt('bf'))` | hängt an Supabase-Interna (bcrypt-Hash in `auth.users`) | nach Supabase-Updates prüfen; für 1.0 ist „Passwort vergessen“ per Mail-Link geplant |
-| 15 | **Keine Datensicherung** (Free-Tarif ohne automatische Backups, bisher kein manueller Export) | Datenverlust bei Fehler oder Projektverlust | Sicherung nach `11_wiederherstellung.md` einrichten, mindestens vor jeder Migration |
+| 15 | **Keine vollständige Datensicherung** (Free-Tarif ohne automatische Backups; vor Releases gibt es JSON-Schnappschüsse der Spieldaten bei Andi, zuletzt 18.12.2026) | Datenverlust bei Fehler oder Projektverlust | Sicherung nach `10_wiederherstellung.md` einrichten, mindestens vor jeder Migration |
 | 16 | Free-Tarif pausiert bei geringer Aktivität | Liga wäre bis zum Fortsetzen im Dashboard nicht erreichbar | Warnmails beachten; ggf. Pro-Tarif |
 | 17 | Lokale Tests auf PostgreSQL 16, live 17.12 | Versionsunterschiede bleiben unentdeckt | lokal auf 17 umstellen |
 | 18 | Google Fonts von Google-Servern | Datenschutzfrage (IP-Übertragung) | Schriften selbst hosten, falls gewünscht |

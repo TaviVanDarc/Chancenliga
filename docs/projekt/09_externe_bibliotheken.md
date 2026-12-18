@@ -36,4 +36,4 @@ Hinweise:
 | Playwright (Python) | 1.63.0, mit Chromium | `pip install playwright==1.63.0 && playwright install chromium` |
 | Bash | beliebige aktuelle Version | Startskripte |
 
-Supabase CLI und Docker werden nicht benutzt, sind aber für Sicherungen empfohlen (siehe `11_wiederherstellung.md`).
+Supabase CLI und Docker werden nicht benutzt, sind aber für Sicherungen empfohlen (siehe `10_wiederherstellung.md`).
