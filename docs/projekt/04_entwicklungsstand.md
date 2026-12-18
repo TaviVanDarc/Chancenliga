@@ -18,7 +18,7 @@
 
 | Release | Inhalt | Dateien |
 |---|---|---|
-| 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen per Mail-Link, Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Sensation, Verfolgerduell, Rückmeldungen, Admin-Hinweise zusätzlich an ein Spielkonto | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
+| 1.0 (vor Weihnachten) | Chat (Welt und Liga), Passwort vergessen als Anfrage an die Ligaleitung (Push, vorläufiges Passwort von Hand), Mitglieder löschen, freie Vereine per Antrag übernehmen, Meisterschale, Schlagzeilen Meister/Liganeuling, Sensation, Verfolgerduell, Rückmeldungen, Admin-Hinweise zusätzlich an ein Spielkonto | `vorbereitet/1.0/`, `sql/migrations/chancenliga_19_version_100.sql` |
 
 ## Geplant, nicht gebaut
 

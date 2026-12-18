@@ -478,11 +478,6 @@ async function makeApi() {
       if (!sub) return null;
       const ep = sub.endpoint; await sub.unsubscribe(); return ep;
     },
-    async resetPassword(email) {
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-      if (error) throw new Error(authMessage(error));
-    },
-    onRecovery(cb) { sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') cb(); }); },
     async changePassword(password) {
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw new Error(authMessage(error));
@@ -682,7 +677,7 @@ const S = {
   myClubs: [], actClub: null, view: 'zeitung', authMode: 'login', moveOpen: null, editClub: null,
   managers: {}, titles: {}, clubView: null, editNews: null,
   komOpen: new Set(), katOpen: new Set(), zeitungMd: null, adminTab: null, pwOpen: null, konto: null,
-  meister: new Set(), recovery: false, chatKanal: null, delOpen: null, fbOpen: false,
+  meister: new Set(), chatKanal: null, delOpen: null, fbOpen: false,
 };
 const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'chat', 'historie', 'info', 'updates', 'admin'];
 
@@ -747,10 +742,10 @@ function renderLogin() {
     $app.innerHTML = `<div class="login">
     <h1 class="logo">Chancenliga</h1>
     <h2>Passwort vergessen</h2>
-    <p class="lede">Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>
+    <p class="lede">Gib die E-Mail-Adresse deines Kontos ein. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort, zum Beispiel per WhatsApp. Danach kannst du es unter „Mein Verein“ ändern.</p>
     <form class="stack" data-submit="forgot">
       <label>E-Mail<input type="email" name="email" required autocomplete="email"></label>
-      <button class="primary" type="submit">Link schicken</button>
+      <button class="primary" type="submit">Ligaleitung benachrichtigen</button>
     </form>
     <p><button class="link" data-act="authmode" data-mode="login">Zurück zur Anmeldung</button></p>
   </div>`;
@@ -771,14 +766,6 @@ function renderLogin() {
     </form>
     ${m === 'login' ? '<p><button class="link" data-act="authmode" data-mode="forgot">Passwort vergessen?</button></p>' : ''}
   </div>`;
-}
-function recoveryForm() {
-  return `<div class="login"><h1 class="logo">Chancenliga</h1><h2>Neues Passwort festlegen</h2>
-    <form class="stack" data-submit="recoverpw">
-      <label>Neues Passwort<input type="password" name="pw1" minlength="6" required autocomplete="new-password"></label>
-      <label>Neues Passwort wiederholen<input type="password" name="pw2" minlength="6" required autocomplete="new-password"></label>
-      <button class="primary" type="submit">Passwort speichern</button>
-    </form></div>`;
 }
 
 // ---------- Mein Verein ----------
@@ -1413,7 +1400,7 @@ function viewInfo() {
   <details><summary>Kann ich zusätzliche Chancen bekommen?</summary><p>Nur über die Meisterprämie zum Start der nächsten Saison.</p></details>
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
   <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Unter „Mein Verein“ bei „Benachrichtigungen“ auf „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
-  <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ bei „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Du bekommst dann einen Link per Mail.</p></details>
+  <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ bei „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort.</p></details>
   <details><summary>Wer liest im Chat mit?</summary><p>Alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
   <details><summary>Kann ich einen bestehenden Verein übernehmen?</summary><p>Ja, wenn er gerade keinen Manager hat. Solange du noch keinen Verein hast, siehst du unter „Mein Verein“ die freien Vereine und kannst die Übernahme beantragen. Der Administrator entscheidet darüber.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
@@ -1438,7 +1425,7 @@ function viewUpdates() {
   <h2>Bisher erschienen</h2>
   ${block('1.0', DATUM_100, [
     'Chat für alle Mitglieder der Chancenliga. Nachrichten verschwinden nach 30 Tagen.',
-    'Passwort vergessen: neues Passwort per Mail-Link direkt auf der Anmeldeseite.',
+    'Passwort vergessen: Anfrage direkt auf der Anmeldeseite, die Ligaleitung schickt dir ein vorläufiges Passwort.',
     'Freie Vereine übernehmen: Wer neu dazukommt, kann einen Verein ohne Manager samt Geschichte übernehmen, per Antrag.',
     'Meisterschale: Der amtierende Meister ist in Tabelle und auf der Vereinsseite gekennzeichnet.',
     'Neue Schlagzeilen: Sensation, wenn der Letzte den Ersten schlägt, Verfolgerduell sowie rund um den Meister und die Liganeulinge zum Saisonstart.',
@@ -1827,7 +1814,6 @@ let renderSeq = 0;
 async function render() {
   renderBar();
   if (!S.user) return renderLogin();
-  if (S.recovery) { $app.innerHTML = recoveryForm(); return; }
   const seq = ++renderSeq;
   try {
     const html = await VIEWS[S.view]();
@@ -2103,19 +2089,7 @@ document.addEventListener('submit', async ev => {
     return act(btn, () => api.rpc('add_comment', { p_kind: f.dataset.kind, p_target: f.dataset.target, p_body: body }), 'Kommentar veröffentlicht.');
   }
   if (t === 'forgot') {
-    return act(btn, () => api.resetPassword(String(fd.get('email')).trim()), 'Falls es ein Konto mit dieser Adresse gibt, ist der Link unterwegs. Schau auch im Spam-Ordner nach.');
-  }
-  if (t === 'recoverpw') {
-    const p1 = fd.get('pw1'), p2 = fd.get('pw2');
-    if (p1 !== p2) return toast('Die beiden Passwörter stimmen nicht überein.', 'err');
-    btn.disabled = true;
-    try {
-      await api.changePassword(p1);
-      S.recovery = false; history.replaceState(null, '', '#zeitung'); S.view = 'zeitung';
-      if (!S.profile) await loadBase();
-      await render(); toast('Neues Passwort gespeichert.');
-    } catch (e) { toast(e.message, 'err'); btn.disabled = false; }
-    return;
+    return act(btn, () => api.rpc('password_help', { p_email: String(fd.get('email')).trim() }), 'Die Ligaleitung ist informiert und meldet sich mit einem vorläufigen Passwort bei dir.');
   }
   if (t === 'chat') return act(btn, () => api.rpc('chat_send', { p_channel: S.chatKanal, p_body: fd.get('body') }));
   if (t === 'feedback') { S.fbOpen = false; return act(btn, () => api.rpc('feedback_send', { p_body: fd.get('body') }), 'Danke! Deine Rückmeldung ist beim Administrator.'); }
@@ -2251,7 +2225,6 @@ if ('serviceWorker' in navigator && !window.CHANCENLIGA_TEST_API) {
 (async function boot() {
   try {
     api = await makeApi();
-    if (api.onRecovery) api.onRecovery(() => { S.recovery = true; if (S.user) render(); });
   } catch (e) {
     $app.innerHTML = `<div class="login"><h1 class="logo">Chancenliga</h1><p class="error">Die Verbindung zum Server ließ sich nicht aufbauen. Prüfe deine Internetverbindung. Falls du in einem Firmennetz bist, blockiert es eventuell cdn.jsdelivr.net.</p></div>`;
     return;

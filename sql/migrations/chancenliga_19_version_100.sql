@@ -341,6 +341,30 @@ begin
      from public._admin_push_targets(auth.uid()) a;
 end $$;
 
+-- Passwort vergessen (ohne Mailversand): Anfrage an die Ligaleitung, die ein vorläufiges Passwort setzt.
+-- Ohne Anmeldung aufrufbar. Antwortet immer gleich, damit sich nicht prüfen lässt, welche Adressen registriert sind.
+create or replace function public.password_help(p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_user uuid; v_name text; v_clubs text; v_id bigint;
+        c_body constant text := 'Passwort vergessen: Bitte ein vorläufiges Passwort setzen (Verwaltung → Mitglieder) und es persönlich schicken.';
+begin
+  select u.id, p.display_name into v_user, v_name
+    from auth.users u join public.profiles p on p.user_id = u.id and p.deleted_at is null
+   where lower(u.email) = lower(btrim(coalesce(p_email, ''))) limit 1;
+  if v_user is null then return; end if;
+  -- höchstens eine Anfrage pro Konto und Stunde, insgesamt höchstens 20 pro Stunde
+  if exists (select 1 from public.feedback where user_id = v_user and body = c_body and created_at > now() - interval '1 hour')
+     or (select count(*) from public.feedback where body = c_body and created_at > now() - interval '1 hour') >= 20 then
+    return;
+  end if;
+  insert into public.feedback (user_id, body) values (v_user, c_body) returning id into v_id;
+  select string_agg(name, ', ' order by name) into v_clubs from public.clubs where manager_id = v_user;
+  perform public._push_add(a.user_id, 'registrierung', 'pw:' || v_id,
+                           format('Passwort vergessen: %s%s', v_name, coalesce(' (' || v_clubs || ')', '')),
+                           'Bitte ein vorläufiges Passwort setzen und es persönlich schicken.', './#admin')
+     from public._admin_push_targets(v_user) a;
+end $$;
+
 create or replace function public.admin_feedback()
 returns table (id bigint, user_id uuid, display_name text, club_name text, body text, created_at timestamptz, done_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
@@ -526,6 +550,8 @@ grant execute on function public.admin_delete_member(uuid, text), public.request
   public.chat_list(text, bigint, int), public.chat_send(text, text), public.chat_delete(bigint),
   public.feedback_send(text), public.admin_feedback(), public.admin_feedback_done(bigint, boolean),
   public.admin_push_cc_get(), public.admin_push_cc_set(uuid), public.push_admin_cc_active() to authenticated;
+revoke all on function public.password_help(text) from public;
+grant execute on function public.password_help(text) to anon, authenticated;
 revoke all on function public._chat_allowed(text), public._chat_cleanup(), public._report_texts_100(),
   public._start_report(uuid, uuid, uuid), public._admin_push_targets(uuid), public._report_texts_table(),
   public._streak_before(uuid, uuid, uuid, boolean), public._table_report(uuid, uuid, uuid) from public, anon, authenticated;

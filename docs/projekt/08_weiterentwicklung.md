@@ -36,7 +36,7 @@ Vereinbarte Push-Nachrichten, jede unter „Mein Verein“ einzeln abschaltbar:
 
 ### 1.0 – gebaut (16.12.2026), Release vor Weihnachten; folgende Punkte ohne Pokal
 - Chat (Nachrichten nach 30 Tagen automatisch löschen)
-- Passwort vergessen per Mail-Link (eingebauter Mailversand von Supabase; ein eigener Mailversand wurde für 1.0 gestrichen)
+- Passwort vergessen ohne Mailversand: Anfrage auf der Anmeldeseite (`password_help`, ohne Anmeldung, immer gleiche Antwort, 1 pro Stunde und Konto, 20 pro Stunde gesamt) → Push an Admins und Eintrag unter Rückmeldungen → Admin setzt vorläufiges Passwort (Beschluss 18.12.2026, weil Supabase-Mailvorlagen eigenes SMTP brauchen)
 - Mitglieder löschen
 - Freie Vereine per Antrag übernehmen (mit ihrer Historie; nicht den KI-Verein)
 - Meisterschale (kleine silberne Grafik) beim amtierenden Meister in Tabelle, Vereinsseite und Mini-Tabelle

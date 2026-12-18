@@ -263,3 +263,44 @@ begin
   perform t.check('T9 Sensation wiegt mehr als Schützenfest',
     (public._report_texts_table() -> 'sensation' ->> 'w')::int > coalesce(((public._report_texts() || public._report_texts_extra()) -> 'schuetzenfest' ->> 'w')::int, 0));
 end $$;
+
+-- ---------- Passwort vergessen (Anfrage an die Ligaleitung) ----------
+create function t.as_anon(p_sql text) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('role', 'anon', true);
+    execute p_sql into v;
+    perform set_config('role', 'postgres', true);
+    return coalesce(nullif(v, ''), 'OK');
+  exception when others then
+    perform set_config('role', 'postgres', true);
+    return 'ERR: ' || sqlerrm;
+  end;
+end $$;
+do $$
+declare x text; n int;
+begin
+  delete from public.push_queue; delete from public.feedback;
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
+    (t.u('admin'), 'https://push.test/pw-admin', repeat('k', 60), repeat('a', 16)),
+    (t.u('bvb'), 'https://push.test/pw-bvb', repeat('k', 60), repeat('a', 16));
+  x := t.as_anon('select public.password_help(''BVB@x.de'')');
+  perform t.check('P1 ohne Anmeldung, Groß-/Kleinschreibung egal: Anfrage angelegt', x = 'OK'
+    and (select count(*) from public.feedback where user_id = t.u('bvb') and body like 'Passwort vergessen%') = 1, x);
+  perform t.check('P2 Admin bekommt Push mit Name und Verein',
+    exists (select 1 from public.push_queue where user_id = t.u('admin') and title like 'Passwort vergessen: bvb (%'),
+    (select string_agg(title, ' | ') from public.push_queue));
+  perform t.check('P3 der Betroffene selbst bekommt keinen Push', not exists (select 1 from public.push_queue where user_id = t.u('bvb')));
+  perform t.as_anon('select public.password_help(''bvb@x.de'')');
+  perform t.check('P4 höchstens eine Anfrage pro Stunde', (select count(*) from public.feedback where user_id = t.u('bvb')) = 1);
+  x := t.as_anon('select public.password_help(''gibtsnicht@x.de'')');
+  n := (select count(*) from public.feedback);
+  perform t.check('P5 unbekannte Adresse: gleiche Antwort, nichts angelegt', x = 'OK' and n = 1, x);
+  x := t.as_anon('select public.password_help(null)');
+  perform t.check('P6 leere Eingabe: kein Fehler', x = 'OK', x);
+  perform t.check('P7 Anfrage steht in den Rückmeldungen des Admins',
+    t.as_('admin', 'select count(*)::text from public.admin_feedback() where body like ''Passwort vergessen%''') = '1');
+  delete from public.push_subscriptions where endpoint like 'https://push.test/pw-%';
+end $$;

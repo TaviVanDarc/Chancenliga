@@ -32,7 +32,6 @@ window.CHANCENLIGA_TEST_API = (() => {
     logoUrl: path => '/_storage/logos/' + path,
     async signOut() { sessionStorage.removeItem('tu'); },
     changePassword: password => call('password', { uid: uid(), password }),
-    async resetPassword(email) { sessionStorage.setItem('resetMail', email); },
     pushSupported: () => true,
     pushPermission: () => 'default',
     pushCurrent: async () => sessionStorage.getItem('pushEp'),
@@ -839,10 +838,10 @@ with sync_playwright() as p:
         ip.goto(BASE)
         ip.get_by_role('button', name='Passwort vergessen?').click()
         ip.get_by_label('E-Mail').fill('ida@x.de')
-        ip.get_by_role('button', name='Link schicken').click()
-        toast(ip, 'Falls es ein Konto')
+        ip.get_by_role('button', name='Ligaleitung benachrichtigen').click()
+        toast(ip, 'Die Ligaleitung ist informiert')
         ip.get_by_role('button', name='Zurück zur Anmeldung').click()
-        step('Passwort vergessen: Link anfordern')
+        step('Passwort vergessen: Anfrage an die Ligaleitung (unbekannte Adresse, gleiche Antwort)')
         ip.get_by_role('tab', name='Registrieren').click()
         ip.get_by_label('Dein Name in der Liga').fill('Ida')
         ip.get_by_label('E-Mail').fill('ida@x.de'); ip.get_by_label('Passwort').fill('geheim123')
