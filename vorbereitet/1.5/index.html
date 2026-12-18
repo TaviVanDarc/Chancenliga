@@ -49,6 +49,7 @@ button, input, select { font: inherit; color: inherit; }
 #bar { background: var(--rasen); color: var(--weiss); position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 var(--rasen-dk); }
 .bar-in { max-width: 1140px; margin: 0 auto; padding: .6rem 1rem; display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
 .brand { font: 700 1.6rem/1 var(--cond); color: var(--weiss); text-decoration: none; letter-spacing: .01em; }
+.brand .ver { font: 400 .7rem/1 var(--sans, system-ui); opacity: .6; margin-left: .35rem; letter-spacing: 0; vertical-align: .15em; }
 #bar nav { display: flex; gap: .25rem; flex-wrap: wrap; }
 .tab { white-space: nowrap; }
 .tab { background: none; border: 0; color: #d8e7dd; padding: .45rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--cond); border-bottom: 3px solid transparent; }
@@ -281,13 +282,6 @@ button.clublink:hover .cn { text-decoration: underline; }
 .info details { border-top: 1px solid var(--linie); padding: .6rem 0; }
 .info details summary { font-weight: 600; color: var(--tinte); font-size: 1rem; }
 .info details p { margin-top: .4rem; }
-.version { text-align: right; }
-.version span { display: block; font-size: .85rem; color: var(--grau); }
-.version b { font: 700 2.4rem/1 var(--cond); color: var(--rasen); }
-.upd { border-left: 4px solid var(--linie); padding: .1rem 0 .1rem 1rem; margin-top: 1rem; }
-.upd.next { border-left-color: var(--gelb); }
-.upd h3 { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
-.upd h3 small { font: 400 .9rem/1 var(--body); color: var(--grau); }
 
 /* Handy-Menü */
 .burger { display: none; background: none; border: 0; color: var(--weiss); padding: .15rem .35rem; cursor: pointer; font-size: 1.55rem; line-height: 1; }
@@ -710,7 +704,7 @@ const S = {
   meister: new Set(), chatKanal: null, delOpen: null, fbOpen: false,
   leagues: [], leagueById: {}, multiLeague: false, ligaChat: false, myClubSeason: {}, pokalCup: null, pokalForm: null,
 };
-const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'pokal', 'chat', 'historie', 'info', 'updates', 'admin'];
+const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'pokal', 'chat', 'historie', 'info', 'admin'];
 
 async function loadBase() {
   const [prof, clubs, seasons, mgr, champs, derbies, leagues, ligaChat, cups] = await Promise.all([
@@ -775,7 +769,7 @@ function renderBar() {
   $bar.hidden = false;
   const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage']];
   if (S.cups && S.cups.length) tabs.push(['pokal', 'Pokal']);
-  tabs.push(['chat', 'Chat'], ['historie', 'Historie'], ['info', 'Info'], ['updates', 'Updates']);
+  tabs.push(['chat', 'Chat'], ['historie', 'Historie'], ['info', 'Info']);
   if (darfVerwalten()) tabs.push(['admin', 'Verwaltung']);
   const appKnopf = !istApp() && (S.installPrompt || istIOS()) ? '<button class="tab app-tab" data-act="install">App installieren</button>' : '';
   const seasonPart = (S.myClubs.length > 1
@@ -785,7 +779,7 @@ function renderBar() {
     : (S.season ? `<span>${esc(seasonLabel(S.season))}</span>` : ''));
   $bar.innerHTML = `<div class="bar-in">
     <button class="burger" type="button" data-act="menu" aria-label="Menü" aria-expanded="false">☰</button>
-    <a class="brand" href="#zeitung" data-act="nav" data-view="zeitung">Chancenliga</a>
+    <a class="brand" href="#zeitung" data-act="nav" data-view="zeitung">Chancenliga<small class="ver" aria-label="Version ${VERSION}">${VERSION}</small></a>
     <nav aria-label="Bereiche">${tabs.map(([v, l]) => `<button class="tab${S.view === v ? ' on' : ''}" data-act="nav" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}>${l}</button>`).join('')}${appKnopf}</nav>
     <div class="who">${seasonPart}<span>${esc(S.profile ? S.profile.display_name : '')}</span><button class="link" data-act="logout">Abmelden</button></div>
   </div><div class="scrim" data-act="menuclose"></div>`;
@@ -1487,66 +1481,8 @@ function viewInfo() {
   </div>`;
 }
 
-// ---------- Updates ----------
+// ---------- Version (klein in der Leiste) ----------
 const VERSION = '1.5';
-const DATUM_150 = '05.01.2027';
-const DATUM_100 = '23.12.2026';
-const DATUM_097 = '18.12.2026';
-const DATUM_095 = '16.12.2026';
-function viewUpdates() {
-  const block = (v, wann, items, next) => `<div class="upd${next ? ' next' : ''}"><h3>${v}<small>${wann}</small></h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
-  return `<div class="info">
-  <div class="view-head"><h1>Updates</h1><div class="version"><span>Aktuelle Version</span><b>${VERSION}</b></div></div>
-  <h2>Demnächst</h2>
-  ${block('2.0', 'später', [
-    'Supercup zwischen Meister und Pokalsieger zum Saisonstart.',
-    'Champions League der besten Vereine aller Ligasysteme.',
-  ], true)}
-  <h2>Bisher erschienen</h2>
-  ${block('1.5', DATUM_150, [
-    'Mehrere Ligen: 1. und 2. Liga mit Auf- und Abstieg sowie parallele Ligasysteme. Neue Vereine starten in der untersten Liga.',
-    'Pokal je Ligasystem: K.-o.-Runden mit eigenem Chancenbudget, Elfmeterschießen, Schätzfrage und zur Not Losfee Hilde Hirsch.',
-    'Ein zweiter Verein pro Konto in einem anderen Ligasystem, per Antrag. Oben wechselst du zwischen deinen Vereinen.',
-    'Liga-Admins verwalten ihre Liga: Spielplan, Auswertung, Meldungen, Umfragen und Interviews.',
-    'Zeitung, Meldungen, Umfragen und Chat je Liga. Fremde Ligen kannst du lesen, für alles andere gibt es den Welt-Chat.',
-  ])}
-  ${block('1.0', DATUM_100, [
-    'Chat für alle Mitglieder der Chancenliga. Nachrichten verschwinden nach 30 Tagen.',
-    'Passwort vergessen: Anfrage direkt auf der Anmeldeseite, die Ligaleitung schickt dir ein vorläufiges Passwort.',
-    'Freie Vereine übernehmen: Wer neu dazukommt, kann einen Verein ohne Manager samt Geschichte übernehmen, per Antrag.',
-    'Meisterschale: Der amtierende Meister ist in Tabelle und auf der Vereinsseite gekennzeichnet.',
-    'Neue Schlagzeilen: Sensation, wenn der Letzte den Ersten schlägt, Verfolgerduell sowie rund um den Meister und die Liganeulinge zum Saisonstart.',
-    'Rückmeldung an die Ligaleitung unter „Mein Verein“.',
-  ])}
-  ${block('0.9.7', DATUM_097, [
-    'Push-Nachrichten aufs Handy: Erinnerung an die Abgabe um 14 Uhr, neue Zeitung mit deinem Ergebnis, Fragen von Harry Hirsch und neue Kommentare. Einschalten und einzeln abwählen unter „Mein Verein“.',
-    'Interviews mit Harry Hirsch vom Chancenliga-Kurier: vor Derbys, Spitzenspielen und Kellerduellen, nach hohen Siegen, Klatschen, Torfestivals und Serien.',
-    'Deine Antworten erscheinen mit dem Ergebnis im Spielbericht. Wer zu viel versprochen hat, bekommt es zu lesen.',
-    'Interview-Prämie für beantwortete Interviews ab der nächsten Saison.',
-    'Ab Saison 2: Meistertipp aller Trainer zum Saisonstart, mit Grafik nach Spieltag 1 und Auflösung im Meisterbericht.',
-  ])}
-  ${block('0.9.5', DATUM_095, [
-    'Neues Menü auf dem Handy: alle Bereiche über ☰ oben links.',
-    'Spieltage kompakter: ein Spiel pro Zeile, auf dem Handy mit Kürzeln.',
-    'Beim Chancenkonto steht, wie viele Chancen dir im Schnitt pro verbleibendem Spiel bleiben.',
-    'Warnung, wenn du in einem Spiel ungewöhnlich viele Chancen setzt und die Saison noch lang ist.',
-    'Chancenliga als App: über „App installieren“ im Menü auf den Startbildschirm, mit eigenem Logo.',
-    'Kommentare zu Spielberichten, Meldungen, Umfragen und zum Meisterbericht.',
-    'Zeitungsarchiv: alle Ausgaben der laufenden Saison, mit Pfeilen oder Auswahlmenü.',
-    'Passwort ändern unter „Mein Verein“.',
-    'Ergebniskorrekturen erscheinen automatisch als Meldung in der Zeitung.',
-  ])}
-  ${block('0.9.2', '09.12.2026', ['Die ganze Saison ist im Voraus planbar.'])}
-  ${block('0.9.1', '09.12.2026', ['Neue Schlagzeilen, zum Beispiel Aufholjagd, Absturz, Kellerduell, Torspektakel, „Der Baum brennt“ und „Raus aus dem Keller“.'])}
-  ${block('0.9', '09.12.2026', [
-    'Automatische Auswertung um 20:05 Uhr.',
-    'Anmeldung für die nächste Saison unter „Mein Verein“.',
-    'Umfragen in der Zeitung.',
-    'Doppelte Hin- und Rückrunde möglich.',
-    'KI-Verein.',
-  ])}
-  </div>`;
-}
 
 // ---------- Verwaltung ----------
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -2055,7 +1991,7 @@ async function viewPokal() {
   return `<div class="view-head"><h1>${esc(cup ? cup.name : 'Pokal')}</h1>${wahl}</div>${sieger}${form}${runden}`;
 }
 
-const VIEWS = { pokal: viewPokal, zeitung: viewZeitung, chat: viewChat, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, updates: viewUpdates, club: viewClub, admin: viewAdmin };
+const VIEWS = { pokal: viewPokal, zeitung: viewZeitung, chat: viewChat, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, club: viewClub, admin: viewAdmin };
 
 // ---------- Darstellung ----------
 let renderSeq = 0;

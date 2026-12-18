@@ -10,7 +10,7 @@
 - Tabelle mit allen Sortierregeln, Spieltage, Vereinsseiten, Historie (Meister, ewige Tabelle)
 - Zeitung mit regelbasierten Spielberichten, Meldungen mit Laufzeit, Umfragen, Meisterbericht
 - Admin: Ergebniskorrektur, Spieltag verschieben, Spieltage pro Woche, Vereine anlegen/ändern/zuordnen, Derbys, Protokoll, „als Verein handeln“
-- Infoseite und Updates-Seite
+- Infoseite; Versionsnummer in der Leiste (Updates-Seite ab 1.0 entfernt, Andis Wunsch vom 18.12.2026)
 - 0.9.5 (16.12.): Handy-Menü, kompakte Spieltage, Kommentare, Zeitungsarchiv, Passwort ändern/setzen, Warnhinweis, Web-App, Domain chancenliga.de
 - 0.9.7 (18.12.): Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Push-Nachrichten (Edge Function `push-senden`)
 

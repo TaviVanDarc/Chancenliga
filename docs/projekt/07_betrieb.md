@@ -75,7 +75,7 @@ Regel des Projektinhabers: **jede Live-Änderung vorher ankündigen**, und Regel
 1. Frühestens zwei Auswertungen nach 0.9.7. Datensicherung.
 2. Migration 19 live einspielen (legt den Cron-Job `chancenliga_chat_aufraeumen` an).
 3. (entfällt) Mailvorlagen lassen sich bei Supabase nur mit eigenem SMTP ändern; deshalb läuft „Passwort vergessen“ ohne Mail: Anfrage → Push an Andi → vorläufiges Passwort in der Mitgliederliste setzen und persönlich schicken (Beschluss 18.12.2026). Eigener Mailversand (Resend) frühestens nach den Feiertagen, zusammen mit der Wochenzeitung.
-4. `vorbereitet/1.0/index.html` und `sw.js` in den Hauptordner, `DATUM_100` auf das echte Datum setzen.
+4. `vorbereitet/1.0/index.html` und `sw.js` in den Hauptordner (die Version steht in der Konstante `VERSION`).
 5. Live prüfen: Chat, „Passwort vergessen?“ mit einer eigenen Adresse (Push muss bei Andi ankommen, Eintrag unter Rückmeldungen), Rückmeldung, Admin-Hinweise an Andis Spielkonto (Verwaltung → Mitglieder), Meisterschale (erscheint erst nach dem ersten Saisonende).
 6. Regelwerk um die 1.0-Regeln ergänzen.
 

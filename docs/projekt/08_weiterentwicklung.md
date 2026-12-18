@@ -7,7 +7,7 @@
 3. **Tests:** neue Datei `tests/sql/NN_tests_<thema>.sql` mit `t.check`, Rechte- und Geheimhaltungsfälle immer mit `t.as_('bmg', …)` als normaler Manager prüfen. `tests/run_sql_tests.sh` muss grün sein, auch der zweite Migrationslauf.
 4. **Frontend:** neue Ansicht als `view…()`-Funktion, Aktionen über `data-act`/`data-submit` und `act()`. Nutzertext immer durch `esc()`. Testschnittstelle in `flow.py` und `server.py` erweitern (neue Funktionen, die Tabellen zurückgeben → `SRF`, JSON → `JSONF`).
 5. **Klickpfad** in `tests/web/flow.py` ergänzen, `run_web_test.sh` grün.
-6. **Updates-Seite** pflegen (nur, was Spieler betrifft), `VERSION` hochzählen.
+6. `VERSION` hochzählen (erscheint klein in der Leiste; eine Updates-Seite gibt es ab 1.0 nicht mehr).
 7. **Release** nach Checkliste in `07_betrieb.md`. Live-Änderungen vorher ankündigen.
 
 ## Besondere Vorsicht

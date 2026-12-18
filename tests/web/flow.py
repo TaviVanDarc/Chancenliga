@@ -1019,7 +1019,7 @@ with sync_playwright() as p:
     mp.reload()
     expect(mp.locator('#bar nav')).not_to_be_in_viewport()
     mp.locator('button.burger').click()
-    expect(mp.locator('#bar nav').get_by_role('button', name='Updates')).to_be_in_viewport()
+    expect(mp.locator('#bar nav').get_by_role('button', name='Info')).to_be_in_viewport()
     mp.wait_for_timeout(300)
     mp.screenshot(path=f'{OUT}/35_mobil_menue.png')
     mp.locator('#bar nav').get_by_role('button', name='Spieltage').click()
@@ -1030,10 +1030,14 @@ with sync_playwright() as p:
     sw = mp.evaluate('document.documentElement.scrollWidth')
     assert sw <= 391, sw
     mp.screenshot(path=f'{OUT}/36_mobil_spieltage.png', full_page=True)
-    mnav(mp, 'Updates')
-    expect(mp.locator('.version b')).to_have_text(os.environ.get('EXPECT_VERSION', '0.9.7'))
+    if os.environ.get('EXPECT_VERSION', '0.9.7') == '0.9.7':
+        mnav(mp, 'Updates')
+        expect(mp.locator('.version b')).to_have_text('0.9.7')
+    else:
+        expect(mp.locator('#bar nav').get_by_role('button', name='Updates')).to_have_count(0)
+        expect(mp.locator('.brand .ver')).to_have_text(os.environ['EXPECT_VERSION'])
     mp.screenshot(path=f'{OUT}/37_mobil_updates.png', full_page=True)
-    step(f'Handy: ☰-Menü mit allen Bereichen, Spieltage einzeilig (Zeilenhöhe {max(hs)} px), Updates erreichbar')
+    step(f'Handy: ☰-Menü mit allen Bereichen, Spieltage einzeilig (Zeilenhöhe {max(hs)} px), Version sichtbar')
 
     browser.close()
 

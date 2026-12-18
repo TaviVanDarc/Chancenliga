@@ -122,7 +122,7 @@ Status: ✅ umgesetzt und getestet · 🟡 teilweise / abweichend · ⏳ vorbere
 | Anmeldephase ab Saisonende; neu gegründete Vereine automatisch angemeldet | `register_club`, `_registration_open`, `_auto_register` | ✅ |
 | Umfragen (2–10 Antworten, einfach/mehrfach, einmal abstimmen, anonym, getrennte Laufzeiten) | `admin_save_poll`, `vote_poll`, `polls_feed` | ✅ |
 | KI-Verein: kein Manager, nur durch Admin aufgenommen, geheimer Ablauf je Saison (gleichmäßig, heimstark, Spätzünder, launisch), setzt erst bei der Auswertung, kennt keine fremden Abgaben, im letzten Spiel den Rest, nie säumig | `_ai_submit`, `ai_plans`, `admin_set_club_ai` | ✅ (enthält bewusst Zufall: `random()`) |
-| Updates-Reiter mit Version und Plan | `viewUpdates`, Konstante `VERSION` | ✅ |
+| Versionsnummer klein hinter „Chancenliga“ in der Leiste (ab 1.0; der Updates-Reiter ist entfallen) | Konstante `VERSION` | ✅ |
 
 ## Regeln, die nach 1.8 vereinbart, aber noch nicht im Regelwerk stehen
 
