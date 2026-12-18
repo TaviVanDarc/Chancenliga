@@ -4,7 +4,7 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–19 | **587 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–19 | **618 bestanden, 0 fehlgeschlagen** |
 | Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
 | Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | `vorbereitet/0.9.7/` und `vorbereitet/1.0/` | **49/49 (0.9.7) und 55/55 (1.0)** |
@@ -33,6 +33,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `39_tests_liga_admins.sql` | 1.5 Teil 2 (LA1–LA22): Ernennen, eigene Liga verwalten, fremde Liga gesperrt, letzter Spieltag nur Haupt-Admin, Derbys nur innerhalb der Liga, keine Mitglieder-/Passwortrechte, keine fremden Abgaben |
 | `40_tests_spielzeit.sql` | 1.5 Teil 3 (Z1–Z25): Vorsaison mit zwei Ligen, Auf-/Abstieg, Überlauf auf neue 3. Liga, Nachmeldung, Verschieben, KI bei ungerader Zahl, gemeinsames Finale, gemeinsamer Start, Prämien aus der eigenen Vorsaison |
 | `41_tests_zweiter_verein.sql` | 1.5 Teil 4 (W1–W18): zweiter Verein per Antrag, nur anderes System, kein dritter, Übernahme als zweiter Verein, Vereinsangabe nötig, Anmeldung im Heimsystem |
+| `42_tests_pokal.sql` | 1.5 Teil 5 (K1–K31): Elfmeterschießen (vorzeitig, Sudden Death, fehlende Abgaben), Anlage mit Vorrunde und Freilosen, Termine, Abgabeprüfung, Geheimhaltung, regulärer Sieg mit Bonus, Elfmeter, Schätzfrage, weitere Stufen bis zum Los, KI, Berichte, Finale |
 | `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`. Bricht eine Testdatei mit einem SQL-Fehler ab, zeigt der Runner die `ERROR`-Zeile an (vorher wurde sie verschluckt; erkennbar an einer zu niedrigen Gesamtzahl).
