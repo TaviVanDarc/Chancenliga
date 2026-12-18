@@ -4,7 +4,7 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–19 | **641 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–26 | **653 bestanden, 0 fehlgeschlagen** |
 | Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
 | Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | `vorbereitet/0.9.7/` und `vorbereitet/1.0/` | **49/49 (0.9.7) und 55/55 (1.0)** |
@@ -35,6 +35,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `41_tests_zweiter_verein.sql` | 1.5 Teil 4 (W1–W18): zweiter Verein per Antrag, nur anderes System, kein dritter, Übernahme als zweiter Verein, Vereinsangabe nötig, Anmeldung im Heimsystem |
 | `42_tests_pokal.sql` | 1.5 Teil 5 (K1–K31): Elfmeterschießen (vorzeitig, Sudden Death, fehlende Abgaben), Anlage mit Vorrunde und Freilosen, Termine, Abgabeprüfung, Geheimhaltung, regulärer Sieg mit Bonus, Elfmeter, Schätzfrage, weitere Stufen bis zum Los, KI, Berichte, Finale |
 | `43_tests_liga_inhalte.sql` | 1.5 Teil 6 (I1–I23): Meldungen/Umfragen je Liga durch Liga-Admins, Abstimmen/Kommentieren nur in der eigenen Liga, Liga-Chats getrennt, Haupt-Admin sieht alle, Welt-Chat für alle |
+| `44_tests_ligen_verwalten.sql` | 1.5 Teil 7 (G1–G12): Systeme und Ligen anlegen nur durch den Haupt-Admin, Übersichten, Liga-Admins lesen Teilnehmer der eigenen Liga, fremde Abgaben bleiben gesperrt |
 | `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`. Bricht eine Testdatei mit einem SQL-Fehler ab, zeigt der Runner die `ERROR`-Zeile an (vorher wurde sie verschluckt; erkennbar an einer zu niedrigen Gesamtzahl).
@@ -55,13 +56,13 @@ Das Skript legt die Datenbank `chancenliga_test` neu an, spielt den Mock und die
 ## Oberflächentest (`tests/web/`)
 
 - `server.py` – kleiner HTTP-Server: liefert den Webordner aus und beantwortet `/api/rpc`, `/api/select`, `/api/login`, `/api/signup`, `/api/upload`, `/api/password`, indem er SQL als der angemeldete Testnutzer gegen die lokale Datenbank ausführt (Rolle `authenticated`, also mit RLS). Logos landen in `/tmp/cl_storage`; der Upload bildet die Storage-Policy (Ordner = eigener Verein oder Admin, nur PNG/JPG, höchstens 1 MB) nach. Die Test-Anmeldung prüft **kein Passwort**, nur die E-Mail.
-- `flow.py` – Playwright-Skript. Spritzt `window.CHANCENLIGA_TEST_API` in die Seite, damit sie statt Supabase den Testserver nutzt, und klickt 48 Schritte als Admin, mehrere Manager und in Handygröße durch (Saison anlegen, Spielplan, Start, Abgaben, Auswertung, Zeitung, Kommentare, Archiv, Interviews, Fragenkatalog, Mitglieder, Passwort, Handy-Menü …). Prüft zusätzlich Datenbankzustände per `psql`. Bildschirmfotos nach `tests/web/shots/`.
+- `flow.py` – Playwright-Skript. Spritzt `window.CHANCENLIGA_TEST_API` in die Seite, damit sie statt Supabase den Testserver nutzt, und klickt 55 Schritte (1.0) bzw. 59 Schritte (1.5) als Admin, mehrere Manager und in Handygröße durch (Saison anlegen, Spielplan, Start, Abgaben, Auswertung, Zeitung, Kommentare, Archiv, Interviews, Fragenkatalog, Mitglieder, Passwort, Handy-Menü …). Prüft zusätzlich Datenbankzustände per `psql`. Bildschirmfotos nach `tests/web/shots/`.
 - `run_web_test.sh [webordner]` – baut die Datenbank `chancenliga_web`, startet den Server und den Klickpfad. Standard-Webordner: `vorbereitet/0.9.7`.
 
 Voraussetzungen: Python 3, `pip install playwright`, `playwright install chromium`.
 
 Hinweise:
-- `flow.py` erwartet die Versionsnummer `0.9.7`. Push wird im Klickpfad über Platzhalter im `TEST_API` simuliert (kein echter Service Worker); echter Versand ist nur live prüfbar (Knopf „Testnachricht senden“).
+- `flow.py` erwartet die Versionsnummer aus `EXPECT_VERSION` (`run_web_test.sh` setzt sie nach dem Ordnernamen: 0.9.7, 1.0 oder 1.5). Nur bei 1.5 läuft zusätzlich der Teil Spielzeit/Ligen/Pokal/Liga-Chat/Liga-Admin. Push wird im Klickpfad über Platzhalter im `TEST_API` simuliert (kein echter Service Worker); echter Versand ist nur live prüfbar (Knopf „Testnachricht senden“).
 - In der Ausgabe stehen „Konsole: Failed to load resource … 400“. Der Testserver antwortet auf jede abgelehnte RPC mit HTTP 400; der Klickpfad löst absichtlich Ablehnungen aus. Die Meldungen wurden nicht einzeln den Schritten zugeordnet **[ungeprüft im Detail]**, keiner der 48 Schritte schlägt fehl.
 - Die Stände 0.9.5 und 0.9.2 haben keinen eigenen Klickpfad im Repository; `flow.py` ist auf 0.9.7 geschrieben.
 

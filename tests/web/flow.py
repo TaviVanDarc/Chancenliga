@@ -874,6 +874,111 @@ with sync_playwright() as p:
         assert psql("select count(*) from public.admin_push_cc") == '0'
         step('Admin-Hinweise zusätzlich an ein Spielkonto: einstellen, Spieler sieht Schalter, keine Verwaltung, wieder entfernen')
 
+    # ===== 1.5: Ligen, Spielzeit, Pokal, Liga-Admin, Liga-Chat =====
+    if os.environ.get('EXPECT_VERSION') == '1.5':
+        # Ausgangslage: Saison vorbei, genau 8 angemeldete Vereine (kein Freilos, keine KI)
+        psql("update public.seasons set status = 'beendet' where status <> 'beendet'")
+        psql("update public.periods set status = 'beendet' where status <> 'beendet'")
+        psql("update public.clubs set registered = false")
+        n_vor = int(psql("select count(*) from public.clubs where not is_ai"))
+        for i in range(max(0, 8 - n_vor + 1)):
+            psql(f"insert into public.clubs (short_name, name, colors) values ('XT{i}', 'Testklub {i}', '{{#445566}}') on conflict do nothing")
+        psql("update public.clubs set registered = true where id in (select id from public.clubs where not is_ai order by (short_name = 'BMG') desc, short_name limit 8)")
+        adm.reload()
+        area(adm, 'Ligen')
+        sysbox = adm.locator('.box', has_text='Ebene')
+        sysbox.get_by_label('Neue Liga darunter').fill('2. Chancenliga')
+        sysbox.get_by_role('button', name='Liga anlegen').click()
+        toast(adm, 'Liga angelegt')
+        adm.screenshot(path=f'{OUT}/50_ligen.png', full_page=True)
+        area(adm, 'Spielzeit')
+        adm.get_by_label('Name').fill('Saison 3')
+        adm.get_by_role('button', name='Spielzeit vorbereiten').click()
+        toast(adm, 'Spielzeit vorbereitet')
+        assert psql("select count(*) from public.season_clubs sc join public.seasons s on s.id = sc.season_id join public.periods p on p.id = s.period_id where p.name = 'Saison 3'") == '8'
+        # auf 4/4 ausgleichen: neue Vereine landen unten, also von der volleren Liga in die andere verschieben
+        Q = "from public.season_clubs sc join public.seasons s on s.id = sc.season_id join public.leagues l on l.id = s.league_id join public.periods p on p.id = s.period_id join public.clubs c on c.id = sc.club_id where p.name = 'Saison 3'"
+        vorher = psql(f"select string_agg(n::text, '/' order by lvl) from (select l.level lvl, count(*) n {Q} group by l.level) z")
+        n1 = int(psql(f"select count(*) {Q} and l.level = 1"))
+        von, nach, k = (1, '2. Chancenliga', n1 - 4) if n1 > 4 else (2, 'Chancenliga', 4 - n1)
+        for cid in [x for x in psql(f"select sc.club_id {Q} and l.level = {von} and c.short_name <> 'BMG' order by c.short_name limit {k}").split('\n') if x]:
+            adm.locator(f'#mvc-{cid}').select_option(label=nach)
+            toast(adm, 'Verein verschoben')
+            adm.wait_for_timeout(300)
+        assert psql("select string_agg(n::text, '/' order by lvl) from (select l.level lvl, count(*) n from public.season_clubs sc join public.seasons s on s.id = sc.season_id join public.leagues l on l.id = s.league_id join public.periods p on p.id = s.period_id where p.name = 'Saison 3' group by l.level) z") == '4/4'
+        adm.get_by_role('button', name='Spielpläne erstellen').click()
+        toast(adm, 'Spielpläne für alle Ligen erstellt')
+        adm.screenshot(path=f'{OUT}/51_spielzeit_geplant.png', full_page=True)
+        adm.get_by_role('button', name='Alle Ligen starten').click()
+        toast(adm, 'Ligen gestartet')
+        assert psql("select count(*) from public.seasons s join public.periods p on p.id = s.period_id where p.name = 'Saison 3' and s.status = 'laufend'") == '2'
+        assert psql("select count(*) from public.cups c join public.periods p on p.id = c.period_id where p.name = 'Saison 3'") == '1'
+        step(f'Spielzeit per Klick: 2. Liga anlegen, vorbereiten (Verteilung {vorher}), Vereine verschieben, Spielpläne aller Ligen, gemeinsamer Start mit Pokal')
+
+        # Pokal-Abgabe als Manager
+        mgr.reload()
+        mgr.locator('#bar nav').get_by_role('button', name='Pokal').click()
+        expect(mgr.locator('h1')).to_contain_text('Pokal')
+        mgr.get_by_label('Chancen für dieses Spiel').fill('2')
+        mgr.get_by_text('Elfmeterschießen festlegen').click()
+        mgr.get_by_role('button', name='Leere Felder zufällig füllen').click()
+        mgr.get_by_label('Schätzzahl').fill('12,5')
+        mgr.screenshot(path=f'{OUT}/52_pokal_abgabe.png', full_page=True)
+        mgr.get_by_role('button', name='Pokal-Abgabe speichern').click()
+        toast(mgr, 'Pokal-Abgabe gespeichert')
+        row = psql("select s.chances || '|' || length(s.shots) || '|' || length(s.dives) || '|' || s.guess from public.cup_submissions s join public.clubs c on c.id = s.club_id where c.short_name = 'BMG'")
+        assert row == '2|10|10|12.50', row
+        rid = psql("select r.id from public.cup_rounds r join public.cups c on c.id = r.cup_id join public.periods p on p.id = c.period_id where p.name = 'Saison 3' and r.number = 1")
+        psql(f"update public.cup_rounds set deadline = now() - interval '1 minute' where id = '{rid}'")
+        psql(f"select public._cup_evaluate_round('{rid}')")
+        mgr.reload()
+        mgr.locator('#bar nav').get_by_role('button', name='Pokal').click()
+        expect(mgr.locator('.pokal-runde').first).to_contain_text('ausgewertet')
+        expect(mgr.locator('.pokal-spiel .erg').first).not_to_have_text('–:–')
+        mgr.screenshot(path=f'{OUT}/53_pokal_ergebnis.png', full_page=True)
+        step('Pokal: Abgabe mit Chancen, 10 Elfmetern, Torwartsprüngen und Schätzzahl; nach der Auswertung Ergebnisse und Berichte')
+
+        # Liga-Chat erscheint mit zwei Ligen
+        mgr.locator('#bar nav').get_by_role('button', name='Chat').click()
+        expect(mgr.locator('.chat-seg').get_by_role('tab', name='Liga')).to_be_visible()
+        step('Liga-Chat erscheint, sobald es zwei Ligen gibt')
+
+        # Liga-Admin: Manager eines Vereins der 2. Liga ernennen und einloggen
+        la_mail = psql("select u.email from auth.users u join public.clubs c on c.manager_id = u.id join public.season_clubs sc on sc.club_id = c.id join public.seasons s on s.id = sc.season_id join public.leagues l on l.id = s.league_id join public.periods p on p.id = s.period_id where p.name = 'Saison 3' and l.level = 2 limit 1")
+        if not la_mail:
+            la_mail = 'bvb@x.de'
+        la_name = psql(f"select p.display_name from public.profiles p join auth.users u on u.id = p.user_id where u.email = '{la_mail}'")
+        area(adm, 'Ligen')
+        zeile = adm.locator('tr', has_text='2. Chancenliga')
+        zeile.locator('select').select_option(label=la_name)
+        zeile.get_by_role('button', name='Ernennen').click()
+        toast(adm, 'Liga-Admin ernannt')
+        la_ctx = browser.new_context(viewport={'width': 1200, 'height': 900}, locale='de-DE', timezone_id='Europe/Berlin')
+        la_ctx.add_init_script(TEST_API)
+        lp = la_ctx.new_page(); watch(lp, 'Liga-Admin')
+        lp.goto(BASE)
+        lp.get_by_label('E-Mail').fill(la_mail); lp.get_by_label('Passwort').fill('x12345')
+        lp.get_by_role('button', name='Anmelden').click()
+        lp.locator('#bar nav').get_by_role('button', name='Verwaltung').click()
+        sid2 = psql("select s.id from public.seasons s join public.leagues l on l.id = s.league_id join public.periods p on p.id = s.period_id where p.name = 'Saison 3' and l.level = 2")
+        if lp.locator('#seasonSel').count():
+            lp.locator('#seasonSel').select_option(sid2)
+        expect(lp.locator('h1')).to_have_text('Verwaltung')
+        lp.locator('.subnav').get_by_role('button', name='Liga').click()
+        lp.get_by_label('Name').fill('2. Liga Test')
+        lp.get_by_role('button', name='Umbenennen').click()
+        toast(lp, 'Liga umbenannt')
+        assert psql("select count(*) from public.leagues where name = '2. Liga Test'") == '1'
+        expect(lp.locator('h1')).to_have_text('Verwaltung')
+        expect(lp.locator('.subnav').get_by_role('button', name='Liga')).to_have_count(1)
+        lp.reload()
+        expect(lp.locator('h1')).to_have_text('Verwaltung')
+        expect(lp.locator('.box', has_text='eingefroren seit')).to_contain_text('4 Vereine')
+        expect(lp.locator('.subnav').get_by_role('button', name='Mitglieder')).to_have_count(0)
+        expect(lp.locator('.subnav').get_by_role('button', name='Spielzeit')).to_have_count(0)
+        lp.screenshot(path=f'{OUT}/54_liga_admin.png', full_page=True)
+        step(f'Liga-Admin ({la_name}): eigene Verwaltung ohne Mitglieder und Spielzeit, Liga umbenannt')
+
     # Handy: Menü und kompakte Spieltage
     mp.reload()
     expect(mp.locator('#bar nav')).not_to_be_in_viewport()
