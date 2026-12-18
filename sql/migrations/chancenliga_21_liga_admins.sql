@@ -461,7 +461,7 @@ create or replace function public.admin_interview_assign(p_club uuid, p_question
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare v_season uuid; v_q bigint; v_kind text; v_id bigint; i int; v_after int;
+declare v_season uuid; v_q bigint; v_kind text; v_id bigint; i int; v_after int; v_last record;
 begin
   perform public._require_league_admin(public._league_of_club(p_club));
   select sc.season_id into v_season from public.season_clubs sc join public.seasons s on s.id = sc.season_id
@@ -483,7 +483,8 @@ begin
     if v_q is null then raise exception 'Frage nicht gefunden'; end if;
   end if;
   select coalesce(max(d.number), 0) into v_after from public.matchdays d where d.season_id = v_season and d.evaluated_at is not null;
-  v_id := public._iv_offer(p_club, public._iv_next_match(v_season, p_club, v_after), v_kind, null, '{}', v_q, true);
+  select * into v_last from public._iv_last_vars(v_season, p_club, v_kind);
+  v_id := public._iv_offer(p_club, public._iv_next_match(v_season, p_club, v_after), v_kind, v_last.origin, v_last.vars, v_q, true);
   if v_id is null then raise exception 'Für diesen Verein gibt es kein offenes Spiel mehr'; end if;
   -- Harry fragt im Auftrag: Kategorie bleibt für die Berichtssätze erhalten, Vorrang wie Admin
   update public.interviews set prio = 0 where id = v_id;

@@ -304,3 +304,21 @@ begin
     t.as_('admin', 'select count(*)::text from public.admin_feedback() where body like ''Passwort vergessen%''') = '1');
   delete from public.push_subscriptions where endpoint like 'https://push.test/pw-%';
 end $$;
+
+-- Von Hand zugewiesenes Interview bekommt die Daten des letzten Spiels
+do $$
+declare s uuid; x text; v_opp uuid; v_q bigint; v_text text; v_origin uuid;
+begin
+  update public.seasons set status = 'beendet' where status <> 'beendet';
+  s := t.new_season('HARRY-HAND', array['BMG', 'S04', 'BVB', 'KOE']);
+  perform t.play(s, 1, array['BMG=5']);
+  select case when m.home_club_id = t.c('BMG') then m.away_club_id else m.home_club_id end into v_opp
+    from public.matches m join public.matchdays d on d.id = m.matchday_id
+   where d.season_id = s and d.number = 1 and t.c('BMG') in (m.home_club_id, m.away_club_id);
+  select id into v_q from public.interview_questions where kind = 'niederlage_hoch' and active limit 1;
+  x := t.as_('admin', format('select public.admin_interview_assign(%L, %s)::text', v_opp, v_q));
+  select question, origin_match_id into v_text, v_origin from public.interviews where id = x::bigint;
+  perform t.check('H1 Frage enthält Ergebnis und Gegner des letzten Spiels',
+    v_text not like '%{%' and v_text like '%0:5%' and v_text like '%' || (select name from public.clubs where id = t.c('BMG')) || '%', coalesce(v_text, x));
+  perform t.check('H2 Ursprungsspiel gesetzt', v_origin is not null);
+end $$;

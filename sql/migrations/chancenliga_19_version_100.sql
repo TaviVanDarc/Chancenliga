@@ -563,3 +563,61 @@ do $$ begin
     perform cron.schedule('chancenliga_chat_aufraeumen', '17 3 * * *', 'select public._chat_cleanup()');
   end if;
 end $$;
+
+
+-- Von Hand zugewiesene Interviews: Daten des letzten ausgewerteten Spiels ({Y}, {E}, {T}, {N})
+create or replace function public._iv_last_vars(p_season uuid, p_club uuid, p_kind text, out vars jsonb, out origin uuid)
+language plpgsql stable security definer set search_path = public as $$
+declare m record; v_own int; v_opp int;
+begin
+  vars := '{}'::jsonb;
+  select mt.* into m from public.matches mt join public.matchdays d on d.id = mt.matchday_id
+   where d.season_id = p_season and d.evaluated_at is not null and mt.home_goals is not null
+     and p_club in (mt.home_club_id, mt.away_club_id)
+   order by d.number desc limit 1;
+  if m.id is null then return; end if;
+  origin := m.id;
+  v_own := case when m.home_club_id = p_club then m.home_goals else m.away_goals end;
+  v_opp := case when m.home_club_id = p_club then m.away_goals else m.home_goals end;
+  vars := public._club_vars('Y', case when m.home_club_id = p_club then m.away_club_id else m.home_club_id end)
+          || jsonb_build_object('E', format('%s:%s', v_own, v_opp), 'T', v_own + v_opp);
+  if p_kind = 'siegesserie' then vars := vars || jsonb_build_object('N', public._win_streak(p_season, p_club));
+  elsif p_kind = 'niederlagenserie' then vars := vars || jsonb_build_object('N', public._loss_streak(p_season, p_club));
+  end if;
+end $$;
+
+create or replace function public.admin_interview_assign(p_club uuid, p_question bigint, p_custom text default null, p_answers text[] default null)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare v_season uuid; v_q bigint; v_kind text; v_id bigint; i int; v_after int; v_last record;
+begin
+  perform public._require_admin();
+  select sc.season_id into v_season from public.season_clubs sc join public.seasons s on s.id = sc.season_id
+   where sc.club_id = p_club and s.status = 'laufend';
+  if v_season is null then raise exception 'Der Verein spielt in keiner laufenden Saison'; end if;
+  if p_custom is not null and btrim(p_custom) <> '' then
+    if p_answers is null or cardinality(array_remove(p_answers, '')) not between 2 and 10 then
+      raise exception 'Bitte 2 bis 10 Antworten angeben';
+    end if;
+    insert into public.interview_questions (kind, text, active) values ('admin', btrim(p_custom), false) returning id into v_q;
+    for i in 1..cardinality(p_answers) loop
+      if btrim(p_answers[i]) <> '' then
+        insert into public.interview_answers (question_id, text, typ, sort) values (v_q, btrim(p_answers[i]), 'eigen', i);
+      end if;
+    end loop;
+    v_kind := 'admin';
+  else
+    select id, kind into v_q, v_kind from public.interview_questions where id = p_question;
+    if v_q is null then raise exception 'Frage nicht gefunden'; end if;
+  end if;
+  select coalesce(max(d.number), 0) into v_after from public.matchdays d where d.season_id = v_season and d.evaluated_at is not null;
+  select * into v_last from public._iv_last_vars(v_season, p_club, v_kind);
+  v_id := public._iv_offer(p_club, public._iv_next_match(v_season, p_club, v_after), v_kind, v_last.origin, v_last.vars, v_q, true);
+  if v_id is null then raise exception 'Für diesen Verein gibt es kein offenes Spiel mehr'; end if;
+  -- Harry fragt im Auftrag: Kategorie bleibt für die Berichtssätze erhalten, Vorrang wie Admin
+  update public.interviews set prio = 0 where id = v_id;
+  perform public._log('interview_angesetzt', format('Harry Hirsch befragt %s', (select name from public.clubs where id = p_club)), null,
+                      jsonb_build_object('interview', v_id));
+  return v_id;
+end $$;
+
+revoke all on function public._iv_last_vars(uuid, uuid, text) from public, anon, authenticated;
