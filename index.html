@@ -281,7 +281,7 @@ button.clublink:hover .cn { text-decoration: underline; }
 .paarung .kurz { display: none; }
 .paarung-bericht { margin: .1rem 0 .4rem; font-style: italic; text-align: center; }
 /* Chancenkonto */
-.schnitt { font-size: .92rem; color: var(--grau); }
+.schnitt { font-size: 1.1rem; font-weight: 700; color: var(--tinte); }
 /* Kommentare */
 .kom { margin-top: .45rem; font-family: var(--body); font-size: .9rem; }
 .kom-toggle { font-size: .88rem; padding: 0; }
@@ -303,6 +303,30 @@ button.clublink:hover .cn { text-decoration: underline; }
 .subnav button.on { background: var(--rasen); color: var(--weiss); }
 .pw-box summary { font-size: 1rem; }
 .app-tab { color: var(--gelb); }
+/* Interviews */
+.harry { background: var(--weiss); border: 1px solid var(--linie); border-left: 5px solid var(--gelb); border-radius: 0 6px 6px 0; padding: 1rem 1.1rem; display: grid; gap: .9rem; }
+.harry h2 { font-size: 1.35rem; }
+.harry .iv + .iv { border-top: 1px solid var(--linie); padding-top: .9rem; }
+.iv-frage { font-family: var(--zeitung); font-size: 1.15rem; line-height: 1.35; }
+.iv-frage::before { content: '„'; } .iv-frage::after { content: '“'; }
+.iv form { display: grid; gap: .35rem; margin-top: .5rem; }
+.iv form label { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
+.iv .exakt input[type=number] { width: 3.6rem; padding: .25rem .35rem; }
+.iv-meta { font-size: .85rem; color: var(--grau); }
+.iv-ok { color: var(--rasen); font-weight: 600; }
+.tipp-bars { display: grid; gap: .35rem; margin-top: .6rem; font-family: var(--body); font-size: .9rem; }
+.tipp-bar { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr 2rem; gap: .5rem; align-items: center; }
+.tipp-bar span { display: inline-flex; gap: .35rem; align-items: center; }
+.tipp-bar i { display: block; height: .8rem; background: var(--gold); border-radius: 3px; }
+.tipp-bar b { text-align: right; }
+.harry-hinweis { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.katalog textarea, .katalog input[type=text] { width: 100%; font: inherit; border: 1px solid #b9c6be; border-radius: 4px; padding: .35rem .5rem; }
+.katalog .kat-q { border-top: 1px solid var(--linie); padding: .55rem 0; }
+.katalog .kat-q summary { color: var(--tinte); font-weight: 600; font-size: .95rem; }
+.katalog .kat-q[open] summary { margin-bottom: .5rem; }
+.katalog .kat-row { display: grid; grid-template-columns: 1fr 9rem auto; gap: .4rem; align-items: center; margin-top: .35rem; }
+.katalog .kat-text { display: grid; grid-template-columns: 6rem 7rem 7rem 1fr auto; gap: .4rem; align-items: center; margin-top: .35rem; }
+@media (max-width: 720px) { .katalog .kat-row, .katalog .kat-text { grid-template-columns: 1fr; } }
 
 .box { overflow-x: auto; }
 .steck .kurzname { display: none; }
@@ -345,6 +369,10 @@ button.clublink:hover .cn { text-decoration: underline; }
   .paarung .kurz { display: inline; }
   .kom form { flex-direction: column; align-items: stretch; }
 }
+.push-arten { border: 0; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.push-arten legend { margin-bottom: .3rem; }
+.push-arten label.check { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; }
+.push-arten input[type=checkbox] { width: auto; margin-top: .2rem; flex: none; }
 </style>
 </head>
 <body>
@@ -359,6 +387,8 @@ button.clublink:hover .cn { text-decoration: underline; }
 const CONFIG = {
   url: 'https://czyrvicahqoxoceirvhv.supabase.co',
   key: 'sb_publishable_xkbh41PwtUSFVC2LLN0SFg_SYU8LQiG',
+  // öffentlicher VAPID-Schlüssel für Push-Benachrichtigungen (der private liegt nur bei Supabase)
+  vapid: 'BECySmUOYzOEuuCco054REvVrOn5TSOpkvx6uNLnCgWoblpJ6dJHK_vMbpyGH4bmCC_r8cKbne6_-aJRKpZe0mE',
 };
 
 // ---------- Datenzugriff (alle Regeln prüft der Server) ----------
@@ -409,6 +439,32 @@ async function makeApi() {
     },
     logoUrl(path) { return `${CONFIG.url}/storage/v1/object/public/logos/${path}`; },
     async signOut() { await sb.auth.signOut(); },
+    // Push-Benachrichtigungen auf diesem Gerät
+    pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext; },
+    pushPermission() { return 'Notification' in window ? Notification.permission : 'default'; },
+    async pushCurrent() {
+      if (!this.pushSupported()) return null;
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      return sub ? sub.endpoint : null;
+    },
+    async pushSubscribe() {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') throw new Error('Ohne deine Erlaubnis kann die Chancenliga keine Benachrichtigungen schicken.');
+      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('sw.js'));
+      await navigator.serviceWorker.ready;
+      const raw = atob(CONFIG.vapid.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((CONFIG.vapid.length + 3) % 4));
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
+      const j = sub.toJSON();
+      return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth };
+    },
+    async pushUnsubscribe() {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (!sub) return null;
+      const ep = sub.endpoint; await sub.unsubscribe(); return ep;
+    },
     async changePassword(password) {
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw new Error(authMessage(error));
@@ -604,7 +660,7 @@ const S = {
   user: null, profile: null, clubs: [], clubById: {}, seasons: [], season: null,
   myClubs: [], actClub: null, view: 'zeitung', authMode: 'login', moveOpen: null, editClub: null,
   managers: {}, titles: {}, clubView: null, editNews: null,
-  komOpen: new Set(), zeitungMd: null, adminTab: null, pwOpen: null, konto: null,
+  komOpen: new Set(), katOpen: new Set(), zeitungMd: null, adminTab: null, pwOpen: null, konto: null,
 };
 const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'updates', 'admin'];
 
@@ -612,7 +668,7 @@ async function loadBase() {
   const [prof, clubs, seasons, mgr, champs, derbies] = await Promise.all([
     api.select('profiles', 'user_id,display_name,is_admin', { eq: { user_id: S.user.id } }),
     api.select('clubs', 'id,short_name,name,manager_id,colors,logo_path,nick,nick_genus,registered,is_ai', { order: [['short_name', true]] }),
-    api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme,double_round', { order: [['created_at', false]] }),
+    api.select('seasons', 'id,name,status,start_at,created_at,max_per_week,bonus_scheme,double_round,interview_min,interview_max,interview_bonus', { order: [['created_at', false]] }),
     api.select('v_club_managers', 'club_id,display_name'),
     api.rpc('champions'),
     api.select('club_derbies', 'club_id,rival_id,rank'),
@@ -685,7 +741,43 @@ const pwBox = () => `<section><details class="pw-box"><summary>Passwort ändern<
     <label>Neues Passwort wiederholen<input type="password" name="pw2" minlength="6" required autocomplete="new-password"></label>
     <div><button class="primary" type="submit">Passwort speichern</button></div>
   </form></details></section>`;
-async function viewVerein() { S.konto = null; return (await viewVereinInhalt()) + pwBox(); }
+async function viewVerein() { S.konto = null; return (await viewVereinInhalt()) + (await pushBox()) + pwBox(); }
+
+// ---------- Benachrichtigungen ----------
+const PUSH_ARTEN = [
+  ['erinnerung', 'Erinnerung am Abgabetag um 14 Uhr, wenn du noch nichts eingetragen hast'],
+  ['zeitung', 'Neue Zeitung nach der Auswertung, mit deinem Ergebnis'],
+  ['harry', 'Neue Frage von Harry Hirsch'],
+  ['kommentar', 'Weitere Kommentare unter Artikeln, die du kommentiert hast'],
+];
+const geraet = () => istIOS() ? 'iPhone/iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computer';
+async function pushBox() {
+  if (!api.pushSupported || !api.pushSupported()) {
+    const txt = istIOS() && !istApp()
+      ? 'Auf dem iPhone und iPad gibt es Benachrichtigungen nur in der installierten App (ab iOS 16.4). Installiere die Chancenliga zuerst über „App installieren“ im Menü und öffne sie dann vom Startbildschirm.'
+      : 'Dieser Browser unterstützt keine Benachrichtigungen.';
+    return `<section><details class="pw-box"><summary>Benachrichtigungen</summary><p class="small" style="margin-top:.6rem">${txt}</p></details></section>`;
+  }
+  const ep = await api.pushCurrent().catch(() => null);
+  const st = await api.rpc('push_status', { p_endpoint: ep }).catch(() => null);
+  if (!st) return '';
+  const an = !!st.this_device;
+  const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierung (nur für den Admin)']] : PUSH_ARTEN;
+  const blockiert = api.pushPermission && api.pushPermission() === 'denied';
+  const geraete = st.devices === 1 ? 'einem Gerät' : `${st.devices} Geräten`;
+  return `<section><details class="pw-box"${S.pushOpen ? ' open' : ''} data-key="push"><summary>Benachrichtigungen${an ? ' · an' : ''}</summary>
+    <div class="stack" style="margin-top:.7rem">
+      <p class="small">${an ? `Auf diesem Gerät eingeschaltet${st.devices > 1 ? ` (insgesamt auf ${geraete})` : ''}.`
+        : st.devices ? `Eingeschaltet auf ${geraete}, aber nicht auf diesem.` : 'Noch auf keinem Gerät eingeschaltet.'}</p>
+      ${blockiert && !an ? '<p class="small">Benachrichtigungen sind für die Chancenliga blockiert. Du kannst sie in den Einstellungen deines Browsers oder Handys wieder erlauben.</p>' : ''}
+      <div>${an
+        ? '<button class="primary" data-act="pushtest">Testnachricht senden</button> <button class="link" data-act="pushoff">Auf diesem Gerät ausschalten</button>'
+        : blockiert ? '' : '<button class="primary" data-act="pushon">Auf diesem Gerät einschalten</button>'}</div>
+      ${st.devices ? `<fieldset class="push-arten"><legend class="small">Was soll ankommen? (gilt für alle deine Geräte)</legend>
+        ${arten.map(([k, t]) => `<label class="check"><input type="checkbox" data-change="pushpref" name="${k}"${st.prefs[k] ? ' checked' : ''}> ${t}</label>`).join('')}
+      </fieldset>` : ''}
+    </div></details></section>`;
+}
 async function viewVereinInhalt() {
   const s = S.season;
   if (!s) {
@@ -798,12 +890,42 @@ async function viewVereinInhalt() {
     return `<li class="md">${whenHtml}${match}${side}</li>`;
   }).join('');
 
+  const ivs = await api.rpc('my_interviews', { p_club: club.id }).catch(() => []) || [];
   return `<div class="vf" style="${vfStyle(club)}">${head(club)}
+    ${ivs.length ? `<section>${harryBox(ivs)}</section>` : ''}
     <section>${konto}</section>
     ${banner ? `<section>${banner}</section>` : ''}
     <section><h2 class="sr">Deine Spiele</h2><ul class="mdlist">${rows}</ul>
       <p class="regel">Abgabeschluss ist um 20:00 Uhr, ausgewertet wird automatisch um 20:05 Uhr. Du kannst alle Spieltage der Saison im Voraus planen und bis zum jeweiligen Abgabeschluss beliebig oft ändern. Eingetragene Chancen sind reserviert. 0 ist eine gültige Abgabe. Wer nichts einträgt, erzielt 0 Tore und verliert 2 Chancen.</p>
     </section></div>`;
+}
+
+// Interviews mit Harry Hirsch
+function harryBox(ivs) {
+  const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
+  return `<div class="harry" id="interviews"><div><h2>Harry Hirsch vom Chancenliga-Kurier hat ${ivs.length === 1 ? 'eine Frage' : ivs.length + ' Fragen'} an dich</h2>
+    <p class="small muted" style="margin-top:.2rem">${offen ? `Noch ${offen} offen. ` : ''}Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht. Bis zur Frist kannst du sie beliebig oft ändern.</p></div>
+    ${ivs.map(i => {
+      const frist = `Antwort bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}, erscheint im Bericht zum Spiel gegen ${esc(i.opponent)}`;
+      if (i.kind === 'meistertipp') {
+        return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">Tipp bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}. Nach Spieltag 1 zeigt die Zeitung, wie die Trainer getippt haben, ohne Namen.</p>
+          <form data-submit="interview" data-id="${i.id}" data-kind="meistertipp"><label class="sr" for="mt-${i.id}">Dein Meistertipp</label>
+            <select id="mt-${i.id}" name="club" required${i.editable ? '' : ' disabled'}><option value="">Bitte wählen</option>${(i.answers || []).map(a => `<option value="${a.id}"${a.id === i.tip_club ? ' selected' : ''}>${esc(a.text)}</option>`).join('')}</select>
+            ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.tip_club ? 'Tipp ändern' : 'Tipp abgeben'}</button>${i.tip_club ? ' <span class="iv-ok small">✓ abgegeben</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
+          </form></div>`;
+      }
+      const opts = (i.answers || []).map(a => {
+        const sel = a.id === i.answer_id;
+        const text = a.typ === 'exakt'
+          ? esc(a.text).replace('{S}', `<span class="exakt"><input type="number" name="own" min="0" max="99" inputmode="numeric" aria-label="Eigene Tore" value="${sel && i.pred_own != null ? i.pred_own : ''}"> : <input type="number" name="opp" min="0" max="99" inputmode="numeric" aria-label="Tore des Gegners" value="${sel && i.pred_opp != null ? i.pred_opp : ''}"></span>`)
+          : esc(a.text);
+        return `<label><input type="radio" name="a" value="${a.id}" data-typ="${esc(a.typ)}"${sel ? ' checked' : ''}${i.editable ? '' : ' disabled'} required>${text}</label>`;
+      }).join('');
+      return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">${frist}</p>
+        <form data-submit="interview" data-id="${i.id}">${opts}
+          ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.answer_id ? 'Antwort ändern' : 'Antworten'}</button>${i.answer_id ? ' <span class="iv-ok small">✓ beantwortet</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
+        </form></div>`;
+    }).join('')}</div>`;
 }
 
 // Anmeldung für die nächste Saison (zwischen Saisonende und Saisonstart)
@@ -861,7 +983,9 @@ function praemienText(s) {
   const b = Array.isArray(s.bonus_scheme) ? s.bonus_scheme : null;
   if (!b || s.status === 'planung') return '';
   const teile = b.map((v, i) => v > 0 ? `Platz ${i + 1}: ${v}` : '').filter(Boolean);
-  return `<p class="regel"><strong>Meisterprämie:</strong> ${teile.length ? esc(teile.join(', ')) + ' Zusatzchancen zum Start der nächsten Saison, sofern der Verein wieder dabei ist.' : 'In dieser Saison gibt es keine Prämien.'}</p>`;
+  const ib = Array.isArray(s.interview_bonus) ? s.interview_bonus : null;
+  const ivText = ib && ib.some(v => v > 0) ? `<p class="regel"><strong>Interview-Prämie:</strong> ${[100, 75, 50, 25].map((p, i) => ib[i] > 0 ? `ab ${p} % beantworteter Interviews ${ib[i]}` : '').filter(Boolean).join(', ')} Zusatzchancen zum Start der nächsten Saison. Es zählt die höchste erreichte Stufe.</p>` : '';
+  return ivText + `<p class="regel"><strong>Meisterprämie:</strong> ${teile.length ? esc(teile.join(', ')) + ' Zusatzchancen zum Start der nächsten Saison, sofern der Verein wieder dabei ist.' : 'In dieser Saison gibt es keine Prämien.'}</p>`;
 }
 
 // ---------- Spieltage aller Vereine ----------
@@ -971,6 +1095,14 @@ async function viewZeitung() {
   else if (news.length) { auf = { h: news[0].title, b: news[0].body, d: news[0].created_at, news: true, kind: 'meldung', id: news[0].id }; restNews = news.slice(1); }
   else auf = { h: 'Willkommen in der Chancenliga', b: s ? 'Sobald der erste Spieltag ausgewertet ist, stehen hier die Ergebnisse und Spielberichte.' : 'Noch läuft keine Saison. Sobald es losgeht, steht es hier.' };
 
+  let tipp = null;
+  if (s && ausgabe && ausgabe.mds.some(d => d.number === 1)) tipp = await api.rpc('meistertipp_result', { p_season: s.id }).catch(() => null);
+  const tippHtml = !tipp ? '' : (() => {
+    const max = Math.max(...tipp.bars.map(b => b.votes));
+    return `<div class="rubrik">Meistertipp der Trainer</div><article class="bericht tipp"><h3>${esc(tipp.headline)}</h3><p>${esc(tipp.body)}</p>
+      <div class="tipp-bars">${tipp.bars.map(b => `<div class="tipp-bar"><span>${badge(S.clubById[b.club_id])} ${esc(b.name)}</span><i style="width:${Math.round(b.votes * 100 / max)}%"></i><b>${b.votes}</b></div>`).join('')}</div>
+      <p class="datum">${tipp.tips} ${tipp.tips === 1 ? 'Tipp' : 'Tipps'} vor dem Saisonstart</p></article>`;
+  })();
   const [kB, kN, kU, kM] = await Promise.all([
     komLaden('bericht', reps.map(r => r.match_id)),
     komLaden('meldung', news.map(n => n.id)),
@@ -1004,15 +1136,23 @@ async function viewZeitung() {
       ${archiv ? '<p class="archiv-hinweis">Du liest eine ältere Ausgabe. <button class="link" type="button" data-act="zmd" data-no="">Zur aktuellen Ausgabe</button></p>' : ''}`;
   }
 
+  let harry = '';
+  const eigener = S.myClubs.find(c => !c.is_ai);
+  if (eigener && s && s.status === 'laufend' && !archiv) {
+    const ivs = await api.rpc('my_interviews', { p_club: eigener.id }).catch(() => []) || [];
+    const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
+    if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein">Zum Interview</button></div>`;
+  }
   const ohneVerein = !S.profile.is_admin && !S.myClubs.length
     ? `<div class="banner" style="margin-bottom:1rem"><p><strong>Du hast noch keinen Verein.</strong> Gründe ihn jetzt, damit du in der nächsten Saison mitspielen kannst.</p><button class="primary" data-act="nav" data-view="verein">Verein gründen</button></div>` : '';
-  return `${ohneVerein}<div class="zeitung">
+  return `${ohneVerein}${harry}<div class="zeitung">
     <header class="kopf"><div class="titelzeile">Chancenliga-Kurier</div>
       <div class="datumzeile"><span>${fmtZDatum.format(archiv ? new Date(last.evaluated_at) : new Date())}</span><span>${s ? esc(s.name) : ''}</span><span>${ausgabe ? (doppel ? `Doppelspieltag ${ausgabe.titel}` : `nach Spieltag ${last.number}`) : ''}</span></div></header>
     ${archivNav}
     <div class="zgrid">
       <div>
         <article class="aufmacher${auf.news ? ' meldung-auf' : ''}">${auf.meister ? '<span class="rubrik-meister">★ Meister</span>' : ''}${auf.label || ''}<h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p>${auf.kind ? kom(auf.kind, auf.id) : ''}</article>
+        ${tippHtml}
         ${weitere ? `<div class="rubrik">${auf.meister ? 'Der letzte Spieltag' : 'Weitere Spiele'}</div>${weitere}` : ''}
         ${polls.length ? `<div class="rubrik">Umfrage</div>${polls.map(p => umfrageHtml(p) + kom('umfrage', p.id)).join('')}` : ''}
         ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
@@ -1181,6 +1321,7 @@ function viewInfo() {
     <li><strong>Saisonende:</strong> Nicht eingesetzte Chancen verfallen. Danach beginnt die Anmeldung: Unter „Mein Verein“ meldest du dich für die nächste Saison an.</li>
     <li><strong>Doppelte Runde:</strong> Bei bis zu 8 Vereinen kann der Administrator eine doppelte Hin- und Rückrunde ansetzen. Jeder spielt dann viermal gegen jeden, und es gibt 10 Chancen pro Gegner.</li>
     <li><strong>KI-Verein:</strong> Fehlen Mitspieler, kann der Administrator einen KI-Verein aufnehmen. Er spielt voll mit, folgt einer geheimen Taktik und kennt eure Abgaben nicht.</li>
+    <li><strong>Interviews:</strong> Harry Hirsch vom Chancenliga-Kurier befragt dich vor Derbys, Spitzenspielen und Kellerduellen und nach besonderen Ergebnissen. Du wählst eine Antwort unter „Mein Verein“, bis zur Frist beliebig oft änderbar. Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht. Wer zum Spiel nichts einträgt, dessen Interview gilt als nicht gegeben. Für beantwortete Interviews kann es eine Prämie zum Start der nächsten Saison geben. Zum Saisonstart fragt Harry außerdem, wer Meister wird. Die Verteilung der Tipps steht nach Spieltag 1 in der Zeitung, aufgelöst wird im Meisterbericht.</li>
     <li><strong>Meistersterne:</strong> 1 Stern ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10 und 5 ab 20 Titeln.</li>
   </ul>
   <h2 id="app-installieren">Als App installieren</h2>
@@ -1197,6 +1338,7 @@ function viewInfo() {
   <details><summary>Was passiert, wenn beide gleich viel setzen?</summary><p>Dann endet das Spiel unentschieden und jeder bekommt einen Punkt.</p></details>
   <details><summary>Kann ich zusätzliche Chancen bekommen?</summary><p>Nur über die Meisterprämie zum Start der nächsten Saison.</p></details>
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
+  <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Unter „Mein Verein“ bei „Benachrichtigungen“ auf „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
   <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ ganz unten bei „Passwort ändern“. Hast du es vergessen, gibt dir der Administrator ein vorläufiges Passwort.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
   <details><summary>Kann ich meinen Vereinsnamen ändern?</summary><p>Das Logo kannst du jederzeit selbst ändern. Name, Kürzel und Farben ändert der Administrator.</p></details>
@@ -1204,26 +1346,34 @@ function viewInfo() {
 }
 
 // ---------- Updates ----------
-const VERSION = '0.9.5';
+const VERSION = '0.9.7';
+const DATUM_097 = '18.12.2026';
 const DATUM_095 = '16.12.2026';
 function viewUpdates() {
   const block = (v, wann, items, next) => `<div class="upd${next ? ' next' : ''}"><h3>${v}<small>${wann}</small></h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
   return `<div class="info">
   <div class="view-head"><h1>Updates</h1><div class="version"><span>Aktuelle Version</span><b>${VERSION}</b></div></div>
   <h2>Demnächst</h2>
-  ${block('0.9.7', 'vor Weihnachten', [
-    'Interviews: Reporter Harry Hirsch fragt vor besonderen Spielen nach, eure Antworten stehen im Spielbericht.',
-    'Push-Nachrichten aufs Handy, z. B. Erinnerung an die Abgabe und neue Zeitung. Jede Nachricht einzeln abschaltbar.',
-  ], true)}
-  ${block('1.0', 'Anfang Januar', [
-    'Chat für die ganze Liga.',
+  ${block('1.0', 'vor Weihnachten', [
+    'Chat für alle Mitglieder der Chancenliga.',
     'Passwort vergessen: neues Passwort per Mail-Link.',
     'Freie Vereine übernehmen: Neue Spieler können einen Verein ohne Manager samt Historie übernehmen, per Antrag.',
     'Meisterschale: Der amtierende Meister ist in der Tabelle gekennzeichnet.',
-    'Neue Schlagzeilen zum Saisonstart: Liganeuling und Meister.',
-    'Größere Änderungen aus euren Rückmeldungen zur ersten Saison.',
+    'Neue Schlagzeilen: Sensation, Verfolgerduell, Liganeuling und Meister.',
+    'Rückmeldung an die Ligaleitung direkt auf der Seite.',
+  ], true)}
+  ${block('1.5', 'Anfang Januar', [
+    'Pokal mit eigenem Chancenbudget und Elfmeterschießen.',
+    'Mehrere Ligen.',
   ], true)}
   <h2>Bisher erschienen</h2>
+  ${block('0.9.7', DATUM_097, [
+    'Push-Nachrichten aufs Handy: Erinnerung an die Abgabe um 14 Uhr, neue Zeitung mit deinem Ergebnis, Fragen von Harry Hirsch und neue Kommentare. Einschalten und einzeln abwählen unter „Mein Verein“.',
+    'Interviews mit Harry Hirsch vom Chancenliga-Kurier: vor Derbys, Spitzenspielen und Kellerduellen, nach hohen Siegen, Klatschen, Torfestivals und Serien.',
+    'Deine Antworten erscheinen mit dem Ergebnis im Spielbericht. Wer zu viel versprochen hat, bekommt es zu lesen.',
+    'Interview-Prämie für beantwortete Interviews ab der nächsten Saison.',
+    'Ab Saison 2: Meistertipp aller Trainer zum Saisonstart, mit Grafik nach Spieltag 1 und Auflösung im Meisterbericht.',
+  ])}
   ${block('0.9.5', DATUM_095, [
     'Neues Menü auf dem Handy: alle Bereiche über ☰ oben links.',
     'Spieltage kompakter: ein Spiel pro Zeile, auf dem Handy mit Kürzeln.',
@@ -1258,11 +1408,62 @@ const AKTION = {
   umfrage_erstellt: 'Umfrage gestellt', umfrage_geloescht: 'Umfrage gelöscht',
   meldung_veroeffentlicht: 'Meldung veröffentlicht', meldung_bearbeitet: 'Meldung bearbeitet', meldung_geloescht: 'Meldung gelöscht',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
-  passwort_gesetzt: 'Passwort gesetzt',
+  passwort_gesetzt: 'Passwort gesetzt', interview_regeln: 'Interview-Regeln festgelegt', interview_angesetzt: 'Harry Hirsch angesetzt',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
-const ADMIN_TABS = [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['vereine', 'Vereine'], ['mitglieder', 'Mitglieder'], ['zeitung', 'Zeitung'], ['protokoll', 'Protokoll']];
+const ADMIN_TABS = [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['vereine', 'Vereine'], ['mitglieder', 'Mitglieder'], ['zeitung', 'Zeitung'], ['interviews', 'Interviews'], ['protokoll', 'Protokoll']];
 const adminNav = (tab, tabs) => `<nav class="subnav" aria-label="Bereiche der Verwaltung">${tabs.map(([k, l]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-act="admintab" data-tab="${k}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
+const IV_ANLASS = { erzrivale: 'Vor dem Spiel: Erzrivale', spitzenspiel: 'Vor dem Spiel: Spitzenspiel', derby: 'Vor dem Spiel: Derby', keller: 'Vor dem Spiel: Kellerduell',
+  sieg_hoch: 'Nach dem Spiel: hoher Sieg', niederlage_hoch: 'Nach dem Spiel: hohe Niederlage', torreich: 'Nach dem Spiel: torreich',
+  siegesserie: 'Siegesserie', niederlagenserie: 'Niederlagenserie', neuling: 'Neuling (ab Saison 2)', fazit: 'Saisonfazit (Mindestzahl)', meistertipp: 'Meistertipp zum Saisonstart (ab Saison 2)', admin: 'Von dir angesetzt' };
+const IV_GRUPPE = { pre: 'Vor dem Spiel (alle vier Anlässe)', sieg_hoch: 'Hoher Sieg', niederlage_hoch: 'Hohe Niederlage', torreich: 'Torreiches Spiel',
+  siegesserie: 'Siegesserie', niederlagenserie: 'Niederlagenserie', neuling: 'Neuling', fazit: 'Saisonfazit', admin: 'Von dir angesetzt' };
+const IV_TYPEN_PRE = [['sieg_hoch', 'Sieg hoch (4+)'], ['sieg_klar', 'Sieg klar (2–3)'], ['sieg_knapp', 'Sieg knapp (1)'], ['exakt', 'genaues Ergebnis {S}'], ['remis', 'Remis'], ['niederlage', 'Niederlage'], ['offen', 'offen'], ['neutral', 'neutral, ohne Zitat']];
+const IV_AUSGANG = { '*': 'immer', treffer: 'getroffen', exakt: 'genau getroffen', tendenz: 'Sieg, aber anders', besser: 'besser als gesagt', ueberraschung: 'Außenseiter siegt', daneben: 'daneben', s: 'Sieg', u: 'Remis', n: 'Niederlage' };
+async function interviewsAdminHtml(s, sc) {
+  const [liste, kat] = await Promise.all([api.rpc('admin_interviews', { p_season: s.id }), api.rpc('admin_interview_catalog')]);
+  const vereine = sc.map(x => S.clubById[x.club_id]).filter(c => c && !c.is_ai && c.manager_id).sort(byShort);
+  const fragen = kat.questions || [], antworten = kat.answers || [], texte = kat.texts || [];
+  const grpVon = k => ['erzrivale', 'spitzenspiel', 'derby', 'keller'].includes(k) ? 'pre' : k;
+  const typenFuer = grp => {
+    if (grp === 'pre') return IV_TYPEN_PRE;
+    const set = new Set(['neutral']);
+    antworten.filter(a => grpVon((fragen.find(q => q.id === a.question_id) || {}).kind) === grp).forEach(a => set.add(a.typ));
+    texte.filter(t => t.grp === grp && t.typ !== '*').forEach(t => set.add(t.typ));
+    return [...set].map(t => [t, t === 'neutral' ? 'neutral, ohne Zitat' : t]);
+  };
+  const typSel = (name, grp, sel, mitStern) => `<select name="${name}">${mitStern ? `<option value="*"${sel === '*' ? ' selected' : ''}>alle Typen</option>` : ''}${typenFuer(grp).map(([v, l]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const ausgangSel = (grp, sel) => `<select name="outcome">${(grp === 'pre' ? ['*', 'treffer', 'exakt', 'tendenz', 'besser', 'ueberraschung', 'daneben', 's', 'u', 'n'] : ['*', 's', 'u', 'n']).map(o => `<option value="${o}"${o === sel ? ' selected' : ''}>${IV_AUSGANG[o]}</option>`).join('')}</select>`;
+
+  const uebersicht = `<div class="box"><h2>Interviews dieser Saison</h2><p>Alle Fragen von Harry Hirsch mit Stand. Die Antworten erscheinen erst mit dem Ergebnis im Spielbericht.</p>
+    ${liste.length ? `<table class="adm"><thead><tr><th>Spieltag</th><th>Verein</th><th>Anlass</th><th>Frage</th><th>Antwort</th><th>Stand</th></tr></thead><tbody>
+    ${liste.map(i => `<tr><td class="num">${i.matchday}</td><td>${esc(i.club)}</td><td class="small">${esc(IV_ANLASS[i.kind] || i.kind)}</td><td class="small">${esc(i.question)}</td><td class="small">${esc(i.answer || '–')}</td><td class="small">${esc(i.status)}</td></tr>`).join('')}
+    </tbody></table>` : '<p class="muted">Noch keine Interviews.</p>'}</div>`;
+
+  const ansetzen = s.status !== 'laufend' ? '' : `<div class="box"><h2>Harry ansetzen</h2><p>Harry befragt einen Manager vor dessen nächstem Spiel, mit einer Frage aus dem Katalog oder einer eigenen. Ein schon beantwortetes Interview für dieses Spiel wird nicht überschrieben.</p>
+    <form class="stack" data-submit="ivassign">
+      <div class="row"><label>Verein<select name="club" required>${vereine.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+      <label style="flex:1 1 16rem">Frage<select name="q"><option value="">eigene Frage (unten eingeben)</option>${fragen.filter(q => q.active).map(q => `<option value="${q.id}">${esc((IV_ANLASS[q.kind] || q.kind) + ': ' + q.text)}</option>`).join('')}</select></label></div>
+      <label>Eigene Frage<input type="text" name="custom" maxlength="300" placeholder="z. B. Was sagen Sie zu den Kommentaren über Ihre Mannschaft?"></label>
+      <label>Antworten zur eigenen Frage (eine pro Zeile, 2 bis 10)<textarea name="answers" rows="4" style="font:inherit;border:1px solid #b9c6be;border-radius:4px;padding:.5rem .6rem"></textarea></label>
+      <div><button class="primary" type="submit">Harry losschicken</button></div></form></div>`;
+
+  const katalog = `<div class="box katalog"><h2>Fragenkatalog</h2><p>Hier änderst und ergänzt du Fragen, Antworten und die Sätze, die Harry in den Spielbericht schreibt. Jede Antwort hat einen Typ. Er legt fest, welcher Satz nach dem Spiel erscheint. Platzhalter: {O} Gegner, {Y} Gegner im letzten Spiel, {E} Ergebnis, {T} Tore, {N} Serie, {TR} Trainername, {X} eigener Verein, {Xg} „der Fohlen“, {A} Antwort, {S} genaues Ergebnis, {PR} Tabellenplatz.</p>
+    ${Object.keys(IV_ANLASS).filter(k => k !== 'admin').map(k => {
+      const qs = fragen.filter(q => q.kind === k);
+      return qs.map(q => `<details class="kat-q" data-key="q${q.id}"${S.katOpen.has('q' + q.id) ? ' open' : ''}><summary>${esc(IV_ANLASS[k])}: ${esc(q.text)}</summary><form data-submit="ivq" data-id="${q.id}" data-kind="${k}"><label class="small">${esc(IV_ANLASS[k])}<input type="text" name="text" value="${esc(q.text)}" maxlength="300" required></label>
+          <div class="row" style="margin-top:.35rem"><label style="display:flex;align-items:center;gap:.4rem;font-weight:400"><input type="checkbox" name="active"${q.active ? ' checked' : ''}>aktiv</label><button class="secondary" type="submit">Frage speichern</button></div></form>
+        ${k === 'meistertipp' ? '<p class="small muted">Antwort ist die Auswahl eines Vereins, die Auflösung steht im Meisterbericht.</p>' : antworten.filter(a => a.question_id === q.id).map(a => `<form class="kat-row" data-submit="iva" data-id="${a.id}" data-q="${q.id}"><input type="text" name="text" value="${esc(a.text)}" maxlength="200" required aria-label="Antwort">${typSel('typ', grpVon(k), a.typ)}<span><button class="link" type="submit">Speichern</button><button class="link" type="button" data-act="ivadel" data-id="${a.id}">Löschen</button></span></form>`).join('')}
+        ${k === 'meistertipp' ? '' : `<form class="kat-row" data-submit="iva" data-q="${q.id}"><input type="text" name="text" maxlength="200" required placeholder="neue Antwort" aria-label="Neue Antwort">${typSel('typ', grpVon(k), grpVon(k) === 'pre' ? 'offen' : 'neutral')}<span><button class="link" type="submit">Hinzufügen</button></span></form>`}</details>`).join('');
+    }).join('')}
+    <h3 style="margin-top:1.6rem">Sätze im Spielbericht</h3>
+    <p class="small muted">Einleitung („intro“) und Schluss („tail“). Gibt es zu einer Kombination mehrere Sätze, wählt Harry abwechselnd.</p>
+    ${Object.keys(IV_GRUPPE).map(g => `<details class="kat-q" data-key="t${g}"${S.katOpen.has('t' + g) ? ' open' : ''}><summary>${esc(IV_GRUPPE[g])}</summary>
+      ${texte.filter(t => t.grp === g).map(t => `<form class="kat-text" data-submit="ivt" data-id="${t.id}" data-grp="${g}"><select name="part"><option value="intro"${t.part === 'intro' ? ' selected' : ''}>Einleitung</option><option value="tail"${t.part === 'tail' ? ' selected' : ''}>Schluss</option></select>${typSel('typ', g, t.typ, true)}${ausgangSel(g, t.outcome)}<input type="text" name="text" value="${esc(t.text)}" maxlength="400" required aria-label="Satz"><span><button class="link" type="submit">Speichern</button><button class="link" type="button" data-act="ivtdel" data-id="${t.id}">Löschen</button></span></form>`).join('')}
+      <form class="kat-text" data-submit="ivt" data-grp="${g}"><select name="part"><option value="intro">Einleitung</option><option value="tail" selected>Schluss</option></select>${typSel('typ', g, '*', true)}${ausgangSel(g, '*')}<input type="text" name="text" maxlength="400" required placeholder="neuer Satz" aria-label="Neuer Satz"><span><button class="link" type="submit">Hinzufügen</button></span></form></details>`).join('')}
+  </div>`;
+  return uebersicht + ansetzen + katalog;
+}
 async function mitgliederHtml() {
   const rows = await api.rpc('admin_members') || [];
   return `<div class="box"><h2>Mitglieder</h2><p>Alle registrierten Spieler. Mit „Neues Passwort“ vergibst du ein vorläufiges Passwort und gibst es dem Spieler selbst weiter. Er kann es danach unter „Mein Verein“ ändern.</p>
@@ -1433,6 +1634,18 @@ async function viewAdmin() {
     }
   }
 
+  // Interview-Regeln (vor dem Start)
+  if (s.status === 'planung') {
+    const ib = Array.isArray(s.interview_bonus) && s.interview_bonus.length === 4 ? s.interview_bonus : [0, 0, 0, 0];
+    add('vorbereitung', `<div class="box"><h2>Interviews</h2><p>Harry Hirsch befragt die Manager vor wichtigen und nach besonderen Spielen. Lege fest, wie viele Interviews ein Spieler mindestens und höchstens bekommt und welche Prämie es zum Start der nächsten Saison gibt. Leere Felder heißen: keine Grenze.</p>
+      <form class="stack" data-submit="ivrules">
+        <div class="row"><label>Interviews mindestens<input type="number" name="min" min="0" max="50" step="1" style="width:5rem" value="${s.interview_min ?? ''}" placeholder="–"></label>
+        <label>Interviews höchstens<input type="number" name="max" min="0" max="50" step="1" style="width:5rem" value="${s.interview_max ?? ''}" placeholder="–"></label></div>
+        <fieldset style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:.4rem">Prämie nach beantworteten Interviews (0 bis 10 Zusatzchancen, es zählt die höchste erreichte Stufe)</legend>
+          <div class="row">${[100, 75, 50, 25].map((p, i) => `<label>ab ${p} %<input type="number" name="b${i}" min="0" max="10" step="1" required value="${ib[i]}" style="width:4.5rem"></label>`).join('')}</div></fieldset>
+        <div><button class="secondary" type="submit">Interview-Regeln speichern</button></div></form></div>`);
+  }
+
   // Vereinsstatus
   if (s.status !== 'planung' && sc.length) {
     add('saison', `<div class="box"><h2>Vereinsstatus</h2><p>Versäumnisse in Folge und Inaktivität. Einen Wiedereinstieg bestätigst du hier.</p>
@@ -1458,6 +1671,7 @@ async function viewAdmin() {
 
   const tab = ADMIN_TABS.some(([k]) => k === S.adminTab) ? S.adminTab : (s.status === 'laufend' ? 'saison' : 'vorbereitung');
   if (tab === 'mitglieder') add('mitglieder', await mitgliederHtml());
+  if (tab === 'interviews') add('interviews', await interviewsAdminHtml(s, sc));
   const inhalt = parts.filter(([k]) => k === tab).map(([, h]) => h).join('')
     || (tab === 'saison' ? '<div class="box"><p class="muted" style="margin:0">Gerade läuft keine Saison. Eine neue Saison legst du unter „Vorbereitung“ an.</p></div>' : '');
   return `<div class="view-head"><h1>Verwaltung</h1><span class="muted">${esc(s.name)}, ${statusText}</span></div>${adminNav(tab, ADMIN_TABS)}<div class="admin-grid">${inhalt}</div>`;
@@ -1513,6 +1727,12 @@ document.addEventListener('click', async ev => {
     const z = document.getElementById('app-installieren'); if (z) z.scrollIntoView({ block: 'start' });
     return;
   }
+  if (a === 'pushon' || a === 'pushoff' || a === 'pushtest') {
+    S.pushOpen = true;
+    if (a === 'pushon') return act(el, async () => { const s = await api.pushSubscribe(); await api.rpc('push_subscribe', { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_device: geraet() }); }, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet.');
+    if (a === 'pushoff') return act(el, async () => { const ep = await api.pushUnsubscribe(); if (ep) await api.rpc('push_unsubscribe', { p_endpoint: ep }); }, 'Auf diesem Gerät ausgeschaltet.');
+    return act(el, () => api.rpc('push_test'), 'Testnachricht ist unterwegs. Sie kommt in der Regel innerhalb einer Minute.');
+  }
   if (a === 'menu') { const o = $bar.classList.toggle('open'); el.setAttribute('aria-expanded', o); return; }
   if (a === 'menuclose') { $bar.classList.remove('open'); return; }
   if (a === 'komtoggle') {
@@ -1530,6 +1750,14 @@ document.addEventListener('click', async ev => {
   if (a === 'admintab') { S.adminTab = el.dataset.tab; S.pwOpen = null; return render(); }
   if (a === 'pwopen') { S.pwOpen = el.dataset.user; await render(); const i = document.getElementById('pw-' + el.dataset.user); if (i) i.focus(); return; }
   if (a === 'pwclose') { S.pwOpen = null; return render(); }
+  if (a === 'ivadel') {
+    if (!confirm('Antwort aus dem Katalog löschen?')) return;
+    return act(el, () => api.rpc('admin_iv_delete_answer', { p_id: Number(el.dataset.id) }), 'Antwort gelöscht.');
+  }
+  if (a === 'ivtdel') {
+    if (!confirm('Satz löschen?')) return;
+    return act(el, () => api.rpc('admin_iv_delete_text', { p_id: Number(el.dataset.id) }), 'Satz gelöscht.');
+  }
   if (a === 'nav') {
     ev.preventDefault();
     $bar.classList.remove('open');
@@ -1591,6 +1819,12 @@ document.addEventListener('change', async ev => {
   }
   if (c === 'zmd') { S.zeitungMd = Number(el.value); return render(); }
   if (c === 'actas') { S.actClub = el.value; store.set('cl_club', el.value); return render(); }
+  if (c === 'pushpref') {
+    el.disabled = true;
+    try { await api.rpc('push_set', { p_kind: el.name, p_on: el.checked }); toast(el.checked ? 'Eingeschaltet.' : 'Ausgeschaltet.'); }
+    catch (e) { el.checked = !el.checked; toast(e.message, 'err'); }
+    el.disabled = false; return;
+  }
   if (c === 'member') {
     const fn = el.checked ? 'admin_add_club_to_season' : 'admin_remove_club_from_season';
     return act(el, () => api.rpc(fn, { p_season: S.season.id, p_club: el.value }), el.checked ? 'Verein aufgenommen.' : 'Verein entfernt.');
@@ -1657,6 +1891,47 @@ document.addEventListener('submit', async ev => {
       }
     }
     return act(btn, () => api.rpc('submit_chances', { p_match: f.dataset.match, p_chances: Number(raw), p_club: S.actClub }), r => `Gespeichert. Frei: ${r} ${r === 1 ? 'Chance' : 'Chancen'}.`);
+  }
+  if (t === 'interview' && f.dataset.kind === 'meistertipp') {
+    const club = fd.get('club');
+    if (!club) { toast('Bitte einen Verein wählen.', 'err'); return; }
+    return act(btn, () => api.rpc('answer_meistertipp', { p_id: Number(f.dataset.id), p_club: club }), 'Tipp gespeichert.');
+  }
+  if (t === 'interview') {
+    const sel = f.querySelector('input[name=a]:checked');
+    if (!sel) { toast('Bitte eine Antwort wählen.', 'err'); return; }
+    let own = null, opp = null;
+    if (sel.dataset.typ === 'exakt') {
+      const box = sel.closest('label');
+      own = box.querySelector('input[name=own]').value.trim(); opp = box.querySelector('input[name=opp]').value.trim();
+      if (!/^\d+$/.test(own) || !/^\d+$/.test(opp)) { toast('Bitte dein Ergebnis eintragen.', 'err'); return; }
+      own = Number(own); opp = Number(opp);
+      if (own <= opp) { toast('Bei dieser Antwort muss dein Verein gewinnen.', 'err'); return; }
+    }
+    return act(btn, () => api.rpc('answer_interview', { p_id: Number(f.dataset.id), p_answer: Number(sel.value), p_own: own, p_opp: opp }), 'Antwort gespeichert. Sie erscheint mit dem Ergebnis im Spielbericht.');
+  }
+  if (t === 'ivrules') {
+    const num = n => { const v = String(fd.get(n) ?? '').trim(); return v === '' ? null : Number(v); };
+    const bonus = [0, 1, 2, 3].map(i => Number(fd.get('b' + i)));
+    if (bonus.some(v => !Number.isInteger(v) || v < 0 || v > 10)) { toast('Prämien: ganze Zahlen von 0 bis 10.', 'err'); return; }
+    return act(btn, async () => { await api.rpc('admin_set_interview_rules', { p_season: S.season.id, p_min: num('min'), p_max: num('max'), p_bonus: bonus.some(v => v > 0) ? bonus : null }); await reloadBase(); }, 'Interview-Regeln gespeichert.');
+  }
+  if (t === 'ivassign') {
+    const custom = String(fd.get('custom') || '').trim();
+    const answers = String(fd.get('answers') || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const q = fd.get('q') ? Number(fd.get('q')) : null;
+    if (!q && !custom) { toast('Bitte eine Frage wählen oder eine eigene eingeben.', 'err'); return; }
+    if (!q && (answers.length < 2 || answers.length > 10)) { toast('Bitte 2 bis 10 Antworten angeben, eine pro Zeile.', 'err'); return; }
+    return act(btn, () => api.rpc('admin_interview_assign', { p_club: fd.get('club'), p_question: q, p_custom: q ? null : custom, p_answers: q ? null : answers }), 'Harry ist unterwegs. Der Manager sieht die Frage unter „Mein Verein“.');
+  }
+  if (t === 'ivq') {
+    return act(btn, () => api.rpc('admin_iv_save_question', { p_id: Number(f.dataset.id), p_kind: f.dataset.kind, p_text: String(fd.get('text')), p_active: !!fd.get('active') }), 'Frage gespeichert.');
+  }
+  if (t === 'iva') {
+    return act(btn, () => api.rpc('admin_iv_save_answer', { p_id: f.dataset.id ? Number(f.dataset.id) : null, p_question: Number(f.dataset.q), p_text: String(fd.get('text')), p_typ: String(fd.get('typ')) }), 'Antwort gespeichert.');
+  }
+  if (t === 'ivt') {
+    return act(btn, () => api.rpc('admin_iv_save_text', { p_id: f.dataset.id ? Number(f.dataset.id) : null, p_grp: f.dataset.grp, p_typ: String(fd.get('typ')), p_outcome: String(fd.get('outcome')), p_part: String(fd.get('part')), p_text: String(fd.get('text')) }), 'Satz gespeichert.');
   }
   if (t === 'kom') {
     const body = String(fd.get('body') || '').trim();
@@ -1775,6 +2050,10 @@ document.addEventListener('submit', async ev => {
   }
 });
 
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (d.matches && d.matches('details[data-key]')) { if (d.open) S.katOpen.add(d.dataset.key); else S.katOpen.delete(d.dataset.key); }
+}, true);
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $bar.classList.remove('open'); });
 
 // ---------- Start ----------
