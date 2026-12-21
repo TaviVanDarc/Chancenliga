@@ -109,3 +109,13 @@ Die Pokal- und Supercup-Regeln stammen aus einem Konzeptdokument des Projektinha
 3. **Wenn 1.5 sauber läuft:** Ein eigener kleiner Live-Schritt löscht ungenutzte Funktionen, führt die Zeitungstexte (`_report_texts`, `_report_texts_extra`, `_report_texts_100`) zusammen und entzieht die überflüssigen TRUNCATE-, REFERENCES- und TRIGGER-Rechte. Nur mit Andis OK.
 
 Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
+
+## Nach 2.0: Erklärvideos und Regelerklärung (beschlossen am 21.12.2026)
+
+- **Mit 1.5:** Regelerklärung auf der Info-Seite überarbeiten, kurz und in Schritten (Worum geht's, dein erster Spieltag, Pokal, mehrere Ligen), weil im Januar viele Neue dazukommen.
+- **Nach 2.0:** Erklärvideos, animiert mit eingeblendetem Text, ohne Sprecher, als MP4 von Claude erstellt. Andi lädt sie auf seinen YouTube-Kanal, eingebettet wird per youtube-nocookie und erst nach Klick (kein Cookie-Banner nötig).
+  - Spielkonzept und Seitenaufbau
+  - Pokal
+  - Supercup
+  - Champions League
+- Ablauf jedes Videos wird vorher mit Andi festgelegt.
