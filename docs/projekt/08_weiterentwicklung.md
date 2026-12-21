@@ -126,4 +126,6 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 - Offen für die Oberfläche: Pool-Vereine aus Vereinslisten heraushalten (Feld `international`), Verwaltung des Pools, Vereinsseite (letzte 5 Spiele über alle Saisons, CL-Titel) – die Daten dafür kommen mit Teil 3.
 - Spitznamen der Pool-Vereine sind Vorschläge (die Nerazzurri, die Katalanen, die Königlichen, die Pariser, die Citizens, die Alte Dame, die Adler, die Bhoys, die Gunners), von Andi noch abzusegnen.
 - **Teil 2 (21.12.2026) fertig:** Migration 28 (CL-Qualifikation), Tests 46, alle 700 SQL-Tests grün, Klickpfad 1.5 grün (der Start der Spielzeit legt dort jetzt eine CL an).
-- Keine Wahl bis zur Auslosung (beschlossen 21.12.2026): `_cl_auto_choose` – höherer Tabellenplatz, bei Gleichstand erstes Ligasystem. Wird in Teil 3 vor der Auslosung aufgerufen; Push-Erinnerung kommt mit Teil 5.
+- Keine Wahl bis zur Auslosung (beschlossen 21.12.2026): `_cl_auto_choose` – höherer Tabellenplatz, bei Gleichstand erstes Ligasystem. Wird vor der Auslosung aufgerufen; Push-Erinnerung kommt mit Teil 5.
+- **Teil 3 (21.12.2026) fertig:** Migration 29 (CL-Spielbetrieb), Tests 47, alle 732 SQL-Tests grün, Klickpfad 1.5 grün. Aktivität im Gleichstand zählt wie im Pokal Liga- und Pokal-Versäumnisse (nicht die CL).
+- Als Nächstes: Teil 4 Supercup (nach Andis OK).
