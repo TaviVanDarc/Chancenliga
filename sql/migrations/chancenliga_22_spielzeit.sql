@@ -56,10 +56,15 @@ create unique index if not exists seasons_period_league on public.seasons (perio
 create or replace function public.forbid_delete()
 returns trigger language plpgsql as $$
 begin
-  if tg_table_name = 'seasons' and old.status = 'planung' then return old; end if;
-  if tg_table_name = 'matchdays' and (select status from public.seasons where id = old.season_id) = 'planung' then return old; end if;
-  if tg_table_name = 'matches' and (select s.status from public.matchdays d join public.seasons s on s.id = d.season_id
-                                     where d.id = old.matchday_id) = 'planung' then return old; end if;
+  -- verschachtelt, weil plpgsql „and“ nicht abkürzt: old.status gibt es nur bei seasons
+  if tg_table_name = 'seasons' then
+    if old.status = 'planung' then return old; end if;
+  elsif tg_table_name = 'matchdays' then
+    if (select status from public.seasons where id = old.season_id) = 'planung' then return old; end if;
+  elsif tg_table_name = 'matches' then
+    if (select s.status from public.matchdays d join public.seasons s on s.id = d.season_id
+         where d.id = old.matchday_id) = 'planung' then return old; end if;
+  end if;
   raise exception 'Historische Daten dürfen nicht gelöscht werden (%)', tg_table_name;
 end $$;
 
