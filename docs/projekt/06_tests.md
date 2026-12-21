@@ -4,7 +4,7 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–28 | **700 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–28 | **705 bestanden, 0 fehlgeschlagen** |
 | Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
 | Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | `vorbereitet/0.9.7/` und `vorbereitet/1.0/` | **49/49 (0.9.7) und 55/55 (1.0)** |
@@ -37,7 +37,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `43_tests_liga_inhalte.sql` | 1.5 Teil 6 (I1–I23): Meldungen/Umfragen je Liga durch Liga-Admins, Abstimmen/Kommentieren nur in der eigenen Liga, Liga-Chats getrennt, Haupt-Admin sieht alle, Welt-Chat für alle |
 | `44_tests_ligen_verwalten.sql` | 1.5 Teil 7 (G1–G12): Systeme und Ligen anlegen nur durch den Haupt-Admin, Übersichten, Liga-Admins lesen Teilnehmer der eigenen Liga, fremde Abgaben bleiben gesperrt |
 | `45_tests_ki_pool.sql` | 2.0 Teil 1 (P1–P20): Startbestand, Ziehung mit Ausschluss und Deaktivierung, Verwaltung nur Haupt-Admin, Vereine nicht löschbar, Pool-Vereine nie in Liga-Saisons, ohne Manager, nicht übernehmbar, Ein-Klick-Plan nimmt nur Liga-KI |
-| `46_tests_cl_qualifikation.sql` | 2.0 Teil 2 (Q0–Q12, W1–W11): Plätze je Systemgröße, Pokalsieger/-finalist/Dritter, Lostöpfe mit Gästen, einmalige Anlage, ohne Vorsaison keine CL, Wahl bei zwei Vereinen mit Nachrücker, Rechte |
+| `46_tests_cl_qualifikation.sql` | 2.0 Teil 2 (Q0–Q12, W1–W16): Plätze je Systemgröße, Pokalsieger/-finalist/Dritter, Lostöpfe mit Gästen, einmalige Anlage, ohne Vorsaison keine CL, Wahl bei zwei Vereinen mit Nachrücker, Automatik ohne Wahl, Rechte |
 | `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`. Bricht eine Testdatei mit einem SQL-Fehler ab, zeigt der Runner die `ERROR`-Zeile an (vorher wurde sie verschluckt; erkennbar an einer zu niedrigen Gesamtzahl).

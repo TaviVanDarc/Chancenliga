@@ -202,6 +202,24 @@ begin
     jsonb_build_object('cl_id', p_cl, 'user_id', p_user, 'kept', p_keep, 'by', p_by));
 end $$;
 
+-- Keine Wahl bis zur Auslosung (beschlossen am 21.12.2026): Es spielt der Verein mit dem höheren Tabellenplatz,
+-- bei Gleichstand der aus dem ersten Ligasystem (Topf 1). decided_by bleibt leer = automatisch.
+create or replace function public._cl_auto_choose(p_cl uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare ch record; v_keep uuid; n int := 0;
+begin
+  for ch in select user_id from public.cl_choices where cl_id = p_cl and status = 'offen' order by created_at loop
+    select x.club_id into v_keep from public.cl_clubs x join public.clubs c on c.id = x.club_id
+     where x.cl_id = p_cl and not x.withdrawn and c.manager_id = ch.user_id
+     order by x.rank nulls last, x.pot limit 1;
+    if v_keep is not null then
+      perform public._cl_decide(p_cl, ch.user_id, v_keep, null);
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end $$;
+
 -- Aktuelle CL in der Qualifikation
 create or replace function public._cl_open()
 returns uuid language sql stable security definer set search_path = public as $$
@@ -284,7 +302,8 @@ end $$;
 
 -- ---------- Rechte ----------
 revoke all on function public._cl_top_season(uuid, uuid), public._cl_qualify_system(uuid, uuid, uuid[]), public._cl_fill_guests(uuid),
-  public._cl_detect_choices(uuid), public._cl_create(uuid), public._cl_decide(uuid, uuid, uuid, uuid), public._cl_open()
+  public._cl_detect_choices(uuid), public._cl_create(uuid), public._cl_decide(uuid, uuid, uuid, uuid), public._cl_open(),
+  public._cl_auto_choose(uuid)
   from public, anon, authenticated;
 revoke all on function public.cl_choose(uuid), public.admin_cl_choose(uuid, uuid), public.my_cl_choice(), public.admin_cl_overview()
   from public, anon;

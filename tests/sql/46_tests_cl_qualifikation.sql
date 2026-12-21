@@ -90,7 +90,7 @@ end $$;
 
 -- Ein Spieler mit zwei qualifizierten Vereinen wählt
 do $$
-declare v_cl uuid; p2 uuid; x text; q text; v_sb uuid;
+declare v_cl uuid; p2 uuid; x text; q text; v_sb uuid; v_m_s04 uuid; v_m_koe uuid;
 begin
   select id into p2 from public.periods where name = 'CLQ-NEU';
   select id into v_sb from public.league_systems where name = 'CL-System B';
@@ -126,5 +126,29 @@ begin
   perform t.check('W10 nur der Admin entscheidet für andere', x like 'ERR%', x);
   x := t.as_('admin', format('select public.admin_cl_choose(%L, %L)', t.u('koe'), t.c('ZN4')));
   perform t.check('W11 Admin entscheidet: KOE war nicht qualifiziert, also keine Wahl nötig', x like 'ERR%Keine offene Wahl%', x);
-  update public.clubs set manager_id = null where short_name in ('ZN3', 'ZN4');
+  -- Keine Wahl bis zur Auslosung: höherer Tabellenplatz spielt, bei Gleichstand das erste System
+  select manager_id into v_m_s04 from public.clubs where short_name = 'S04';
+  select manager_id into v_m_koe from public.clubs where short_name = 'KOE';
+  update public.clubs set manager_id = null where short_name = 'KOE';
+  update public.clubs set manager_id = t.u('koe') where short_name = 'S04';
+  perform public._cl_detect_choices(v_cl);
+  perform t.check('W12 neue Wahl für koe (S04 Platz 2, ZN4 Platz 2)', exists (select 1 from public.cl_choices where cl_id = v_cl and user_id = t.u('koe') and status = 'offen'));
+  perform t.check('W13 Automatik entscheidet eine Wahl', public._cl_auto_choose(v_cl) = 1);
+  perform t.check('W14 gleicher Platz: der Verein aus dem ersten Ligasystem spielt',
+    (select kept_club from public.cl_choices where cl_id = v_cl and user_id = t.u('koe')) = t.c('S04')
+    and (select decided_by from public.cl_choices where cl_id = v_cl and user_id = t.u('koe')) is null
+    and (select withdrawn from public.cl_clubs where cl_id = v_cl and club_id = t.c('ZN4')));
+  -- höherer Platz gewinnt: bmg hat BMG (Platz 1) – ZN5 (Platz 3) bekommt bmg dazu
+  update public.clubs set manager_id = null where short_name = 'ZN3';
+  update public.clubs set manager_id = t.u('bmg') where short_name = 'ZN5';
+  update public.cl_choices set status = 'offen', kept_club = null where cl_id = v_cl and user_id = t.u('bmg');
+  perform public._cl_auto_choose(v_cl);
+  perform t.check('W15 höherer Tabellenplatz spielt (BMG Platz 1 vor ZN5 Platz 3)',
+    (select kept_club from public.cl_choices where cl_id = v_cl and user_id = t.u('bmg')) = t.c('BMG')
+    and (select withdrawn from public.cl_clubs where cl_id = v_cl and club_id = t.c('ZN5')));
+  perform t.check('W16 danach weiterhin je Topf 4',
+    (select string_agg(pot || ':' || n, ' ' order by pot) from (select pot, count(*) n from public.cl_clubs where cl_id = v_cl and not withdrawn group by pot) z) = '1:4 2:4');
+  update public.clubs set manager_id = null where short_name in ('ZN3', 'ZN4', 'ZN5');
+  update public.clubs set manager_id = v_m_s04 where short_name = 'S04';
+  update public.clubs set manager_id = v_m_koe where short_name = 'KOE';
 end $$;
