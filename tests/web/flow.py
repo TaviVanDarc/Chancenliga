@@ -495,6 +495,12 @@ with sync_playwright() as p:
 
     adm.get_by_role('button', name='Info').click()
     expect(adm.get_by_role('heading', name='So funktioniert die Chancenliga')).to_be_visible()
+    if os.environ.get('EXPECT_VERSION') == '1.5':
+        for h in ['Dein Einstieg', 'Liga', 'Pokal', 'Ligen, Auf- und Abstieg', 'Zweiter Verein']:
+            expect(adm.get_by_role('heading', name=h, exact=True)).to_be_visible()
+        adm.get_by_text('Alle Pokal-Regeln').click()
+        expect(adm.get_by_text('ab dem 6. gilt Sudden Death')).to_be_visible()
+        expect(adm.get_by_text('In welcher Liga lande ich?')).to_be_visible()
     adm.screenshot(path=f'{OUT}/19_info.png', full_page=True)
     step('Infoseite')
 

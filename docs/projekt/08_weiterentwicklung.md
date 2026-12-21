@@ -112,7 +112,7 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 
 ## Nach 2.0: Erklärvideos und Regelerklärung (beschlossen am 21.12.2026)
 
-- **Mit 1.5:** Regelerklärung auf der Info-Seite überarbeiten, kurz und in Schritten (Worum geht's, dein erster Spieltag, Pokal, mehrere Ligen), weil im Januar viele Neue dazukommen.
+- **Mit 1.5 (erledigt am 21.12.2026):** Regelerklärung auf der Info-Seite neu: Worum es geht, Dein Einstieg, Liga (5 Kernregeln, Rest aufklappbar), Pokal, Ligen mit Auf- und Abstieg, zweiter Verein, neue häufige Fragen. Von Andi gegengelesen.
 - **Nach 2.0:** Erklärvideos, animiert mit eingeblendetem Text, ohne Sprecher, als MP4 von Claude erstellt. Andi lädt sie auf seinen YouTube-Kanal, eingebettet wird per youtube-nocookie und erst nach Klick (kein Cookie-Banner nötig).
   - Spielkonzept und Seitenaufbau
   - Pokal

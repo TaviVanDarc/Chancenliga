@@ -293,6 +293,9 @@ button.clublink:hover .cn { text-decoration: underline; }
 .info details { border-top: 1px solid var(--linie); padding: .6rem 0; }
 .info details summary { font-weight: 600; color: var(--tinte); font-size: 1rem; }
 .info details p { margin-top: .4rem; }
+.info details.mehr { border: 0; padding: .2rem 0 0; }
+.info details.mehr summary { color: var(--rasen); cursor: pointer; }
+.info details.mehr ul { margin-top: .4rem; }
 
 /* Handy-Menü */
 .burger { display: none; background: none; border: 0; color: var(--weiss); padding: .15rem .35rem; cursor: pointer; font-size: 1.55rem; line-height: 1; }
@@ -1460,33 +1463,69 @@ function viewInfo() {
   return `<div class="info">
   <div class="view-head"><h1>So funktioniert die Chancenliga</h1></div>
   <h2>Worum es geht</h2>
-  <p>Jeder Verein bekommt zum Saisonstart ein Budget an Chancen: 5 Chancen pro Gegner. Bei 4 Vereinen gibt es 3 Gegner und damit 15 Chancen. Du spielst gegen jeden Gegner zweimal, einmal zu Hause und einmal auswärts. Die 15 Chancen müssen also für 6 Spiele reichen.</p>
-  <p style="margin-top:.6rem">Vor jedem Spiel entscheidest du, wie viele Chancen du einsetzt. Jede eingesetzte Chance ist ein Tor. Wer mehr einsetzt als der Gegner, gewinnt. Aber was weg ist, ist weg.</p>
-  <h2>So geht's</h2>
+  <p>Du bist Manager eines Fußballvereins. Zum Saisonstart bekommt jeder Verein ein Budget an Chancen: 5 pro Gegner. Vor jedem Spiel entscheidest du, wie viele davon du einsetzt. Jede eingesetzte Chance ist ein Tor, wer mehr setzt, gewinnt. Aber was weg ist, ist weg: Die Chancen müssen für die ganze Saison reichen.</p>
+  <p style="margin-top:.6rem">Neben der Liga gibt es einen Pokal mit eigenem Budget.</p>
+  <h2>Dein Einstieg</h2>
   <ol>
     <li>Registriere dich mit Name, E-Mail und Passwort und bestätige die E-Mail über den Link.</li>
     <li>Gründe deinen Verein: Name, Kürzel, Farben und, wenn du magst, ein Logo.</li>
-    <li>Warte, bis der Administrator die Saison startet. Danach siehst du unter „Mein Verein“ dein Budget und deine Spiele. Chancen, die du schon für kommende Spiele eingetragen hast, gelten als verplant und stehen nicht mehr frei zur Verfügung.</li>
-    <li>Trag bei jedem Spiel bis zum Abgabeschluss deine Chancen ein. Ändern kannst du bis dahin beliebig oft.</li>
-    <li>Nach dem Abgabeschluss wird der Spieltag ausgewertet. Ergebnisse, Tabelle und Spielberichte stehen dann in der Zeitung.</li>
+    <li>Warte auf den Start der nächsten Spielzeit. Neue Vereine starten in der untersten Liga. Danach siehst du unter „Mein Verein“ dein Budget und deine Spiele.</li>
+    <li>Schalte oben auf „Mein Verein“ die Benachrichtigungen ein. Dann erinnert dich die Chancenliga, wenn du etwas vergessen hast.</li>
+    <li>Trag bei jedem Spiel bis 20:00 Uhr deine Chancen ein. Ändern kannst du bis dahin beliebig oft.</li>
+    <li>Um 20:05 Uhr wird ausgewertet. Ergebnisse, Tabelle und Spielberichte stehen dann in der Zeitung.</li>
   </ol>
-  <h2>Die wichtigsten Regeln</h2>
+  <h2>Liga</h2>
   <ul>
-    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Bis zum Abgabeschluss kannst du beliebig oft ändern oder löschen. Du kannst die ganze Saison im Voraus planen, geplante Chancen sind reserviert.</li>
-    <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen vor dem Spiel nur, ob du schon abgegeben hast. Nach der Auswertung kann jeder am Ergebnis ablesen, wie viele Chancen du gesetzt hast.</li>
+    <li><strong>Abgabe:</strong> ganze Zahlen ab 0, höchstens so viele, wie du frei hast. 0 ist eine gültige Abgabe. Du kannst die ganze Saison im Voraus planen, geplante Chancen sind reserviert.</li>
     <li><strong>Ergebnis:</strong> Deine Chancen sind deine Tore. Sieg 3 Punkte, Unentschieden 1, Niederlage 0.</li>
-    <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen. Abgezogen wird zuerst bei deiner am weitesten entfernten Planung, danach vom freien Budget. Hast du weniger als 2 Chancen, wird nur der Rest abgezogen.</li>
+    <li><strong>Vergessen:</strong> Trägst du nichts ein, erzielst du 0 Tore und verlierst zusätzlich 2 Chancen.</li>
+    <li><strong>Tabelle:</strong> Bei Punktgleichheit zählen nacheinander Tordifferenz, Siege, direkter Vergleich, höchster Saisonsieg und geringste Niederlage.</li>
+    <li><strong>Saisonende:</strong> Nicht eingesetzte Chancen verfallen. Ob es zur nächsten Saison Zusatzchancen gibt, legt die Spielleitung vor der Saison fest.</li>
+  </ul>
+  <details class="mehr"><summary>Alle Liga-Regeln</summary><ul>
+    <li><strong>Geheimhaltung:</strong> Deine Abgaben und dein Budget sehen nur du und der Administrator. Die anderen sehen vor dem Spiel nur, ob du schon abgegeben hast. Nach der Auswertung kann jeder am Ergebnis ablesen, wie viele Chancen du gesetzt hast.</li>
+    <li><strong>Abzug beim Vergessen:</strong> Die 2 Chancen werden zuerst bei deiner am weitesten entfernten Planung abgezogen, danach vom freien Budget. Hast du weniger als 2, wird nur der Rest abgezogen.</li>
     <li><strong>Kein Minus:</strong> Dein Budget fällt nie unter 0. Wer alles verbraucht hat, spielt den Rest der Saison mit 0 Toren.</li>
     <li><strong>Inaktiv:</strong> Nach vier vergessenen Abgaben in Folge wird dein Verein inaktiv. Ab dem nächsten Spiel setzt die Automatik pro Spiel bis zu 2 Chancen. Unter „Mein Verein“ kannst du den Wiedereinstieg beantragen.</li>
-    <li><strong>Tabelle:</strong> Bei Punktgleichheit zählen nacheinander Tordifferenz, Siege, direkter Vergleich, höchster Saisonsieg und geringste Niederlage.</li>
-    <li><strong>Meisterprämie:</strong> Die Plätze 1 bis 5 bekommen zum Start der nächsten Saison Zusatzchancen, sofern sie dann wieder mitspielen. Wie viele, steht unter der Tabelle.</li>
-    <li><strong>Abgabeschluss:</strong> immer um 20:00 Uhr. Um 20:05 Uhr wird automatisch ausgewertet.</li>
-    <li><strong>Saisonende:</strong> Nicht eingesetzte Chancen verfallen. Danach beginnt die Anmeldung: Unter „Mein Verein“ meldest du dich für die nächste Saison an.</li>
-    <li><strong>Doppelte Runde:</strong> Bei bis zu 8 Vereinen kann der Administrator eine doppelte Hin- und Rückrunde ansetzen. Jeder spielt dann viermal gegen jeden, und es gibt 10 Chancen pro Gegner.</li>
-    <li><strong>KI-Verein:</strong> Fehlen Mitspieler, kann der Administrator einen KI-Verein aufnehmen. Er spielt voll mit, folgt einer geheimen Taktik und kennt eure Abgaben nicht.</li>
-    <li><strong>Interviews:</strong> Harry Hirsch vom Chancenliga-Kurier befragt dich vor Derbys, Spitzenspielen und Kellerduellen und nach besonderen Ergebnissen. Du wählst eine Antwort unter „Mein Verein“, bis zur Frist beliebig oft änderbar. Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht. Wer zum Spiel nichts einträgt, dessen Interview gilt als nicht gegeben. Für beantwortete Interviews kann es eine Prämie zum Start der nächsten Saison geben. Zum Saisonstart fragt Harry außerdem, wer Meister wird. Die Verteilung der Tipps steht nach Spieltag 1 in der Zeitung, aufgelöst wird im Meisterbericht.</li>
-    <li><strong>Meistersterne:</strong> 1 Stern ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10 und 5 ab 20 Titeln.</li>
+    <li><strong>Meisterprämie:</strong> Die Spielleitung kann vor der Saison festlegen, dass die besten Plätze zur nächsten Saison Zusatzchancen bekommen. Ob und wie viele, steht unter der Tabelle. Sie gibt es nur, wenn du in der nächsten Saison wieder mitspielst.</li>
+    <li><strong>Doppelte Runde:</strong> Bei bis zu 8 Vereinen in einer Liga kann die Spielleitung eine doppelte Runde ansetzen. Jeder spielt dann viermal gegen jeden, und es gibt 10 Chancen pro Gegner.</li>
+    <li><strong>KI-Verein:</strong> Ist die Zahl der Vereine in einer Liga ungerade, spielt automatisch ein KI-Verein mit. Er folgt einer geheimen Taktik und kennt eure Abgaben nicht.</li>
+    <li><strong>Interviews:</strong> Harry Hirsch vom Chancenliga-Kurier befragt dich vor Derbys, Spitzenspielen und Kellerduellen und nach besonderen Ergebnissen. Du wählst eine Antwort unter „Mein Verein“, bis zur Frist änderbar. Sie erscheint mit dem Ergebnis im Spielbericht. Für beantwortete Interviews kann es eine Prämie zur nächsten Saison geben. Zum Saisonstart fragt Harry außerdem, wer Meister wird.</li>
+    <li><strong>Meistersterne:</strong> 1 Stern ab 1 Titel, 2 ab 3, 3 ab 5, 4 ab 10 und 5 ab 20 Titeln. Sterne gibt es nur für Titel in der obersten Liga.</li>
+  </ul></details>
+  <h2>Pokal</h2>
+  <p>Jedes Ligasystem hat einen Pokal, alle Vereine spielen mit. Es ist ein K.-o.-Turnier: Wer verliert, ist raus. Jede Runde wird neu ausgelost, das Finale folgt nach dem letzten Ligaspieltag.</p>
+  <ul>
+    <li><strong>Budget:</strong> Der Pokal hat ein eigenes Budget, getrennt von der Liga: 3 Chancen pro Runde plus 1 (bei 8 Vereinen also 10).</li>
+    <li><strong>Bonus-Chance:</strong> Wer ein Pokalspiel in den 90 Minuten gewinnt, bekommt 1 Chance zurück ins Pokal-Budget.</li>
+    <li><strong>Abgabe:</strong> im Reiter „Pokal“, mit eigenem Abgabeschluss zwischen den Ligaspieltagen. Dort legst du auch deine Elfmeter und eine Schätzzahl fest.</li>
+    <li><strong>Unentschieden:</strong> Eine Verlängerung gibt es nicht. Es geht direkt ins Elfmeterschießen.</li>
   </ul>
+  <details class="mehr"><summary>Alle Pokal-Regeln</summary><ul>
+    <li><strong>Freilos:</strong> Geht die Zahl der Vereine nicht auf, gibt es eine Vorrunde. Wer ein Freilos zieht, entscheidet das Los. Freilos-Vereine starten mit 3 Chancen weniger, weil sie eine Runde weniger spielen.</li>
+    <li><strong>Elfmeterschießen:</strong> Du legst vorab 10 Schüsse (links, Mitte, rechts) und 10 Torwart-Sprünge fest. Springt der Torwart in die Ecke des Schusses, ist der Ball gehalten, sonst ist er drin. Die ersten 5 Schüsse sind das normale Elfmeterschießen, ab dem 6. gilt Sudden Death.</li>
+    <li><strong>Steht es danach immer noch gleich,</strong> entscheidet nacheinander:<ol>
+      <li>die Schätzfrage: Wer mit seiner Zahl (1,00 bis 50,00) näher an der Zufallszahl des Servers liegt</li>
+      <li>mehr übrige Chancen im Pokal-Budget</li>
+      <li>die frühere Abgabe</li>
+      <li>weniger verpasste Abgaben in der laufenden Saison (Liga und Pokal)</li>
+      <li>das Los</li></ol></li>
+    <li><strong>Vergessen:</strong> Wer nichts einträgt, setzt 0 Chancen, verschießt alle Elfmeter, sein Torwart hält keinen, und die Schätzfrage ist verloren. Gegen einen Gegner, der abgegeben hat, kommt man so nicht weiter.</li>
+    <li><strong>Saisonende:</strong> Nicht eingesetzte Pokal-Chancen verfallen.</li>
+  </ul></details>
+  <h2>Ligen, Auf- und Abstieg</h2>
+  <p>Die Chancenliga kann mehrere Ligasysteme haben, die nebeneinander laufen. Ein Ligasystem kann aus mehreren Ligen bestehen, etwa einer 1. und einer 2. Liga.</p>
+  <ul>
+    <li><strong>Gleicher Takt:</strong> Alle Ligen starten und enden gemeinsam. Jede Liga hat ihren eigenen Spielplan.</li>
+    <li><strong>Neue Vereine</strong> starten in der untersten Liga ihres Ligasystems. Der Administrator kann sie vor dem Saisonstart verschieben.</li>
+    <li><strong>Auf- und Abstieg:</strong> Vor der Saison steht fest, wie viele Vereine direkt auf- und absteigen. Es zählt nur der Tabellenplatz, eine Relegation gibt es nicht.</li>
+    <li><strong>Größe:</strong> Höchstens 14 Vereine pro Liga.</li>
+    <li><strong>Meistertitel:</strong> Nur der Titel der obersten Liga zählt für Meistersterne und die ewige Tabelle. Der Titel einer unteren Liga steht ohne Stern in der Historie.</li>
+    <li><strong>Zeitung und Chat:</strong> Jede Liga hat ihre eigene Zeitung. Lesen kannst du alle Ligen, kommentieren nur in deiner eigenen. Jede Liga hat außerdem einen eigenen Chat, für alle gemeinsam gibt es den Welt-Chat.</li>
+    <li><strong>Liga-Admins:</strong> Eine Liga kann eine eigene Spielleitung haben, die Spielplan, Auswertung, Meldungen und Interviews für diese Liga betreut.</li>
+  </ul>
+  <h2>Zweiter Verein</h2>
+  <p>Du kannst höchstens zwei Vereine führen, aber nur einen pro Ligasystem. Den zweiten beantragst du unter „Mein Verein“, der Administrator entscheidet. Zwischen deinen Vereinen wechselst du oben in der Leiste. Abgaben, Benachrichtigungen und Interviews laufen für jeden Verein getrennt.</p>
   <h2 id="app-installieren">Als App installieren</h2>
   <p>Die Chancenliga lässt sich wie eine App auf den Startbildschirm legen, mit eigenem Symbol und ohne Browserleiste.</p>
   <ul>
@@ -1503,10 +1542,15 @@ function viewInfo() {
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
   <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Oben auf „Mein Verein“ den roten Knopf „Benachrichtigungen aus“ antippen, dann „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
   <details><summary>Wie ändere ich mein Passwort?</summary><p>Oben auf „Mein Verein“ über den Knopf „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort.</p></details>
-  <details><summary>Wer liest im Chat mit?</summary><p>Alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
+  <details><summary>Wer liest im Chat mit?</summary><p>Im Welt-Chat alle Mitglieder der Chancenliga, im Liga-Chat die Vereine deiner Liga. Der Administrator sieht alle Chats. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
   <details><summary>Kann ich einen bestehenden Verein übernehmen?</summary><p>Ja, wenn er gerade keinen Manager hat. Solange du noch keinen Verein hast, siehst du unter „Mein Verein“ die freien Vereine und kannst die Übernahme beantragen. Der Administrator entscheidet darüber.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
   <details><summary>Kann ich meinen Vereinsnamen ändern?</summary><p>Das Logo kannst du jederzeit selbst ändern. Name, Kürzel und Farben ändert der Administrator.</p></details>
+  <details><summary>In welcher Liga lande ich?</summary><p>Als neuer Verein in der untersten Liga deines Ligasystems. Danach entscheidet dein Tabellenplatz über Auf- und Abstieg.</p></details>
+  <details><summary>Was passiert im Pokal bei Unentschieden?</summary><p>Es gibt sofort ein Elfmeterschießen mit den Schüssen und Sprüngen, die du vorher festgelegt hast. Steht es danach noch gleich, entscheidet die Schätzfrage.</p></details>
+  <details><summary>Kostet mich der Pokal Liga-Chancen?</summary><p>Nein. Der Pokal hat sein eigenes Budget.</p></details>
+  <details><summary>Kann ich zwei Vereine haben?</summary><p>Ja, höchstens zwei und nur in verschiedenen Ligasystemen. Den zweiten beantragst du unter „Mein Verein“.</p></details>
+  <details><summary>Kann ich andere Ligen verfolgen?</summary><p>Ja. Tabellen und Zeitungen aller Ligen sind für alle lesbar. Kommentieren kannst du nur in deiner eigenen Liga.</p></details>
   </div>`;
 }
 
