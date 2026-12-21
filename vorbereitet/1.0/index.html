@@ -97,6 +97,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .farbe input[type=color] { width: 2.6rem; height: 2rem; padding: 0; border: 1px solid #b9c6be; border-radius: 4px; background: none; }
 .vorschau { display: flex; align-items: center; gap: .6rem; font: 700 1.3rem/1 var(--cond); }
 .logo-wahl { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: -.5rem 0 1.25rem; }
+.konto-leiste { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: -.5rem 0 1rem; }
+.kl-btn { position: relative; font: 600 1.05rem/1.15 var(--cond); border: 2px solid var(--linie); background: var(--weiss); color: var(--tinte); border-radius: 8px; padding: .55rem .4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .3rem; text-align: center; }
+.kl-btn:hover { border-color: var(--rasen); }
+.kl-btn.an { background: var(--rasen); border-color: var(--rasen); color: var(--weiss); }
+.kl-btn.aus { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.kl-btn[aria-expanded="true"] { box-shadow: inset 0 -4px 0 var(--gelb); }
+.kl-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.kl-btn:focus-within { outline: 3px solid var(--gelb); outline-offset: 2px; }
+.kl-btn .kurz { display: none; }
+@media (max-width: 520px) { .kl-btn .lang { display: none; } .kl-btn .kurz { display: inline; } }
+.kl-panel { background: var(--weiss); border: 1px solid var(--linie); border-radius: 8px; padding: .8rem 1rem; margin: -.4rem 0 1rem; }
 .datei input[type=file] { font-size: .9rem; }
 
 /* Budget */
@@ -135,7 +146,7 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 .tag.s { background: var(--rasen); color: var(--weiss); }
 .tag.n { background: var(--rot); color: var(--weiss); }
 .tag.u { background: var(--gelb); color: var(--tinte); }
-.dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--linie); margin-right: .3rem; vertical-align: .05rem; }
+.dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rot); margin-right: .3rem; vertical-align: .05rem; }
 .dot.ja { background: var(--rasen); }
 
 /* Stecktabelle */
@@ -268,7 +279,7 @@ button.clublink:hover .cn { text-decoration: underline; }
 .burger { display: none; background: none; border: 0; color: var(--weiss); padding: .15rem .35rem; cursor: pointer; font-size: 1.55rem; line-height: 1; }
 .scrim { display: none; }
 /* kompakte Spieltage */
-.st { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--linie); flex: none; }
+.st { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--rot); flex: none; }
 .st.ja { background: var(--rasen); }
 .paarung .heim, .paarung .gast { display: flex; align-items: center; gap: .45rem; min-width: 0; }
 .paarung .heim { justify-content: flex-end; }
@@ -772,13 +783,31 @@ function renderLogin() {
 }
 
 // ---------- Mein Verein ----------
-const pwBox = () => `<section><details class="pw-box"><summary>Passwort ändern</summary>
-  <form class="stack" data-submit="mypw" style="max-width:22rem;margin-top:.7rem">
+const pwPanel = () => `<form class="stack" data-submit="mypw" style="max-width:22rem">
     <label>Neues Passwort<input type="password" name="pw1" minlength="6" required autocomplete="new-password"></label>
     <label>Neues Passwort wiederholen<input type="password" name="pw2" minlength="6" required autocomplete="new-password"></label>
     <div><button class="primary" type="submit">Passwort speichern</button></div>
-  </form></details></section>`;
-async function viewVerein() { S.konto = null; return (await viewVereinInhalt()) + (await pushBox()) + pwBox() + feedbackBox(); }
+  </form>`;
+async function viewVerein() {
+  S.konto = null; S.klShown = false;
+  S.kl = { push: await pushPanel(), pw: pwPanel() };
+  const inhalt = await viewVereinInhalt();
+  // ohne Verein (z. B. Admin ohne Verein): klassische Kästen unten
+  const rest = S.klShown ? '' : `<section><details class="pw-box"><summary>Benachrichtigungen${S.kl.push.an ? ' · an' : ''}</summary><div style="margin-top:.7rem">${S.kl.push.html}</div></details></section>
+    <section><details class="pw-box"><summary>Passwort ändern</summary><div style="margin-top:.7rem">${S.kl.pw}</div></details></section>`;
+  return inhalt + rest + feedbackBox();
+}
+function kontoLeiste(c) {
+  S.klShown = true;
+  const an = S.kl.push.an, o = S.klOpen;
+  return `<div class="konto-leiste">
+    <button class="kl-btn ${an ? 'an' : 'aus'}" data-act="kl" data-k="push" aria-expanded="${o === 'push'}" aria-controls="kl-push">🔔 <span class="lang">Benachrichtigungen ${an ? 'an' : 'aus'}</span><span class="kurz">Push ${an ? 'an' : 'aus'}</span></button>
+    <button class="kl-btn" data-act="kl" data-k="pw" aria-expanded="${o === 'pw'}" aria-controls="kl-pw"><span class="lang">Passwort ändern</span><span class="kurz">Passwort</span></button>
+    <label class="kl-btn"><span class="lang">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'}</span><span class="kurz">Logo</span><input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}" aria-label="${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)"></label>
+  </div>
+  <div class="kl-panel" id="kl-push"${o === 'push' ? '' : ' hidden'}>${S.kl.push.html}</div>
+  <div class="kl-panel" id="kl-pw"${o === 'pw' ? '' : ' hidden'}>${S.kl.pw}</div>`;
+}
 const feedbackBox = () => `<section><details class="pw-box"${S.fbOpen ? ' open' : ''}><summary>Rückmeldung an die Ligaleitung</summary>
   <form class="stack" data-submit="feedback" style="max-width:36rem;margin-top:.7rem">
     <label>Was fällt dir auf, was wünschst du dir?<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
@@ -794,26 +823,26 @@ const PUSH_ARTEN = [
   ['kommentar', 'Weitere Kommentare unter Artikeln, die du kommentiert hast'],
 ];
 const geraet = () => istIOS() ? 'iPhone/iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computer';
-async function pushBox() {
+async function pushPanel() {
   if (!api.pushSupported || !api.pushSupported()) {
     const txt = istIOS() && !istApp()
       ? 'Auf dem iPhone und iPad gibt es Benachrichtigungen nur in der installierten App (ab iOS 16.4). Installiere die Chancenliga zuerst über „App installieren“ im Menü und öffne sie dann vom Startbildschirm.'
       : 'Dieser Browser unterstützt keine Benachrichtigungen.';
-    return `<section><details class="pw-box"><summary>Benachrichtigungen</summary><p class="small" style="margin-top:.6rem">${txt}</p></details></section>`;
+    return { an: false, html: `<p class="small">${txt}</p>` };
   }
   const ep = await api.pushCurrent().catch(() => null);
   const [st, cc] = await Promise.all([
     api.rpc('push_status', { p_endpoint: ep }).catch(() => null),
     S.profile.is_admin ? Promise.resolve(false) : api.rpc('push_admin_cc_active').catch(() => false),
   ]);
-  if (!st) return '';
+  if (!st) return { an: false, html: '' };
   const an = !!st.this_device;
   const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierungen, Vereinsanträge und Rückmeldungen (nur für den Admin)']]
     : cc ? [...PUSH_ARTEN, ['registrierung', 'Admin-Hinweise: Registrierungen, Vereinsanträge und Rückmeldungen']] : PUSH_ARTEN;
   const blockiert = api.pushPermission && api.pushPermission() === 'denied';
   const geraete = st.devices === 1 ? 'einem Gerät' : `${st.devices} Geräten`;
-  return `<section><details class="pw-box"${S.pushOpen ? ' open' : ''} data-key="push"><summary>Benachrichtigungen${an ? ' · an' : ''}</summary>
-    <div class="stack" style="margin-top:.7rem">
+  return { an, html: `
+    <div class="stack">
       <p class="small">${an ? `Auf diesem Gerät eingeschaltet${st.devices > 1 ? ` (insgesamt auf ${geraete})` : ''}.`
         : st.devices ? `Eingeschaltet auf ${geraete}, aber nicht auf diesem.` : 'Noch auf keinem Gerät eingeschaltet.'}</p>
       ${blockiert && !an ? '<p class="small">Benachrichtigungen sind für die Chancenliga blockiert. Du kannst sie in den Einstellungen deines Browsers oder Handys wieder erlauben.</p>' : ''}
@@ -823,7 +852,7 @@ async function pushBox() {
       ${st.devices ? `<fieldset class="push-arten"><legend class="small">Was soll ankommen? (gilt für alle deine Geräte)</legend>
         ${arten.map(([k, t]) => `<label class="check"><input type="checkbox" data-change="pushpref" name="${k}"${st.prefs[k] ? ' checked' : ''}> ${t}</label>`).join('')}
       </fieldset>` : ''}
-    </div></details></section>`;
+    </div>` };
 }
 async function viewVereinInhalt() {
   const s = S.season;
@@ -846,7 +875,7 @@ async function viewVereinInhalt() {
   }
   const club = S.clubById[S.actClub];
   const head = c => `${switcher ? `<div class="view-head" style="justify-content:flex-end">${switcher}</div>` : ''}${c ? vereinsBanner(c, `${managerText(c) ? 'Manager: ' + esc(managerText(c)) + ' · ' : ''}<button class="link" style="color:inherit;padding:0" data-act="club" data-club="${c.id}">Öffentliche Vereinsseite</button>`) : '<div class="view-head"><h1>Mein Verein</h1></div>'}
-    ${c ? `<div class="logo-wahl"><label class="datei small">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)<input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}"></label></div>` : ''}${c ? anmeldeBox(c) : ''}`;
+    ${c ? kontoLeiste(c) : ''}${c ? anmeldeBox(c) : ''}`;
   if (!club && !S.profile.is_admin) return (await uebernahmeBox()) + foundClubForm();
   if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
   if (s.status === 'planung') return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.') + '</div>';
@@ -1407,8 +1436,8 @@ function viewInfo() {
   <details><summary>Was passiert, wenn beide gleich viel setzen?</summary><p>Dann endet das Spiel unentschieden und jeder bekommt einen Punkt.</p></details>
   <details><summary>Kann ich zusätzliche Chancen bekommen?</summary><p>Nur über die Meisterprämie zum Start der nächsten Saison.</p></details>
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
-  <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Unter „Mein Verein“ bei „Benachrichtigungen“ auf „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
-  <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ bei „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort.</p></details>
+  <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Oben auf „Mein Verein“ den roten Knopf „Benachrichtigungen aus“ antippen, dann „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
+  <details><summary>Wie ändere ich mein Passwort?</summary><p>Oben auf „Mein Verein“ über den Knopf „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort.</p></details>
   <details><summary>Wer liest im Chat mit?</summary><p>Alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
   <details><summary>Kann ich einen bestehenden Verein übernehmen?</summary><p>Ja, wenn er gerade keinen Manager hat. Solange du noch keinen Verein hast, siehst du unter „Mein Verein“ die freien Vereine und kannst die Übernahme beantragen. Der Administrator entscheidet darüber.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
@@ -1816,8 +1845,15 @@ document.addEventListener('click', async ev => {
     const z = document.getElementById('app-installieren'); if (z) z.scrollIntoView({ block: 'start' });
     return;
   }
+  if (a === 'kl') {
+    const k = el.dataset.k, auf = S.klOpen !== k;
+    S.klOpen = auf ? k : null;
+    document.querySelectorAll('.konto-leiste [data-act=kl]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === S.klOpen)));
+    ['push', 'pw'].forEach(x => { const p = document.getElementById('kl-' + x); if (p) p.hidden = x !== S.klOpen; });
+    return;
+  }
   if (a === 'pushon' || a === 'pushoff' || a === 'pushtest') {
-    S.pushOpen = true;
+    S.klOpen = 'push';
     if (a === 'pushon') return act(el, async () => { const s = await api.pushSubscribe(); await api.rpc('push_subscribe', { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_device: geraet() }); }, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet.');
     if (a === 'pushoff') return act(el, async () => { const ep = await api.pushUnsubscribe(); if (ep) await api.rpc('push_unsubscribe', { p_endpoint: ep }); }, 'Auf diesem Gerät ausgeschaltet.');
     return act(el, () => api.rpc('push_test'), 'Testnachricht ist unterwegs. Sie kommt in der Regel innerhalb einer Minute.');

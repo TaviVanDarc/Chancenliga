@@ -11,6 +11,7 @@
 - Zeitung mit regelbasierten Spielberichten, Meldungen mit Laufzeit, Umfragen, Meisterbericht
 - Admin: Ergebniskorrektur, Spieltag verschieben, Spieltage pro Woche, Vereine anlegen/ändern/zuordnen, Derbys, Protokoll, „als Verein handeln“
 - Infoseite; Versionsnummer in der Leiste (Updates-Seite ab 1.0 entfernt, Andis Wunsch vom 18.12.2026)
+- Ab 1.0: Knopfleiste unter dem Vereinsbanner auf „Mein Verein“ (Benachrichtigungen grün an / rot aus, Passwort ändern, Logo); „noch offen“-Punkte rot statt grau (Andis Wunsch vom 21.12.2026)
 - 0.9.5 (16.12.): Handy-Menü, kompakte Spieltage, Kommentare, Zeitungsarchiv, Passwort ändern/setzen, Warnhinweis, Web-App, Domain chancenliga.de
 - 0.9.7 (18.12.): Interviews mit Harry Hirsch, Meistertipp, Interview-Prämie, Push-Nachrichten (Edge Function `push-senden`)
 

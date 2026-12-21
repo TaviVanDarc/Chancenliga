@@ -43,6 +43,17 @@ window.CHANCENLIGA_TEST_API = (() => {
 """
 
 
+
+def konto(page, was):
+    """Benachrichtigungen/Passwort öffnen: ab 1.0 Knopfleiste unter dem Vereinsbanner, vorher zugeklappte Kästen."""
+    page.locator('.konto-leiste, .pw-box').first.wait_for()
+    k = page.locator('.konto-leiste [data-act=kl][data-k=%s]' % ('push' if was == 'Benachrichtigungen' else 'pw'))
+    if k.count():
+        if k.get_attribute('aria-expanded') != 'true':
+            k.click()
+    else:
+        page.locator('.pw-box summary', has_text=was).click()
+
 def psql(sql):
     return subprocess.run(['psql', '-h', PGHOST, '-U', PGUSER, '-d', DB, '-qtAX', '-c', sql],
                           capture_output=True, text=True, check=True).stdout.strip()
@@ -760,7 +771,7 @@ with sync_playwright() as p:
 
     # Spieler ändert sein Passwort
     mgr.get_by_role('button', name='Mein Verein').click()
-    mgr.locator('.pw-box summary', has_text='Passwort ändern').click()
+    konto(mgr, 'Passwort ändern')
     mgr.get_by_label('Neues Passwort', exact=True).fill('Mein999')
     mgr.get_by_label('Neues Passwort wiederholen').fill('Mein998')
     mgr.get_by_role('button', name='Passwort speichern').click()
@@ -774,9 +785,16 @@ with sync_playwright() as p:
     # Benachrichtigungen
     q_bmg = "select count(*) from public.%s x join auth.users u on u.id = x.user_id where u.email = 'bmg@x.de'"
     mgr.get_by_role('button', name='Mein Verein').click()
-    mgr.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+    mgr.locator('.konto-leiste, .pw-box').first.wait_for()
+    if mgr.locator('.konto-leiste').count():
+        expect(mgr.locator('.kl-btn[data-k=push]')).to_have_class(re.compile(r'\baus\b'))
+        expect(mgr.locator('.kl-btn[data-k=push]')).to_have_css('background-color', 'rgb(184, 50, 42)')
+    konto(mgr, 'Benachrichtigungen')
     mgr.get_by_role('button', name='Auf diesem Gerät einschalten').click()
     toast(mgr, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
+    if mgr.locator('.konto-leiste').count():
+        expect(mgr.locator('.kl-btn[data-k=push]')).to_have_class(re.compile(r'\ban\b'))
+        expect(mgr.locator('#kl-push')).to_be_visible()
     assert psql(q_bmg % 'push_subscriptions') == '1'
     expect(mgr.get_by_label('Neue Registrierung')).to_have_count(0)
     mgr.get_by_label('Neue Zeitung nach der Auswertung').uncheck()
@@ -790,7 +808,7 @@ with sync_playwright() as p:
     toast(mgr, 'Auf diesem Gerät ausgeschaltet')
     assert psql(q_bmg % 'push_subscriptions') == '0'
     adm.get_by_role('button', name='Mein Verein').click()
-    adm.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+    konto(adm, 'Benachrichtigungen')
     adm.get_by_role('button', name='Auf diesem Gerät einschalten').click()
     toast(adm, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
     expect(adm.get_by_label('Neue Registrierung')).to_be_checked()
@@ -866,7 +884,7 @@ with sync_playwright() as p:
         toast(adm, 'Admin-Hinweise gehen jetzt auch an dieses Konto')
         assert psql("select count(*) from public.admin_push_cc x join auth.users u on u.id = x.target_id where u.email = 'ida@x.de'") == '1'
         ip.reload(); ip.get_by_role('button', name='Mein Verein').click()
-        ip.locator('.pw-box summary', has_text='Benachrichtigungen').click()
+        konto(ip, 'Benachrichtigungen')
         ip.get_by_role('button', name='Auf diesem Gerät einschalten').click()
         toast(ip, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet')
         expect(ip.get_by_label('Admin-Hinweise: Registrierungen, Vereinsanträge und Rückmeldungen')).to_be_checked()
