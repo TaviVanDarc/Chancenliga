@@ -151,7 +151,10 @@ begin
   update public.champions_leagues set winner_club_id = t.c('BMG') where id = v_cl;
   update public.seasons set status = 'beendet' where status <> 'beendet';
   s3 := t.new_season('CLQ-DANACH', array['BMG', 'S04', 'BVB', 'KOE']);
-  p3 := (select period_id from public.seasons where id = s3);
+  -- eigene, spätere Spielzeit (new_season hängt die Saison sonst an die Spielzeit in Planung)
+  insert into public.periods (name, status) values ('CLQ-DANACH', 'laufend') returning id into p3;
+  update public.seasons set period_id = p3 where id = s3;
+  perform t.check('P0 Prämien-Spielzeit ist nicht die CL-Spielzeit', p3 <> p2);
   perform t.check('P1 zwei Prämien gebucht', public._cl_payout(p2, p3) = 2);
   perform t.check('P2 Sieger +3, Finalgegner +1 als Bonus im Ligabudget',
     (select amount from public.budget_ledger where season_id = s3 and club_id = t.c('BMG') and reason = 'Champions-League-Sieg') = 3

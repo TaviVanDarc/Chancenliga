@@ -128,4 +128,5 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 - **Teil 2 (21.12.2026) fertig:** Migration 28 (CL-Qualifikation), Tests 46, alle 700 SQL-Tests grün, Klickpfad 1.5 grün (der Start der Spielzeit legt dort jetzt eine CL an).
 - Keine Wahl bis zur Auslosung (beschlossen 21.12.2026): `_cl_auto_choose` – höherer Tabellenplatz, bei Gleichstand erstes Ligasystem. Wird vor der Auslosung aufgerufen; Push-Erinnerung kommt mit Teil 5.
 - **Teil 3 (21.12.2026) fertig:** Migration 29 (CL-Spielbetrieb), Tests 47, alle 732 SQL-Tests grün, Klickpfad 1.5 grün. Aktivität im Gleichstand zählt wie im Pokal Liga- und Pokal-Versäumnisse (nicht die CL).
-- Als Nächstes: Teil 4 Supercup (nach Andis OK).
+- **Teil 4 (21.12.2026) fertig:** Migration 30 (Supercup), Tests 48, alle 752 SQL-Tests grün, Klickpfad 1.5 grün. „Aktivität“ zählt seit Andis OK vom 21.12. Liga, Pokal, CL und Supercup zusammen (gilt auch im Pokal).
+- Als Nächstes: Teil 5 Zeitung und Push für CL und Supercup (nach Andis OK), danach die Oberfläche.
