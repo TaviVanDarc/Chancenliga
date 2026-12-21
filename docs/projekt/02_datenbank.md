@@ -87,6 +87,7 @@ Views (laufen mit den Rechten des Besitzers, also **an RLS vorbei** – gewollt,
 - `v_news` – Meldungen plus berechnetes `active`.
 - `v_club_managers` – Verein → Anzeigename des Managers.
 - `v_club_status` – Teilnahme und Inaktivität.
+- `club_cups(p_club)` (Migration 32) – Pokal-, Supercup- und CL-Titel, CL-Teilnahmen und die letzten 5 CL-Spiele eines Vereins (Vereinsseite).
 
 Neu mit 16/17/18: `comments`; `push_subscriptions`, `push_prefs`, `push_queue`, `push_batches` (alle ohne Policy, nur über Funktionen); `interview_questions`, `interview_answers`, `interview_texts`, `interviews`; Spalten `interview_min`, `interview_max`, `interview_bonus` in `seasons`.
 

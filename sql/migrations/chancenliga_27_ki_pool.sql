@@ -15,15 +15,15 @@ alter table public.clubs add constraint clubs_international_ki
 insert into public.clubs (short_name, name, colors, nick, nick_genus, is_ai, international)
 select v.short_name, v.name, v.colors, v.nick, v.genus, true, true
   from (values
-    ('IKL', 'Inter K.I. Land',     array['#0a3d91', '#000000'], 'die Nerazzurri', 'pl'),
-    ('FKL', 'FC K.I. Lona',        array['#a50044', '#004d98'], 'die Katalanen',  'pl'),
-    ('RKD', 'Real K.I. Drid',      array['#ffffff', '#d4af37'], 'die Königlichen', 'pl'),
-    ('PSK', 'Paris Saint-K.I.',    array['#0b1f4b', '#d0021b'], 'die Pariser',    'pl'),
-    ('MKT', 'Manchester K.I. Ty',  array['#6cabdd', '#ffffff'], 'die Citizens',   'pl'),
-    ('JKR', 'Juventus K.I. Rin',   array['#000000', '#ffffff'], 'die Alte Dame',  'f'),
-    ('BKS', 'Benfica K.I. Ssabon', array['#e2001a', '#ffffff'], 'die Adler',      'pl'),
-    ('CKS', 'Celtic K.I. Sgow',    array['#018749', '#ffffff'], 'die Bhoys',      'pl'),
-    ('AKN', 'Arsenal K.I. Ndon',   array['#ef0107', '#ffffff'], 'die Gunners',    'pl')
+    ('IKL', 'Inter K.I. Land',     array['#0a3d91', '#000000'], 'Nerazzurri', 'pl'),
+    ('FKL', 'FC K.I. Lona',        array['#a50044', '#004d98'], 'Katalanen',  'pl'),
+    ('RKD', 'Real K.I. Drid',      array['#ffffff', '#d4af37'], 'Königlichen', 'pl'),
+    ('PSK', 'Paris Saint-K.I.',    array['#0b1f4b', '#d0021b'], 'Pariser',    'pl'),
+    ('MKT', 'Manchester K.I. Ty',  array['#6cabdd', '#ffffff'], 'Citizens',   'pl'),
+    ('JKR', 'Juventus K.I. Rin',   array['#000000', '#ffffff'], 'Alte Dame',  'f'),
+    ('BKS', 'Benfica K.I. Ssabon', array['#e2001a', '#ffffff'], 'Adler',      'pl'),
+    ('CKS', 'Celtic K.I. Sgow',    array['#018749', '#ffffff'], 'Bhoys',      'pl'),
+    ('AKN', 'Arsenal K.I. Ndon',   array['#ef0107', '#ffffff'], 'Gunners',    'pl')
   ) as v(short_name, name, colors, nick, genus)
  where not exists (select 1 from public.clubs c where c.short_name = v.short_name or lower(c.name) = lower(v.name));
 

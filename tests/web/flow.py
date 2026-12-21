@@ -1075,6 +1075,35 @@ with sync_playwright() as p:
             mgr.screenshot(path=f'{OUT}/63_cl_rueckspiel.png', full_page=True)
             step('Champions League: Lostöpfe, Auslosung, Hinspiel-Abgabe mit Budget 16, Auswertung mit Berichten, Rückspiel mit Hinspiel-Ergebnis, Elfmetern und Schätzzahl')
 
+            # Teil C: Hinweise auf Mein Verein, Berichte in der Zeitung, Seite eines Pool-Vereins, Titel
+            gast = mgr.locator('.cl-paarung .clublink').filter(has_text='K.I.').first
+            gast_name = gast.inner_text().strip()
+            gast.click()
+            expect(mgr.locator('.vf')).to_contain_text('Internationaler Gast der Champions League')
+            expect(mgr.locator('.vf')).to_contain_text('Teilnahme an der Champions League')
+            expect(mgr.locator('.vf .ergliste li')).to_have_count(1)
+            mgr.screenshot(path=f'{OUT}/64_poolverein.png', full_page=True)
+            mgr.locator('#bar nav').get_by_role('button', name='Mein Verein').click()
+            expect(mgr.locator('.wb-hinweise')).to_contain_text('Champions League: Viertelfinale, Rückspiel')
+            expect(mgr.locator('.wb-hinweise')).to_contain_text('Eingetragen: 3 Chancen')
+            mgr.screenshot(path=f'{OUT}/65_hinweise.png')
+            mgr.locator('.wb-hinweise').get_by_role('button', name='Ändern').first.click()
+            expect(mgr.locator('#cl-abgabe')).to_be_visible()
+            mgr.locator('#bar nav').get_by_role('button', name='Zeitung').click()
+            expect(mgr.locator('.zeitung')).to_contain_text('Champions League und Supercup')
+            expect(mgr.locator('.bericht.intl')).to_have_count(5)
+            mgr.locator('.bericht.intl').first.scroll_into_view_if_needed()
+            mgr.screenshot(path=f'{OUT}/66_zeitung_international.png', full_page=True)
+            sc_sieger = psql("select c.name from public.supercups s join public.clubs c on c.id = s.winner_club_id where s.winner_club_id is not null order by s.deadline desc limit 1")
+            if sc_sieger:
+                mgr.locator('#bar nav').get_by_role('button', name='Tabelle').click()
+                mgr.locator('.clublink', has_text=sc_sieger).first.click()
+                expect(mgr.locator('.vf')).to_contain_text('Supercup-Sieger')
+            assert psql(f"select count(*) from public.clubs where international") != '0'
+            mgr.locator('#bar nav').get_by_role('button', name='Tabelle').click()
+            expect(mgr.locator('table')).not_to_contain_text(gast_name)
+            step('Teil C: Pool-Vereinsseite, CL-Hinweis auf Mein Verein, CL- und Supercup-Berichte in der Zeitung, Supercup-Titel auf der Vereinsseite')
+
         # Liga-Chat erscheint mit zwei Ligen
         mgr.locator('#bar nav').get_by_role('button', name='Chat').click()
         expect(mgr.locator('.chat-seg').get_by_role('tab', name='Liga')).to_be_visible()

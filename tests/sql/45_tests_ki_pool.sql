@@ -38,11 +38,11 @@ begin
   perform t.check('P9 Admin sieht alle 9', x = '9', x);
   x := t.as_('bmg', format('select public.admin_ki_pool_save(%L, %L, %L, %L)::text', t.c('PSK'), 'Paris Saint-K.I.', 'PSK', '{#000000}'));
   perform t.check('P10 Spieler dürfen nichts ändern', x like 'ERR%', x);
-  x := t.as_('admin', format('select public.admin_ki_pool_save(%L, %L, %L, %L, %L, %L, false)::text', t.c('PSK'), 'Paris Saint-K.I.', 'PSK', '{#0b1f4b,#d0021b}', 'die Pariser', 'pl'));
+  x := t.as_('admin', format('select public.admin_ki_pool_save(%L, %L, %L, %L, %L, %L, false)::text', t.c('PSK'), 'Paris Saint-K.I.', 'PSK', '{#0b1f4b,#d0021b}', 'Pariser', 'pl'));
   perform t.check('P11 Admin deaktiviert einen Verein', (select not pool_active from public.clubs where short_name = 'PSK'), x);
   v := public._ki_pool_draw(8);
   perform t.check('P12 deaktivierte Vereine werden nicht gezogen', not (t.c('PSK') = any(v)));
-  perform t.as_('admin', format('select public.admin_ki_pool_save(%L, %L, %L, %L, %L, %L, true)::text', t.c('PSK'), 'Paris Saint-K.I.', 'PSK', '{#0b1f4b,#d0021b}', 'die Pariser', 'pl'));
+  perform t.as_('admin', format('select public.admin_ki_pool_save(%L, %L, %L, %L, %L, %L, true)::text', t.c('PSK'), 'Paris Saint-K.I.', 'PSK', '{#0b1f4b,#d0021b}', 'Pariser', 'pl'));
   x := t.as_('admin', format('select public.admin_ki_pool_save(null, %L, %L, %L)::text', 'Ajax K.I.sterdam', 'AJK', '{#ffffff,#d2122e}'));
   perform t.check('P13 Admin legt neuen Pool-Verein an', exists (select 1 from public.clubs where short_name = 'AJK' and international and is_ai and pool_active), x);
   x := t.as_('admin', format('select public.admin_ki_pool_save(null, %L, %L, %L)::text', 'Doppelt', 'RKD', '{#ffffff}'));

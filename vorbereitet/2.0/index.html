@@ -174,6 +174,12 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 /* Pokal */
 .pokal-runde { margin-top: 1.4rem; }
 .wb-nav { margin: 0 0 .8rem; }
+.wb-hinweise h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.wb-hinweise ul { list-style: none; margin: 0; padding: 0; }
+.wb-hinweise li { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--linie); }
+.wb-hinweise li:first-child { border-top: 0; }
+.wb-hinweise .dot { margin: 0; }
+@media (max-width: 560px) { .wb-hinweise li { grid-template-columns: auto 1fr; } .wb-hinweise li button { grid-column: 2; justify-self: start; } }
 .cl-toepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .cl-toepfe ul { margin: .2rem 0 0; padding-left: 1.2rem; }
 .cl-baum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
@@ -779,13 +785,13 @@ async function loadBase() {
   const neueste = S.champions.reduce((a, c) => (!a || new Date(c.started_at) > new Date(a.started_at) ? c : a), null);
   S.meister = new Set(neueste ? S.champions.filter(c => c.season_id === neueste.season_id).map(c => c.club_id) : []);
   S.profile = prof[0] || { display_name: S.user.email, is_admin: false };
-  S.clubs = clubs;
+  S.clubs = clubs.filter(c => !c.international);
   S.clubById = Object.fromEntries(clubs.map(c => [c.id, c]));
   S.seasons = seasons;
   S.regOpen = !seasons.some(x => x.status === 'laufend');
   const savedSeason = store.get('cl_season');
   S.season = seasons.find(s => s.id === savedSeason) || seasons.find(s => s.status === 'laufend') || seasons[0] || null;
-  S.myClubs = clubs.filter(c => c.manager_id === S.user.id);
+  S.myClubs = S.clubs.filter(c => c.manager_id === S.user.id);
   const savedClub = store.get('cl_club');
   S.actClub = (S.profile.is_admin || S.myClubs.some(c => c.id === savedClub)) && S.clubById[savedClub] ? savedClub : (S.myClubs[0] ? S.myClubs[0].id : null);
   // Saison je eigenem Verein (laufend vor Planung vor zuletzt gespielt)
@@ -979,12 +985,16 @@ async function viewVereinInhalt() {
   if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
   if (s.status === 'planung') return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.') + '</div>';
 
-  const [mds, scRows, avail, ledger] = await Promise.all([
+  const [mds, scRows, avail, ledger, wbCl, wbSc, wbWahl] = await Promise.all([
     api.select('matchdays', 'id,number,round,deadline,evaluated_at', { eq: { season_id: s.id }, order: [['number', true]] }),
     api.select('season_clubs', 'club_id,miss_streak,is_inactive,reentry_requested', { eq: { season_id: s.id, club_id: club.id } }),
     api.rpc('my_budget', { p_season: s.id, p_club: club.id }),
     api.select('budget_ledger', 'id,kind,amount,reason,created_at', { eq: { season_id: s.id, club_id: club.id }, order: [['id', true]] }),
+    api.rpc('my_cl', { p_club: club.id }).catch(() => null),
+    api.rpc('my_supercup', { p_club: club.id }).catch(() => null),
+    api.rpc('my_cl_choice').catch(() => null),
   ]);
+  const wbHinweise = wettbewerbHinweise(wbCl, wbSc, wbWahl);
   const scr = scRows[0];
   if (!scr) return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Dein Verein spielt in dieser Saison nicht mit', 'Der Administrator nimmt die Vereine vor jedem Saisonstart auf. Sobald dein Verein dabei ist, trägst du hier deine Chancen ein.') + '</div>';
 
@@ -1068,6 +1078,7 @@ async function viewVereinInhalt() {
   const ivs = await api.rpc('my_interviews', { p_club: club.id }).catch(() => []) || [];
   return `<div class="vf" style="${vfStyle(club)}">${head(club)}
     ${ivs.length ? `<section>${harryBox(ivs)}</section>` : ''}
+    ${wbHinweise}
     <section>${konto}</section>
     ${banner ? `<section>${banner}</section>` : ''}
     <section><h2 class="sr">Deine Spiele</h2><ul class="mdlist">${rows}</ul>
@@ -1342,6 +1353,17 @@ async function viewZeitung() {
     const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
     if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein" data-iv="1">Zum Interview</button></div>`;
   }
+  // Champions League und Supercup: Berichte der letzten vier Tage, nur in der aktuellen Ausgabe
+  let international = '';
+  if (!archiv) {
+    const [clR, scR] = await Promise.all([api.rpc('cl_reports').catch(() => []), api.rpc('supercup_reports').catch(() => [])]);
+    const grenze = Date.now() - 4 * 864e5;
+    const liste = [
+      ...(scR || []).map(r => ({ ...r, label: 'Supercup' + ((scR || []).length > 1 ? ', ' + r.system : '') })),
+      ...(clR || []).map(r => ({ ...r, label: 'Champions League, ' + r.round })),
+    ].filter(r => new Date(r.created_at).getTime() >= grenze).sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || (b.weight || 0) - (a.weight || 0));
+    international = liste.map(r => `<article class="bericht intl"><span class="datum">${esc(r.label)}</span><h3>${esc(r.headline)}</h3><p>${esc(r.body)}</p></article>`).join('');
+  }
   const ohneVerein = !S.profile.is_admin && !S.myClubs.length
     ? `<div class="banner" style="margin-bottom:1rem"><p><strong>Du hast noch keinen Verein.</strong> Gründe ihn jetzt, damit du in der nächsten Saison mitspielen kannst.</p><button class="primary" data-act="nav" data-view="verein">Verein gründen</button></div>` : '';
   return `${ohneVerein}${harry}<div class="zeitung">
@@ -1353,6 +1375,7 @@ async function viewZeitung() {
         <article class="aufmacher${auf.news ? ' meldung-auf' : ''}">${auf.meister ? '<span class="rubrik-meister">★ Meister</span>' : ''}${auf.label || ''}<h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p>${auf.kind ? kom(auf.kind, auf.id) : ''}</article>
         ${tippHtml}
         ${weitere ? `<div class="rubrik">${auf.meister ? 'Der letzte Spieltag' : 'Weitere Spiele'}</div>${weitere}` : ''}
+        ${international ? `<div class="rubrik">Champions League und Supercup</div>${international}` : ''}
         ${polls.length ? `<div class="rubrik">Umfrage</div>${polls.map(p => umfrageHtml(p) + kom('umfrage', p.id)).join('')}` : ''}
         ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
         ${S.profile.is_admin && !archiv ? `<p style="margin-top:1.25rem"><button class="link" data-act="nav" data-view="admin" data-tab="zeitung">Meldung schreiben</button></p>` : ''}
@@ -1384,12 +1407,43 @@ function umfrageHtml(p) {
 }
 
 // ---------- Öffentliche Vereinsseite ----------
+function titelHtml(meister, cups) {
+  const li = [
+    ...meister.map(x => `<li>Meister ${esc(x.season_name)} mit ${x.points} Punkten</li>`),
+    ...((cups && cups.cl_titles) || []).map(x => `<li>Champions-League-Sieger ${esc(x.period)}</li>`),
+    ...((cups && cups.cup_titles) || []).map(x => `<li>Pokalsieger ${esc(x.period)}${x.name ? ` <span class="muted small">${esc(x.name)}</span>` : ''}</li>`),
+    ...((cups && cups.supercup_titles) || []).map(x => `<li>Supercup-Sieger ${esc(x.period)}</li>`),
+  ];
+  return `<section><h2 style="margin-bottom:.5rem">Titel</h2>${li.length ? `<ul>${li.join('')}</ul>` : '<p class="muted">Noch kein Titel.</p>'}</section>`;
+}
+// Seite eines internationalen KI-Vereins: nur Champions League
+async function viewClubInternational(c) {
+  const k = await api.rpc('club_cups', { p_club: c.id }).catch(() => null) || {};
+  const last = k.cl_last || [];
+  const res = m => { const heim = m.home === c.id, own = heim ? m.home_goals : m.away_goals, other = heim ? m.away_goals : m.home_goals;
+    return { heim, own, other, k: own > other ? 's' : own < other ? 'n' : 'u', opp: S.clubById[heim ? m.away : m.home] }; };
+  const form = [...last].reverse().map(m => { const r = res(m); return `<span class="tag ${r.k}">${{ s: 'S', u: 'U', n: 'N' }[r.k]}</span>`; }).join('');
+  const fakt = (b, t) => `<div class="fakt"><b>${b}</b><span>${t}</span></div>`;
+  const meta = [c.nick ? esc(gross(nickForm(c, 'n'))) : '', 'Internationaler Gast der Champions League', esc(c.short_name)].filter(Boolean).join(' · ');
+  const titel = (k.cl_titles || []).length;
+  return `<div class="vf" style="${vfStyle(c)}">${vereinsBanner(c, meta)}
+    <div class="fakten">
+      ${fakt(k.cl_seasons || 0, (k.cl_seasons || 0) === 1 ? 'Teilnahme an der Champions League' : 'Teilnahmen an der Champions League')}
+      ${fakt(titel, titel === 1 ? 'Champions-League-Titel' : 'Champions-League-Titel')}
+      ${fakt(form ? `<span class="form">${form}</span>` : '–', 'Form, letzte 5 Spiele')}
+    </div>
+    <section><h2 style="margin-bottom:.5rem">Letzte Spiele</h2>
+      ${last.length ? `<ul class="ergliste">${last.map(m => { const r = res(m); return `<li><span class="muted small">${esc(m.period)}, ${esc(m.round)}</span><span>gegen ${clubLink(r.opp)} <span class="md-ort">${r.heim ? 'Heim' : 'Auswärts'}</span></span><span class="tag ${r.k}">${r.own}:${r.other}</span></li>`; }).join('')}</ul>` : '<p class="muted">Noch kein Spiel in der Champions League.</p>'}
+    </section>
+    ${titelHtml([], k)}</div>`;
+}
 async function viewClub() {
   const c = S.clubById[S.clubView];
   if (!c) return empty('Verein nicht gefunden', '');
+  if (c.international) return viewClubInternational(c);
   const s = S.season;
   let table = [], rows = [];
-  const eternal = await api.rpc('eternal_table');
+  const [eternal, cups] = await Promise.all([api.rpc('eternal_table'), api.rpc('club_cups', { p_club: c.id }).catch(() => null)]);
   if (s && s.status !== 'planung') {
     const [t, mds] = await Promise.all([
       api.rpc('league_table', { p_season: s.id }),
@@ -1450,6 +1504,7 @@ async function viewClub() {
       ${fakt(me ? `${me.won}-${me.drawn}-${me.lost}` : '–', 'Siege, Remis, Niederlagen')}
       ${fakt(formHtml ? `<span class="form">${formHtml}</span>` : '–', 'Form, letzte 5 Spiele')}
       ${fakt(titelListe.length, titelListe.length === 1 ? 'Meistertitel' : 'Meistertitel')}
+      ${(() => { const n = ['cl_titles', 'cup_titles', 'supercup_titles'].reduce((a, x) => a + ((cups && cups[x]) || []).length, 0); return n ? fakt(n, 'Titel in Pokal, Supercup und Champions League') : ''; })()}
       ${fakt(et ? et.rank + '.' : '–', et ? `Ewige Tabelle, ${et.points} Punkte aus ${et.seasons} ${et.seasons === 1 ? 'Saison' : 'Saisons'}` : 'Ewige Tabelle')}
       ${derbys.map(derbyFakt).join('')}
       ${gegnerFakt(liebling, 'Lieblingsgegner')}
@@ -1458,9 +1513,7 @@ async function viewClub() {
     <section><h2 style="margin-bottom:.5rem">Spiele dieser Saison</h2>
       ${rows.length ? `<ul class="ergliste">${rows.map(m => { const r = res(m); return `<li><span class="muted small">Spieltag ${m.nr}</span><span>gegen ${clubLink(r.opp)} <span class="md-ort">${r.heim ? 'Heim' : 'Auswärts'}</span></span><span class="tag ${r.k}">${r.own}:${r.other}</span></li>`; }).join('')}</ul>` : '<p class="muted">Noch keine Spiele ausgewertet.</p>'}
     </section>
-    <section><h2 style="margin-bottom:.5rem">Titel</h2>
-      ${titelListe.length ? `<ul>${titelListe.map(x => `<li>Meister ${esc(x.season_name)} mit ${x.points} Punkten</li>`).join('')}</ul>` : '<p class="muted">Noch kein Meistertitel.</p>'}
-    </section></div>`;
+    ${titelHtml(titelListe, cups)}</div>`;
 }
 
 // ---------- Historie ----------
@@ -2066,6 +2119,21 @@ function wbStart() {
   if (v.includes('cl') && S.clOv.cl.status !== 'beendet' && (S.clOv.clubs || []).some(x => mein.has(x.club_id) && x.out_round == null)) return 'cl';
   return v[0];
 }
+// Hinweise auf „Mein Verein“: offene Abgaben in CL und Supercup, offene CL-Wahl
+function wettbewerbHinweise(cl, sc, wahl) {
+  const jetzt = Date.now(), name = id => S.clubById[id] ? esc(S.clubById[id].name) : '?';
+  const zeilen = [];
+  if (wahl && wahl.clubs && wahl.clubs.length > 1) zeilen.push(`<li><span class="dot"></span><span><strong>Champions League:</strong> Du hast dich mit zwei Vereinen qualifiziert. Wähle, welcher antritt.</span><button class="secondary" data-act="nav" data-view="cl">Verein wählen</button></li>`);
+  if (cl && cl.next && new Date(cl.next.deadline).getTime() > jetzt) {
+    const ab = cl.next.mine && cl.next.mine.chances != null;
+    zeilen.push(`<li><span class="dot${ab ? ' ja' : ''}"></span><span><strong>Champions League:</strong> ${esc(cl.next.round)} gegen ${name(cl.next.opponent)}, bis ${esc(deadlineText(cl.next.deadline))}. ${ab ? `Eingetragen: ${cl.next.mine.chances} ${cl.next.mine.chances === 1 ? 'Chance' : 'Chancen'}.` : 'Noch nichts eingetragen.'}</span><button class="secondary" data-act="nav" data-view="cl">${ab ? 'Ändern' : 'Zur Abgabe'}</button></li>`);
+  }
+  if (sc && new Date(sc.deadline).getTime() > jetzt) {
+    const ab = !!sc.mine;
+    zeilen.push(`<li><span class="dot${ab ? ' ja' : ''}"></span><span><strong>Supercup</strong> gegen ${name(sc.opponent)}, bis ${esc(deadlineText(sc.deadline))}. ${ab ? 'Aufstellung abgegeben.' : 'Noch keine Aufstellung.'}</span><button class="secondary" data-act="nav" data-view="supercup">${ab ? 'Ändern' : 'Zur Aufstellung'}</button></li>`);
+  }
+  return zeilen.length ? `<section class="box wb-hinweise"><h2>Wettbewerbe</h2><ul>${zeilen.join('')}</ul></section>` : '';
+}
 function wbNav(akt) {
   const v = wbVerfuegbar();
   if (v.length < 2) return '';
@@ -2159,6 +2227,7 @@ async function viewCL() {
   const kopf = `${wbNav('cl')}<div class="view-head"><h1>Champions League</h1>${ov && ov.cl ? `<span class="muted">${esc(ov.cl.period || '')}</span>` : ''}</div>`;
   if (!ov || !ov.cl) return kopf + empty('Noch keine Champions League', 'Sie startet mit der neuen Spielzeit: Meister und Pokalsieger jedes Ligasystems, aufgefüllt mit internationalen Gästen.');
   const name = id => S.clubById[id] ? esc(S.clubById[id].name) : '?';
+  const knopf = id => S.clubById[id] ? `<button class="clublink" type="button" data-act="club" data-club="${id}"><span class="cn">${name(id)}</span></button>` : '?';
   const rounds = ov.rounds || [], ties = ov.ties || [];
   const matchesOf = tid => rounds.flatMap(r => r.matches.filter(m => m.tie_id === tid).map(m => ({ ...m, round: r })));
 
@@ -2193,7 +2262,7 @@ async function viewCL() {
   if (ov.cl.status === 'qualifikation') {
     const r1 = rounds.find(r => r.number === 1);
     const los = r1 ? new Date(new Date(r1.deadline).getTime() - 3 * 864e5) : null;
-    const topf = p => (ov.clubs || []).filter(c => c.pot === p).map(c => `<li>${name(c.club_id)} <span class="small muted">${CL_QUELLE[c.source] || ''}</span></li>`).join('');
+    const topf = p => (ov.clubs || []).filter(c => c.pot === p).map(c => `<li>${knopf(c.club_id)} <span class="small muted">${CL_QUELLE[c.source] || ''}</span></li>`).join('');
     inhalt = `<div class="box"><h2>Lostöpfe</h2><p>Im Viertelfinale trifft immer ein Verein aus Topf 1 auf einen aus Topf 2.${los ? ` Ausgelost wird am ${esc(deadlineText(los.toISOString()))}.` : ''}</p>
       <div class="cl-toepfe"><div><h3>Topf 1</h3><ul>${topf(1)}</ul></div><div><h3>Topf 2</h3><ul>${topf(2)}</ul></div></div></div>`;
   } else {
@@ -2206,7 +2275,7 @@ async function viewCL() {
         const legs = ms.map(m => `<li>${m.round.leg === 1 ? 'Hinspiel' : m.round.leg === 2 ? 'Rückspiel' : 'Finale'}: ${m.round.evaluated ? `${name(m.home)} ${m.home_goals}:${m.away_goals} ${name(m.away)}` : `${name(m.home)} – ${name(m.away)} <span class="muted">(${esc(deadlineText(m.round.deadline))})</span>`}</li>`).join('');
         const wie = !fertig ? '' : t.decided_by === 'regulaer' ? '' : t.decided_by === 'elfmeter' ? `i. E. ${t.pen_a}:${t.pen_b}` : (ENTSCHIEDEN[t.decided_by] || '');
         const gesamt = ms.some(m => m.round.evaluated) && st !== 'finale' ? `<span class="cl-gesamt">${tore(t.a)}:${tore(t.b)}</span>` : (st === 'finale' && ms[0] && ms[0].round.evaluated ? `<span class="cl-gesamt">${tore(t.a)}:${tore(t.b)}</span>` : '');
-        return `<div class="cl-paarung"><div class="cl-teams"><span class="${t.winner === t.a ? 'sieger' : ''}">${name(t.a)}</span>${gesamt}<span class="${t.winner === t.b ? 'sieger' : ''}">${name(t.b)}</span></div>
+        return `<div class="cl-paarung"><div class="cl-teams"><span class="${t.winner === t.a ? 'sieger' : ''}">${knopf(t.a)}</span>${gesamt}<span class="${t.winner === t.b ? 'sieger' : ''}">${knopf(t.b)}</span></div>
           ${wie ? `<p class="small muted">${esc(wie)}</p>` : ''}<ul class="cl-legs">${legs}</ul></div>`;
       }).join('') || '<p class="small muted">Wird nach der vorigen Runde ausgelost.</p>';
       return `<section class="cl-stufe"><h2>${CL_STUFE[st]}</h2>${karten}</section>`;
