@@ -125,4 +125,5 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 - **Teil 1 (21.12.2026) fertig:** Migration 27 (KI-Pool), Tests 45 (P1–P20), alle 676 SQL-Tests grün, Klickpfad 1.5 weiter grün. Nebenbei behoben: Löschschutz `forbid_delete` (Migration 22) las bei anderen Tabellen `old.status` und lieferte eine unverständliche Meldung.
 - Offen für die Oberfläche: Pool-Vereine aus Vereinslisten heraushalten (Feld `international`), Verwaltung des Pools, Vereinsseite (letzte 5 Spiele über alle Saisons, CL-Titel) – die Daten dafür kommen mit Teil 3.
 - Spitznamen der Pool-Vereine sind Vorschläge (die Nerazzurri, die Katalanen, die Königlichen, die Pariser, die Citizens, die Alte Dame, die Adler, die Bhoys, die Gunners), von Andi noch abzusegnen.
-- Als Nächstes: Teil 2 CL-Qualifikation (nach Andis OK).
+- **Teil 2 (21.12.2026) fertig:** Migration 28 (CL-Qualifikation), Tests 46, alle 700 SQL-Tests grün, Klickpfad 1.5 grün (der Start der Spielzeit legt dort jetzt eine CL an).
+- Offen für Teil 3: Was passiert, wenn ein Spieler mit zwei Vereinen bis zur Auslosung nicht wählt (Vorschlag an Andi steht aus).
