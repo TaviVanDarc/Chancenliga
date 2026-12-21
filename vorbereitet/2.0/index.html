@@ -174,6 +174,8 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 /* Pokal */
 .pokal-runde { margin-top: 1.4rem; }
 .wb-nav { margin: 0 0 .8rem; }
+.wb-move { gap: .4rem; justify-content: flex-end; margin-bottom: .3rem; }
+.wb-move input[type=date] { width: auto; }
 .wb-hinweise h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
 .wb-hinweise ul { list-style: none; margin: 0; padding: 0; }
 .wb-hinweise li { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--linie); }
@@ -1356,9 +1358,25 @@ async function viewZeitung() {
   // Champions League und Supercup: Berichte der letzten vier Tage, nur in der aktuellen Ausgabe
   let international = '';
   if (!archiv) {
-    const [clR, scR] = await Promise.all([api.rpc('cl_reports').catch(() => []), api.rpc('supercup_reports').catch(() => [])]);
     const grenze = Date.now() - 4 * 864e5;
+    // Pokal des eigenen Ligasystems: Runden der letzten vier Tage
+    const sys = s && S.leagueById[s.league_id] ? S.leagueById[s.league_id].system_id : null;
+    const cup = (S.cups || []).find(c => !sys || c.system_id === sys);
+    const pokalLaden = async () => {
+      if (!cup) return [];
+      const ov = await api.rpc('cup_overview', { p_cup: cup.id });
+      const rb = {};
+      for (const r of (ov && ov.rounds) || []) for (const m of r.matches || []) rb[m.id] = r;
+      const ids = Object.keys(rb);
+      if (!ids.length) return [];
+      const ms = ids.map(id => ({ id }));
+      return (await api.select('cup_reports', 'match_id,headline,body,weight,created_at', { in: { match_id: ms.map(m => m.id) } }))
+        .filter(r => new Date(r.created_at).getTime() >= grenze)
+        .map(r => ({ ...r, label: `${cup.name || 'Pokal'}, ${rb[r.match_id].name}` }));
+    };
+    const [clR, scR, poR] = await Promise.all([api.rpc('cl_reports').catch(() => []), api.rpc('supercup_reports').catch(() => []), pokalLaden().catch(() => [])]);
     const liste = [
+      ...poR,
       ...(scR || []).map(r => ({ ...r, label: 'Supercup' + ((scR || []).length > 1 ? ', ' + r.system : '') })),
       ...(clR || []).map(r => ({ ...r, label: 'Champions League, ' + r.round })),
     ].filter(r => new Date(r.created_at).getTime() >= grenze).sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || (b.weight || 0) - (a.weight || 0));
@@ -1375,7 +1393,7 @@ async function viewZeitung() {
         <article class="aufmacher${auf.news ? ' meldung-auf' : ''}">${auf.meister ? '<span class="rubrik-meister">★ Meister</span>' : ''}${auf.label || ''}<h2>${esc(auf.h)}</h2>${auf.d ? `<span class="datum">${fmtNDatum.format(new Date(auf.d))}</span>` : ''}<p style="white-space:pre-line">${esc(auf.b)}</p>${auf.kind ? kom(auf.kind, auf.id) : ''}</article>
         ${tippHtml}
         ${weitere ? `<div class="rubrik">${auf.meister ? 'Der letzte Spieltag' : 'Weitere Spiele'}</div>${weitere}` : ''}
-        ${international ? `<div class="rubrik">Champions League und Supercup</div>${international}` : ''}
+        ${international ? `<div class="rubrik">Pokal, Champions League und Supercup</div>${international}` : ''}
         ${polls.length ? `<div class="rubrik">Umfrage</div>${polls.map(p => umfrageHtml(p) + kom('umfrage', p.id)).join('')}` : ''}
         ${meldungen ? `<div class="rubrik">Aus der Ligaleitung</div>${meldungen}` : ''}
         ${S.profile.is_admin && !archiv ? `<p style="margin-top:1.25rem"><button class="link" data-act="nav" data-view="admin" data-tab="zeitung">Meldung schreiben</button></p>` : ''}
@@ -1714,8 +1732,69 @@ async function interviewsAdminHtml(s, sc) {
 function adminTabs(s) {
   if (!S.profile.is_admin) return [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['liga', 'Liga'], ['zeitung', 'Zeitung'], ['interviews', 'Interviews']];
   const t = ADMIN_TABS.slice();
-  t.splice(2, 0, ['spielzeit', 'Spielzeit'], ['ligen', 'Ligen'], ['liga', 'Liga']);
+  t.splice(2, 0, ['spielzeit', 'Spielzeit'], ['ligen', 'Ligen'], ['liga', 'Liga'], ['wettbewerbe', 'Wettbewerbe']);
   return t;
+}
+// ---------- Verwaltung: Wettbewerbe (Champions League, Supercup, KI-Pool) ----------
+const berlinTag = iso => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+async function wettbewerbeAdminHtml() {
+  const [adm, ov, scs, pool] = await Promise.all([
+    api.rpc('admin_cl_overview').catch(() => null),
+    api.rpc('cl_overview').catch(() => null),
+    api.rpc('supercup_overview').catch(() => []),
+    api.rpc('admin_ki_pool').catch(() => []),
+  ]);
+  const name = id => S.clubById[id] ? esc(S.clubById[id].name) : '?';
+  const jetzt = Date.now();
+  const verschieben = (kind, id, iso) => `<form class="row wb-move" data-submit="${kind}" data-id="${id}"><input type="date" name="dl" value="${berlinTag(iso)}" required aria-label="Neuer Abgabetag"><span class="small muted">20:00 Uhr</span><button class="secondary" type="submit">Verschieben</button></form>`;
+
+  // Champions League
+  let cl;
+  if (!adm || !adm.cl) cl = '<p class="muted">Noch keine Champions League. Sie wird beim Start der Spielzeit angelegt.</p>';
+  else {
+    const st = { qualifikation: 'Qualifikation, noch nicht ausgelost', laufend: 'läuft', beendet: 'beendet' }[adm.cl.status];
+    const topf = p => (adm.clubs || []).filter(c => c.pot === p).map(c => `<li${c.withdrawn ? ' class="muted"' : ''}>${c.withdrawn ? '<s>' : ''}${esc(c.name)}${c.withdrawn ? '</s>' : ''} <span class="small muted">${CL_QUELLE[c.source] || c.source}${c.system ? ', ' + esc(c.system) : ''}${c.rank ? ', Platz ' + c.rank : ''}${c.withdrawn ? ', verzichtet' : ''}</span></li>`).join('');
+    const wahlen = (adm.choices || []).map(ch => {
+      if (ch.status !== 'offen') return `<tr><td>${esc(ch.name)}</td><td class="small muted">${esc(ch.status)}</td><td></td></tr>`;
+      const opts = (adm.clubs || []).filter(c => !c.withdrawn && S.clubById[c.club_id] && S.clubById[c.club_id].manager_id === ch.user_id);
+      return `<tr><td>${esc(ch.name)}</td><td class="small">offen</td><td class="num">${opts.map(c => `<button class="link" data-act="adm-clwahl" data-user="${ch.user_id}" data-club="${c.club_id}">${esc(c.short_name)} spielt</button>`).join(' ')}</td></tr>`;
+    }).join('');
+    const runden = ((ov && ov.rounds) || []).map(r => {
+      const vorbei = new Date(r.deadline).getTime() <= jetzt;
+      const status = r.evaluated ? 'ausgewertet' : !r.drawn ? 'noch nicht ausgelost' : vorbei ? 'Abgabeschluss vorbei' : 'offen';
+      return `<tr><td>${esc(r.name)}</td><td>${esc(deadlineText(r.deadline))}<br><span class="small muted">${status}</span></td><td class="num">${r.evaluated ? '' : verschieben('clmove', r.id, r.deadline)}${!r.evaluated && r.drawn && vorbei ? `<button class="primary" data-act="adm-cleval" data-id="${r.id}" data-name="${esc(r.name)}">Jetzt auswerten</button>` : ''}</td></tr>`;
+    }).join('');
+    cl = `<p>Status: <strong>${st}</strong>. Ausgelost wird automatisch drei Tage vor dem Viertelfinale, ausgewertet um 20 Uhr am Abgabetag.</p>
+      <div class="cl-toepfe"><div><h3>Topf 1</h3><ul>${topf(1)}</ul></div><div><h3>Topf 2</h3><ul>${topf(2)}</ul></div></div>
+      ${wahlen ? `<h3 style="margin-top:1rem">Wahl bei zwei qualifizierten Vereinen</h3><p class="small muted">Wer bis zur Auslosung nicht wählt, spielt mit dem höher platzierten Verein, bei Gleichstand mit dem aus dem ersten Ligasystem.</p><table class="adm"><tbody>${wahlen}</tbody></table>` : ''}
+      ${adm.cl.status === 'qualifikation' ? '<p style="margin-top:1rem"><button class="secondary" data-act="adm-cldraw">Jetzt auslosen</button> <span class="small muted">Offene Wahlen entscheidet dann die Automatik.</span></p>' : ''}
+      ${runden ? `<h3 style="margin-top:1rem">Runden</h3><table class="adm"><tbody>${runden}</tbody></table>` : ''}`;
+  }
+
+  // Supercup
+  const sc = (scs || []).map(x => {
+    const vorbei = new Date(x.deadline).getTime() <= jetzt;
+    return `<tr><td>${esc(x.system)}<br><span class="small">${name(x.home)} gegen ${name(x.away)}</span></td><td>${esc(deadlineText(x.deadline))}<br><span class="small muted">${x.evaluated ? `ausgewertet, ${x.home_goals}:${x.away_goals}` : vorbei ? 'Abgabeschluss vorbei' : 'offen'}</span></td>
+      <td class="num">${x.evaluated ? '' : verschieben('scmove', x.id, x.deadline)}${!x.evaluated && vorbei ? `<button class="primary" data-act="adm-sceval" data-id="${x.id}">Jetzt auswerten</button>` : ''}</td></tr>`;
+  }).join('');
+
+  // KI-Pool
+  const ep = S.editPool === 'neu' ? {} : (pool || []).find(c => c.id === S.editPool);
+  const poolForm = ep ? `<form class="stack wb-pool" data-submit="poolsave" data-id="${ep.id || ''}" style="margin-top:1rem">
+      <h3>${ep.id ? esc(ep.name) + ' bearbeiten' : 'Neuer Pool-Verein'}</h3>
+      <div class="row"><label>Name<input type="text" name="name" required maxlength="40" value="${esc(ep.name || '')}"></label><label>Kürzel<input type="text" name="short" required maxlength="4" style="width:5rem" value="${esc(ep.short_name || '')}"></label></div>
+      <div class="row"><label>Spitzname ohne Artikel<input type="text" name="nick" maxlength="30" value="${esc(ep.nick || '')}" placeholder="z. B. Königlichen"></label>
+        <label>Artikel<select name="genus">${[['pl', 'die (Mehrzahl)'], ['m', 'der'], ['f', 'die (Einzahl)'], ['n', 'das']].map(([v, l]) => `<option value="${v}"${(ep.nick_genus || 'pl') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <div class="row"><label class="farbe">Farbe 1<input type="color" name="c1" value="${(ep.colors || [])[0] || '#1f5b3a'}"></label><label class="farbe">Farbe 2<input type="color" name="c2" value="${(ep.colors || [])[1] || '#ffffff'}"></label>
+        <label><input type="checkbox" name="active"${ep.id && !ep.active ? '' : ' checked'}> im Pool aktiv</label></div>
+      <div class="row"><button class="primary" type="submit">Speichern</button><button class="link" type="button" data-act="pooledit" data-id="">Abbrechen</button></div></form>` : '';
+  const poolListe = (pool || []).map(c => `<tr><td>${crest(c)} ${esc(c.name)}<br><span class="small muted">${esc(c.short_name)}${c.nick ? ', ' + esc(nickForm(c, 'n')) : ''}</span></td><td class="small">${c.active ? 'aktiv' : '<span class="muted">pausiert</span>'}</td><td class="num"><button class="link" data-act="pooledit" data-id="${c.id}">Bearbeiten</button></td></tr>`).join('');
+
+  return `<div class="box"><h2>Champions League</h2>${cl}</div>
+    <div class="box"><h2>Supercup</h2>${sc ? `<p>Der Supercup wird um 20 Uhr am Abgabetag ausgewertet.</p><table class="adm"><tbody>${sc}</tbody></table>` : '<p class="muted">Noch kein Supercup. Er wird beim Start der Spielzeit angelegt.</p>'}</div>
+    <div class="box"><h2>KI-Pool</h2><p>Aus diesen Vereinen werden die freien Plätze der Champions League aufgefüllt. Pausierte Vereine werden nicht gezogen, ihre Ergebnisse und Titel bleiben erhalten.</p>
+      <table class="adm"><tbody>${poolListe}</tbody></table>
+      ${ep ? poolForm : '<p style="margin-top:.75rem"><button class="secondary" data-act="pooledit" data-id="neu">Neuer Pool-Verein</button></p>'}</div>`;
 }
 const ligaWahl = fd => { const v = fd.get('league'); return v ? v : (!S.profile.is_admin && S.season ? S.season.league_id : null); };
 async function antraegeHtml() {
@@ -1772,9 +1851,9 @@ async function viewAdmin() {
       return `<div class="view-head"><h1>Verwaltung</h1></div>${empty('Wähle deine Liga', 'Du bist Liga-Admin der ' + S.leagues.filter(l => l.manage).map(l => l.league_name).join(', ') + '. Wähle oben eine Saison dieser Liga.')}`;
     }
   }
-  if (haupt && (S.adminTab === 'spielzeit' || S.adminTab === 'ligen')) {
+  if (haupt && ['spielzeit', 'ligen', 'wettbewerbe'].includes(S.adminTab)) {
     const t0 = S.adminTab;
-    return `<div class="view-head"><h1>Verwaltung</h1></div>${adminNav(t0, adminTabs(s0))}<div class="admin-grid">${t0 === 'spielzeit' ? await spielzeitHtml() : await ligenHtml()}</div>`;
+    return `<div class="view-head"><h1>Verwaltung</h1></div>${adminNav(t0, adminTabs(s0))}<div class="admin-grid">${t0 === 'spielzeit' ? await spielzeitHtml() : t0 === 'ligen' ? await ligenHtml() : await wettbewerbeAdminHtml()}</div>`;
   }
   const s = S.season;
   const neueSaison = `<div class="box"><h2>Neue Saison</h2><p>Lege eine Saison an, nimm die Vereine auf, erstelle den Spielplan und starte sie.</p>
@@ -2405,6 +2484,20 @@ document.addEventListener('click', async ev => {
   if (a === 'chatkanal') { S.chatKanal = el.dataset.k; return render(); }
   if (a === 'resetplan') return act(el, async () => { await api.rpc('admin_reset_schedule', { p_season: el.dataset.season }); }, 'Spielplan zurückgesetzt.');
   if (a === 'ligaadminweg') return act(el, async () => { await api.rpc('admin_set_league_admin', { p_league: el.dataset.league, p_user: el.dataset.user, p_on: false }); await reloadBase(); }, 'Liga-Admin entfernt.');
+  if (a === 'pooledit') { S.editPool = el.dataset.id || null; return render(); }
+  if (a === 'adm-clwahl') return act(el, () => api.rpc('admin_cl_choose', { p_user: el.dataset.user, p_keep: el.dataset.club }), 'Wahl gespeichert.');
+  if (a === 'adm-cldraw') {
+    if (!confirm('Viertelfinale jetzt auslosen? Offene Wahlen entscheidet die Automatik, die Paarungen stehen danach fest.')) return;
+    return act(el, () => api.rpc('admin_cl_draw'), 'Viertelfinale ausgelost.');
+  }
+  if (a === 'adm-cleval') {
+    if (!confirm(`${el.dataset.name} jetzt auswerten? Ergebnisse und Budgets werden endgültig gebucht.`)) return;
+    return act(el, () => api.rpc('admin_cl_evaluate', { p_round: el.dataset.id }), 'Runde ausgewertet.');
+  }
+  if (a === 'adm-sceval') {
+    if (!confirm('Supercup jetzt auswerten? Das Ergebnis wird endgültig gebucht.')) return;
+    return act(el, () => api.rpc('admin_supercup_evaluate', { p_supercup: el.dataset.id }), 'Supercup ausgewertet.');
+  }
   if (a === 'clwahl') return act(el, async () => { await api.rpc('cl_choose', { p_keep: el.dataset.club }); }, 'Gespeichert. Dieser Verein spielt in der Champions League.');
   if (a === 'taktikzufall') {
     const form = el.closest('form');
@@ -2689,6 +2782,15 @@ document.addEventListener('submit', async ev => {
   if (t === 'secondclub') {
     const short = String(fd.get('short') || '').trim().toUpperCase();
     return act(btn, () => api.rpc('request_second_club', { p_name: String(fd.get('name')).trim(), p_short: short, p_colors: [fd.get('color')], p_system: fd.get('system') }), 'Antrag gestellt. Der Administrator entscheidet.');
+  }
+  if (t === 'clmove') return act(btn, () => api.rpc('admin_move_cl_round', { p_round: f.dataset.id, p_deadline: berlinToIso(fd.get('dl') + 'T20:00') }), 'Runde verschoben.');
+  if (t === 'scmove') return act(btn, () => api.rpc('admin_move_supercup', { p_supercup: f.dataset.id, p_deadline: berlinToIso(fd.get('dl') + 'T20:00') }), 'Supercup verschoben.');
+  if (t === 'poolsave') {
+    return act(btn, async () => {
+      await api.rpc('admin_ki_pool_save', { p_club: f.dataset.id || null, p_name: String(fd.get('name')).trim(), p_short: String(fd.get('short')).trim(),
+        p_colors: [fd.get('c1'), fd.get('c2')], p_nick: String(fd.get('nick') || '').trim().replace(/^(der|die|das)\s+/i, ''), p_genus: fd.get('genus'), p_active: !!fd.get('active') });
+      S.editPool = null; await reloadBase();
+    }, 'Pool-Verein gespeichert.');
   }
   if (t === 'cl') {
     let sh = null, dv = null, g = '';
