@@ -438,10 +438,11 @@ begin
       format('Supercup gegen %s: Du hast noch keine Aufstellung abgegeben.', r.opp_name), './#supercup');
     v_n := v_n + 1;
   end loop;
-  -- Offene CL-Wahl: täglich erinnern, bis gewählt oder ausgelost ist
+  -- Offene CL-Wahl: wie Liga und Pokal nur am Tag der Entscheidung (Auslosung 3 Tage vor dem Viertelfinale), falls noch nicht gewählt
   for r in select ch.cl_id, ch.user_id from public.cl_choices ch join public.champions_leagues c on c.id = ch.cl_id and c.status = 'qualifikation'
-            where ch.status = 'offen' loop
-    perform public._push_add(r.user_id, 'erinnerung', 'clwahl:' || r.cl_id || ':' || v_today, 'Champions League: Bitte wählen',
+             join public.cl_rounds q on q.cl_id = c.id and q.number = 1
+            where ch.status = 'offen' and ((q.deadline - interval '3 days') at time zone 'Europe/Berlin')::date = v_today loop
+    perform public._push_add(r.user_id, 'erinnerung', 'clwahl:' || r.cl_id, 'Champions League: Wahl bis 20 Uhr',
       'Du hast dich mit zwei Vereinen qualifiziert. Wähle unter „Mein Verein“, welcher antritt. Sonst spielt der höher platzierte.', './#verein');
     v_n := v_n + 1;
   end loop;

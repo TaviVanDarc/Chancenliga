@@ -70,12 +70,19 @@ begin
   insert into public.periods (name, status) values ('CL-ERINNERUNG', 'beendet') returning id into p;
   insert into public.champions_leagues (period_id, status) values (p, 'qualifikation') returning id into v_cl;
   insert into public.cl_choices (cl_id, user_id) values (v_cl, t.u('bmg'));
+  -- Viertelfinale in 5 Tagen: Entscheidung erst in 2 Tagen, also heute keine Erinnerung
+  insert into public.cl_rounds (cl_id, number, name, stage, leg, deadline) values (v_cl, 1, 'Viertelfinale, Hinspiel', 'viertelfinale', 1, now() + interval '5 days');
   perform public._push_reminder(true);
-  perform t.check('Z12 Erinnerung an die offene CL-Wahl',
-    exists (select 1 from public.push_queue where user_id = t.u('bmg') and kind = 'erinnerung' and ref like 'clwahl:' || v_cl || '%'));
+  perform t.check('Z12 keine Erinnerung vor dem Entscheidungstag',
+    not exists (select 1 from public.push_queue where user_id = t.u('bmg') and ref = 'clwahl:' || v_cl));
+  -- Entscheidung heute (Viertelfinale in 3 Tagen)
+  update public.cl_rounds set deadline = ((date_trunc('day', now() at time zone 'Europe/Berlin') + interval '3 days 20 hours') at time zone 'Europe/Berlin') where cl_id = v_cl;
   perform public._push_reminder(true);
-  perform t.check('Z13 am selben Tag nur einmal',
-    (select count(*) from public.push_queue where user_id = t.u('bmg') and ref like 'clwahl:' || v_cl || '%') = 1);
+  perform t.check('Z13 Erinnerung am Tag der Entscheidung, nur einmal',
+    (select count(*) from public.push_queue where user_id = t.u('bmg') and kind = 'erinnerung' and ref = 'clwahl:' || v_cl) = 1);
+  perform public._push_reminder(true);
+  perform t.check('Z13a auch bei zweitem Lauf nur eine',
+    (select count(*) from public.push_queue where user_id = t.u('bmg') and ref = 'clwahl:' || v_cl) = 1);
   update public.champions_leagues set status = 'beendet' where id = v_cl;
   delete from public.cl_choices where cl_id = v_cl;
 
