@@ -44,6 +44,23 @@ window.CHANCENLIGA_TEST_API = (() => {
 
 
 
+
+def pokal_oeffnen(page):
+    """1.5: Reiter Pokal. Ab 2.0: Reiter Wettbewerbe, dann Unterreiter Pokal."""
+    nav = page.locator('#bar nav')
+    nav.get_by_role('button', name='Zeitung').wait_for()
+    nav.get_by_role('button', name=re.compile('^(Wettbewerbe|Pokal)$')).first.wait_for()
+    if nav.get_by_role('button', name='Wettbewerbe').count():
+        nav.get_by_role('button', name='Wettbewerbe').click()
+        page.locator('h1').first.wait_for()
+        expect(page.locator('#app h1')).not_to_have_text('')
+        sub = page.locator('.wb-nav').get_by_role('button', name='Pokal')
+        if sub.count():
+            sub.click()
+            expect(page.locator('#app h1')).to_contain_text('Pokal')
+    else:
+        nav.get_by_role('button', name='Pokal').click()
+
 def konto(page, was):
     """Benachrichtigungen/Passwort öffnen: ab 1.0 Knopfleiste unter dem Vereinsbanner, vorher zugeklappte Kästen."""
     page.locator('.konto-leiste, .pw-box').first.wait_for()
@@ -495,7 +512,7 @@ with sync_playwright() as p:
 
     adm.get_by_role('button', name='Info').click()
     expect(adm.get_by_role('heading', name='So funktioniert die Chancenliga')).to_be_visible()
-    if os.environ.get('EXPECT_VERSION') == '1.5':
+    if os.environ.get('EXPECT_VERSION') in ('1.5', '2.0'):
         for h in ['Dein Einstieg', 'Liga', 'Pokal', 'Ligen, Auf- und Abstieg', 'Zweiter Verein']:
             expect(adm.get_by_role('heading', name=h, exact=True)).to_be_visible()
         adm.get_by_text('Alle Pokal-Regeln').click()
@@ -902,7 +919,7 @@ with sync_playwright() as p:
         step('Admin-Hinweise zusätzlich an ein Spielkonto: einstellen, Spieler sieht Schalter, keine Verwaltung, wieder entfernen')
 
     # ===== 1.5: Ligen, Spielzeit, Pokal, Liga-Admin, Liga-Chat =====
-    if os.environ.get('EXPECT_VERSION') == '1.5':
+    if os.environ.get('EXPECT_VERSION') in ('1.5', '2.0'):
         # Ausgangslage: Saison vorbei, genau 8 angemeldete Vereine (kein Freilos, keine KI)
         psql("update public.seasons set status = 'beendet' where status <> 'beendet'")
         psql("update public.periods set status = 'beendet' where status <> 'beendet'")
@@ -944,7 +961,7 @@ with sync_playwright() as p:
 
         # Pokal-Abgabe als Manager
         mgr.reload()
-        mgr.locator('#bar nav').get_by_role('button', name='Pokal').click()
+        pokal_oeffnen(mgr)
         expect(mgr.locator('h1')).to_contain_text('Pokal')
         mgr.get_by_label('Chancen für dieses Spiel').fill('2')
         mgr.get_by_text('Elfmeterschießen festlegen').click()
@@ -959,11 +976,54 @@ with sync_playwright() as p:
         psql(f"update public.cup_rounds set deadline = now() - interval '1 minute' where id = '{rid}'")
         psql(f"select public._cup_evaluate_round('{rid}')")
         mgr.reload()
-        mgr.locator('#bar nav').get_by_role('button', name='Pokal').click()
+        pokal_oeffnen(mgr)
         expect(mgr.locator('.pokal-runde').first).to_contain_text('ausgewertet')
         expect(mgr.locator('.pokal-spiel .erg').first).not_to_have_text('–:–')
         mgr.screenshot(path=f'{OUT}/53_pokal_ergebnis.png', full_page=True)
         step('Pokal: Abgabe mit Chancen, 10 Elfmetern, Torwartsprüngen und Schätzzahl; nach der Auswertung Ergebnisse und Berichte')
+
+        if os.environ.get('EXPECT_VERSION') == '2.0':
+            # Supercup: BMG als Meister einsetzen, damit der Manager spielt
+            sc = psql("select id from public.supercups order by deadline desc limit 1")
+            assert sc, 'kein Supercup angelegt'
+            psql(f"update public.supercups set home_club_id = (select id from public.clubs where short_name = 'BMG'), deadline = now() + interval '2 days' where id = '{sc}'")
+            psql(f"update public.supercups set away_club_id = (select id from public.clubs where short_name = 'S04') where id = '{sc}' and away_club_id = home_club_id")
+            mgr.reload()
+            mgr.locator('#bar nav').get_by_role('button', name='Zeitung').click()
+            expect(mgr.locator('#bar nav .tab.on')).to_have_text('Zeitung')
+            expect(mgr.locator('#app')).not_to_contain_text('Lädt')
+            mgr.locator('#bar nav').get_by_role('button', name='Wettbewerbe').click()
+            expect(mgr.locator('#app h1')).to_have_text('Supercup')
+            expect(mgr.locator('.wb-nav').get_by_role('button', name='Pokal')).to_be_visible()
+            expect(mgr.locator('.sc-legende')).to_contain_text('Manndeckung stoppt Flügel und Mitte')
+            mgr.get_by_role('button', name='Supercup-Aufstellung speichern').click()
+            toast(mgr, 'Bitte alle 7 Angriffe')
+            for i in range(1, 8):
+                mgr.locator(f'label[for="a{i}F"]').click()
+                mgr.locator(f'label[for="d{i}D"]').click()
+            mgr.get_by_label(re.compile('Elfmeter-Joker')).check()
+            mgr.get_by_text('Elfmeterschießen festlegen').click()
+            mgr.get_by_role('button', name='Leere Felder zufällig füllen').last.click()
+            mgr.get_by_label(re.compile('^Schätzzahl')).fill('7,5')
+            mgr.screenshot(path=f'{OUT}/60_supercup_abgabe.png', full_page=True)
+            mgr.get_by_role('button', name='Supercup-Aufstellung speichern').click()
+            toast(mgr, 'Supercup-Aufstellung gespeichert')
+            row = psql(f"select attacks || '|' || defenses || '|' || joker || '|' || length(shots) || '|' || guess from public.supercup_submissions where supercup_id = '{sc}' and club_id = (select id from public.clubs where short_name = 'BMG')")
+            assert row == 'FFFFFFF|DDDDDDD|true|10|7.50', row
+            psql(f"insert into public.supercup_submissions (supercup_id, club_id, attacks, defenses) select id, away_club_id, 'MMMMMMM', 'RRRRRRR' from public.supercups where id = '{sc}'")
+            psql(f"update public.supercups set deadline = now() - interval '1 minute' where id = '{sc}'")
+            psql(f"select public._supercup_evaluate('{sc}')")
+            assert psql(f"select home_goals >= 7 and away_goals = 0 from public.supercups where id = '{sc}'") == 't'
+            mgr.reload()
+            mgr.locator('#bar nav').get_by_role('button', name='Zeitung').wait_for()
+            mgr.locator('#bar nav').get_by_role('button', name='Wettbewerbe').click()
+            mgr.locator('.wb-nav').get_by_role('button', name='Supercup').click()
+            expect(mgr.locator('.sc-karte .erg')).not_to_have_text('–:–')
+            expect(mgr.locator('.sc-bericht h3')).not_to_be_empty()
+            mgr.get_by_text('Spielverlauf').click()
+            expect(mgr.locator('.sc-tab tbody tr')).to_have_count(8)
+            mgr.screenshot(path=f'{OUT}/61_supercup_ergebnis.png', full_page=True)
+            step('Supercup: Reiter Wettbewerbe öffnet den Supercup, Aufstellung mit 7+7, Joker, Elfmeter und Schätzzahl; Ergebnis mit Bericht und Spielverlauf')
 
         # Liga-Chat erscheint mit zwei Ligen
         mgr.locator('#bar nav').get_by_role('button', name='Chat').click()

@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 DB = sys.argv[1] if len(sys.argv) > 1 else 't3'
 WEBROOT = sys.argv[2] if len(sys.argv) > 2 else '.'
 SRF = {'chat_list', 'my_club_request', 'admin_club_requests', 'admin_feedback', 'league_table', 'champions', 'eternal_table', 'league_table_at', 'comments_list', 'admin_members', 'my_interviews', 'admin_interviews', 'leagues_overview', 'admin_league_admins', 'my_admin_leagues'}
-JSONF = {'polls_feed', 'admin_interview_catalog', 'meistertipp_result', 'push_status', 'admin_push_cc_get', 'push_admin_cc_active', 'cup_overview', 'my_cup', 'league_chat_enabled', 'admin_prepare_period', 'admin_plan_period', 'admin_leagues', 'admin_period_overview'}
+JSONF = {'polls_feed', 'admin_interview_catalog', 'meistertipp_result', 'push_status', 'admin_push_cc_get', 'push_admin_cc_active', 'cup_overview', 'my_cup', 'league_chat_enabled', 'admin_prepare_period', 'admin_plan_period', 'admin_leagues', 'admin_period_overview', 'supercup_overview', 'my_supercup', 'supercup_reports', 'cl_overview', 'my_cl', 'cl_reports', 'my_cl_choice', 'admin_cl_overview', 'admin_ki_pool', 'supercup_titles'}
 STORE = '/tmp/cl_storage'
 NAME = re.compile(r'^[a-z_][a-z0-9_]*$')
 COLS = re.compile(r'^[a-z_,]+$')
