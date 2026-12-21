@@ -174,6 +174,21 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 /* Pokal */
 .pokal-runde { margin-top: 1.4rem; }
 .wb-nav { margin: 0 0 .8rem; }
+.cl-toepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.cl-toepfe ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+.cl-baum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+@media (max-width: 820px) { .cl-baum { grid-template-columns: 1fr; } }
+.cl-stufe h2 { margin-top: 0; }
+.cl-paarung { background: var(--weiss); border: 1px solid var(--linie); border-radius: 8px; padding: .6rem .75rem; margin-bottom: .6rem; }
+.cl-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .4rem; align-items: center; }
+.cl-teams span:first-child { text-align: right; }
+.cl-teams .sieger { font-weight: 700; }
+.cl-gesamt { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3rem; text-align: center; }
+.cl-legs { list-style: none; margin: .35rem 0 0; padding: 0; font-size: .85rem; color: var(--grau); }
+.cl-hinspiel { background: var(--kreide); border-left: 4px solid var(--gelb); padding: .45rem .75rem; border-radius: 0 6px 6px 0; }
+.cl-termine { margin-top: .8rem; }
+.cl-bericht summary { cursor: pointer; font-weight: 600; }
+.cl-sieger h2 { margin: 0; }
 .sc-legende { background: var(--kreide); border-left: 4px solid var(--gelb); padding: .5rem .8rem; border-radius: 0 6px 6px 0; font-size: .92rem; }
 .sc-kopf, .sc-zeile { display: grid; grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: center; }
 .sc-kopf { font-size: .8rem; color: var(--grau); font-weight: 600; }
@@ -2131,8 +2146,76 @@ async function viewSupercup() {
   return `${wbNav('supercup')}<div class="view-head"><h1>Supercup</h1></div>${form}${karten}`;
 }
 
+const CL_QUELLE = { meister: 'Meister', pokalsieger: 'Pokalsieger', pokalfinalist: 'Pokalfinalist', vizemeister: 'Vizemeister', tabelle: 'Tabelle', nachruecker: 'Nachrücker', gast: 'International' };
+const CL_STUFE = { viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', finale: 'Finale' };
 async function viewCL() {
-  return wbNav('cl') + '<div class="view-head"><h1>Champions League</h1></div>' + empty('Kommt gleich', 'Die Ansicht der Champions League wird gerade gebaut.');
+  const [ov, mine, wahl, reps] = await Promise.all([
+    api.rpc('cl_overview').catch(() => null),
+    S.actClub ? api.rpc('my_cl', { p_club: S.actClub }).catch(() => null) : null,
+    api.rpc('my_cl_choice').catch(() => null),
+    api.rpc('cl_reports').catch(() => []),
+  ]);
+  S.clOv = ov;
+  const kopf = `${wbNav('cl')}<div class="view-head"><h1>Champions League</h1>${ov && ov.cl ? `<span class="muted">${esc(ov.cl.period || '')}</span>` : ''}</div>`;
+  if (!ov || !ov.cl) return kopf + empty('Noch keine Champions League', 'Sie startet mit der neuen Spielzeit: Meister und Pokalsieger jedes Ligasystems, aufgefüllt mit internationalen Gästen.');
+  const name = id => S.clubById[id] ? esc(S.clubById[id].name) : '?';
+  const rounds = ov.rounds || [], ties = ov.ties || [];
+  const matchesOf = tid => rounds.flatMap(r => r.matches.filter(m => m.tie_id === tid).map(m => ({ ...m, round: r })));
+
+  const sieger = ov.cl.winner_club_id ? `<div class="box cl-sieger"><h2>Champions-League-Sieger: ${name(ov.cl.winner_club_id)}</h2></div>` : '';
+  const wahlBox = wahl && wahl.clubs && wahl.clubs.length > 1 ? `<div class="box"><h2>Wähle deinen Verein</h2>
+    <p>Du hast dich mit zwei Vereinen qualifiziert, antreten darf nur einer. Für den anderen rückt der Nächste seiner Tabelle nach. Wählst du bis zur Auslosung nicht, spielt der höher platzierte.</p>
+    <p>${wahl.clubs.map(c => `<button class="primary" data-act="clwahl" data-club="${c.club_id}">${esc(c.name)} spielt</button>`).join(' ')}</p></div>` : '';
+
+  let form = '';
+  if (mine && mine.next) {
+    const n = mine.next, sub = n.mine || {};
+    const offen = new Date(n.deadline) > new Date();
+    form = `<div class="box" id="cl-abgabe"><h2>${esc(n.round)} gegen ${name(n.opponent)} <span class="small muted">${n.home ? 'zu Hause' : 'auswärts'}</span></h2>
+      <p>Abgabe bis ${esc(deadlineText(n.deadline))}. In der Champions League hast du noch <strong>${mine.budget}</strong> von ${mine.start_budget} Chancen${sub.chances != null ? ` (dazu deine ${sub.chances} schon eingetragenen)` : ''}. Siege bringen keine Chancen zurück. Deine Abgabe bleibt bis zur Auswertung geheim.</p>
+      ${n.first_leg ? `<p class="cl-hinspiel">Hinspiel: <strong>${n.first_leg.own}:${n.first_leg.opp}</strong> aus deiner Sicht. Es zählt die Summe aus beiden Spielen, Auswärtstore zählen nicht doppelt.</p>` : ''}
+      ${offen ? `<form class="stack" data-submit="cl" data-match="${n.match_id}" data-pen="${n.penalties ? 1 : 0}">
+        <label>Chancen für dieses Spiel<input type="number" name="chances" min="0" max="${mine.budget + (sub.chances || 0)}" value="${sub.chances ?? 0}" required style="max-width:8rem"></label>
+        ${n.penalties ? `<details${sub.shots ? ' open' : ''}><summary>Elfmeterschießen festlegen (für den Fall eines Gleichstands${n.stage === 'finale' ? '' : ' nach beiden Spielen'})</summary>
+          <p class="small muted">Dein Schuss Nr. 1 trifft auf den Torwartsprung Nr. 1 des Gegners. Springt der Torwart in deine Ecke, ist der Ball gehalten. Ohne Festlegung verschießt du alle, und dein Torwart hält keinen.</p>
+          ${elfZeilen(sub)}
+          <p><button class="link small" type="button" data-act="elfzufall">Leere Felder zufällig füllen</button></p>
+        </details>
+        <label>Schätzzahl (1,00 bis 50,00), falls auch das Elfmeterschießen keinen Sieger hat<input type="text" inputmode="decimal" name="guess" value="${sub.guess != null ? zahl(sub.guess) : ''}" placeholder="z. B. 23,45" style="max-width:10rem"></label>`
+        : '<p class="small muted">Elfmeter und Schätzzahl gibst du erst im Rückspiel ab.</p>'}
+        <div><button class="primary" type="submit">CL-Abgabe speichern</button></div>
+      </form>` : '<p class="muted">Der Abgabeschluss ist vorbei, die Runde wird gleich ausgewertet.</p>'}</div>`;
+  } else if (mine && mine.out_round) {
+    form = `<div class="box"><h2>Ausgeschieden</h2><p>Für dich ist die Champions League in dieser Saison vorbei. Die übrigen Spiele kannst du hier verfolgen.</p></div>`;
+  }
+
+  let inhalt = '';
+  if (ov.cl.status === 'qualifikation') {
+    const r1 = rounds.find(r => r.number === 1);
+    const los = r1 ? new Date(new Date(r1.deadline).getTime() - 3 * 864e5) : null;
+    const topf = p => (ov.clubs || []).filter(c => c.pot === p).map(c => `<li>${name(c.club_id)} <span class="small muted">${CL_QUELLE[c.source] || ''}</span></li>`).join('');
+    inhalt = `<div class="box"><h2>Lostöpfe</h2><p>Im Viertelfinale trifft immer ein Verein aus Topf 1 auf einen aus Topf 2.${los ? ` Ausgelost wird am ${esc(deadlineText(los.toISOString()))}.` : ''}</p>
+      <div class="cl-toepfe"><div><h3>Topf 1</h3><ul>${topf(1)}</ul></div><div><h3>Topf 2</h3><ul>${topf(2)}</ul></div></div></div>`;
+  } else {
+    const spalten = ['viertelfinale', 'halbfinale', 'finale'].map(st => {
+      const tt = ties.filter(t => t.stage === st);
+      const karten = tt.map(t => {
+        const ms = matchesOf(t.id).sort((a, b) => a.round.number - b.round.number);
+        const tore = id => ms.reduce((acc, m) => acc + ((m.home === id ? m.home_goals : m.away_goals) || 0), 0);
+        const fertig = !!t.winner;
+        const legs = ms.map(m => `<li>${m.round.leg === 1 ? 'Hinspiel' : m.round.leg === 2 ? 'Rückspiel' : 'Finale'}: ${m.round.evaluated ? `${name(m.home)} ${m.home_goals}:${m.away_goals} ${name(m.away)}` : `${name(m.home)} – ${name(m.away)} <span class="muted">(${esc(deadlineText(m.round.deadline))})</span>`}</li>`).join('');
+        const wie = !fertig ? '' : t.decided_by === 'regulaer' ? '' : t.decided_by === 'elfmeter' ? `i. E. ${t.pen_a}:${t.pen_b}` : (ENTSCHIEDEN[t.decided_by] || '');
+        const gesamt = ms.some(m => m.round.evaluated) && st !== 'finale' ? `<span class="cl-gesamt">${tore(t.a)}:${tore(t.b)}</span>` : (st === 'finale' && ms[0] && ms[0].round.evaluated ? `<span class="cl-gesamt">${tore(t.a)}:${tore(t.b)}</span>` : '');
+        return `<div class="cl-paarung"><div class="cl-teams"><span class="${t.winner === t.a ? 'sieger' : ''}">${name(t.a)}</span>${gesamt}<span class="${t.winner === t.b ? 'sieger' : ''}">${name(t.b)}</span></div>
+          ${wie ? `<p class="small muted">${esc(wie)}</p>` : ''}<ul class="cl-legs">${legs}</ul></div>`;
+      }).join('') || '<p class="small muted">Wird nach der vorigen Runde ausgelost.</p>';
+      return `<section class="cl-stufe"><h2>${CL_STUFE[st]}</h2>${karten}</section>`;
+    }).join('');
+    inhalt = `<div class="cl-baum">${spalten}</div>`;
+  }
+  const termine = rounds.length ? `<p class="small muted cl-termine">Termine: ${rounds.map(r => `${esc(r.name)} ${esc(new Date(r.deadline).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }))}`).join(' · ')}</p>` : '';
+  const berichte = (reps || []).length ? `<section class="box"><h2>Berichte</h2>${reps.map(r => `<details class="cl-bericht"><summary>${esc(r.headline)} <span class="small muted">${esc(r.round)}</span></summary><p>${esc(r.body)}</p></details>`).join('')}</section>` : '';
+  return kopf + sieger + wahlBox + form + inhalt + termine + berichte;
 }
 async function viewPokal() {
   if (!S.cups.length) return wbNav('pokal') + empty('Noch kein Pokal', 'Der Pokal startet mit der neuen Saison.');
@@ -2253,6 +2336,7 @@ document.addEventListener('click', async ev => {
   if (a === 'chatkanal') { S.chatKanal = el.dataset.k; return render(); }
   if (a === 'resetplan') return act(el, async () => { await api.rpc('admin_reset_schedule', { p_season: el.dataset.season }); }, 'Spielplan zurückgesetzt.');
   if (a === 'ligaadminweg') return act(el, async () => { await api.rpc('admin_set_league_admin', { p_league: el.dataset.league, p_user: el.dataset.user, p_on: false }); await reloadBase(); }, 'Liga-Admin entfernt.');
+  if (a === 'clwahl') return act(el, async () => { await api.rpc('cl_choose', { p_keep: el.dataset.club }); }, 'Gespeichert. Dieser Verein spielt in der Champions League.');
   if (a === 'taktikzufall') {
     const form = el.closest('form');
     for (const [art, opt] of [['a', ANGRIFF], ['d', ABWEHR]]) for (let i = 1; i <= 7; i++) {
@@ -2536,6 +2620,19 @@ document.addEventListener('submit', async ev => {
   if (t === 'secondclub') {
     const short = String(fd.get('short') || '').trim().toUpperCase();
     return act(btn, () => api.rpc('request_second_club', { p_name: String(fd.get('name')).trim(), p_short: short, p_colors: [fd.get('color')], p_system: fd.get('system') }), 'Antrag gestellt. Der Administrator entscheidet.');
+  }
+  if (t === 'cl') {
+    let sh = null, dv = null, g = '';
+    if (f.dataset.pen === '1') {
+      const reihe = art => { const v = []; for (let i = 1; i <= 10; i++) v.push(fd.get(art + i) || ''); return v; };
+      const voll = v => v.every(x => x) ? v.join('') : v.every(x => !x) ? null : false;
+      sh = voll(reihe('s')); dv = voll(reihe('t'));
+      if (sh === false || dv === false) return toast('Bitte alle 10 Schüsse und alle 10 Torwartsprünge festlegen oder gar keine.', 'err');
+      g = String(fd.get('guess') || '').trim().replace(',', '.');
+      if (g && !/^\d{1,2}(\.\d{1,2})?$/.test(g)) return toast('Die Schätzzahl liegt zwischen 1,00 und 50,00, zum Beispiel 23,45.', 'err');
+    }
+    return act(btn, () => api.rpc('cl_submit', { p_match: f.dataset.match, p_club: S.actClub, p_chances: Number(fd.get('chances')),
+      p_shots: sh, p_dives: dv, p_guess: g ? Number(g) : null }), 'CL-Abgabe gespeichert.');
   }
   if (t === 'supercup') {
     const reihe = (art, n) => { const v = []; for (let i = 1; i <= n; i++) v.push(fd.get(art + i) || ''); return v; };
