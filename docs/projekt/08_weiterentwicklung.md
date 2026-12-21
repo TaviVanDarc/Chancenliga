@@ -129,4 +129,6 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 - Keine Wahl bis zur Auslosung (beschlossen 21.12.2026): `_cl_auto_choose` – höherer Tabellenplatz, bei Gleichstand erstes Ligasystem. Wird vor der Auslosung aufgerufen; Push-Erinnerung kommt mit Teil 5.
 - **Teil 3 (21.12.2026) fertig:** Migration 29 (CL-Spielbetrieb), Tests 47, alle 732 SQL-Tests grün, Klickpfad 1.5 grün. Aktivität im Gleichstand zählt wie im Pokal Liga- und Pokal-Versäumnisse (nicht die CL).
 - **Teil 4 (21.12.2026) fertig:** Migration 30 (Supercup), Tests 48, alle 752 SQL-Tests grün, Klickpfad 1.5 grün. „Aktivität“ zählt seit Andis OK vom 21.12. Liga, Pokal, CL und Supercup zusammen (gilt auch im Pokal).
-- Als Nächstes: Teil 5 Zeitung und Push für CL und Supercup (nach Andis OK), danach die Oberfläche.
+- **Teil 5 (21.12.2026) fertig:** Migration 31 (Zeitung und Push), Tests 49, alle 768 SQL-Tests grün, Klickpfad 1.5 grün. Damit ist der Datenbank-Teil von 2.0 fertig.
+- Vor dem Live-Gang von 2.0: Beispielartikel CL und Supercup an Andi zum Absegnen.
+- Als Nächstes: Oberfläche 2.0 (Reiter CL und Supercup, Abgabeformulare, CL-Wahl unter „Mein Verein“, Verwaltung von KI-Pool, CL und Supercup, Vereinsseite der Pool-Vereine, Pool-Vereine aus Listen heraushalten).

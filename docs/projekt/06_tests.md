@@ -4,7 +4,7 @@
 
 | Ebene | Werkzeug | Umfang | Ergebnis am 16.12.2026 |
 |---|---|---|---|
-| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–30 | **752 bestanden, 0 fehlgeschlagen** |
+| Datenbank (Spielregeln, Rechte, Geheimhaltung) | PostgreSQL 16 lokal + SQL-Testskripte | Migrationen 01–31 | **768 bestanden, 0 fehlgeschlagen** |
 | Web-Push-Verschlüsselung | Node 22, `node`-Test gegen das Rechenbeispiel aus RFC 8291 Anhang A und VAPID-Signaturprüfung | `tests/push/webpush_test.mjs` prüft `supabase/functions/push-senden/webpush.js` | **bestanden** (Ergebnis identisch mit dem RFC) |
 | Datenbank, nur Live-Stand | dasselbe, Migrationen 01–15 | ohne Tests für 0.9.5/0.9.7 | **314 bestanden, 0 fehlgeschlagen** |
 | Oberfläche (Klickpfad) | Playwright/Chromium gegen lokalen Testserver | `vorbereitet/0.9.7/` und `vorbereitet/1.0/` | **49/49 (0.9.7) und 55/55 (1.0)** |
@@ -40,6 +40,7 @@ Jeder Test wurde am 16.12.2026 mit den Skripten in diesem Repository ausgeführt
 | `46_tests_cl_qualifikation.sql` | 2.0 Teil 2 (Q0–Q12, W1–W16): Plätze je Systemgröße, Pokalsieger/-finalist/Dritter, Lostöpfe mit Gästen, einmalige Anlage, ohne Vorsaison keine CL, Wahl bei zwei Vereinen mit Nachrücker, Automatik ohne Wahl, Rechte |
 | `47_tests_cl_spielbetrieb.sql` | 2.0 Teil 3 (C1–C20, G1–G4, P1–P3): Termine, Auslosung nur Admin und Topf gegen Topf, Heimrecht getauscht, Abgaberegeln, Geheimhaltung, KI-Abgaben, Hin- und Rückspiel, Halbfinale frei gelost, Verschieben, Finale und Ende, Gleichstand (Elfmeter, Schätzfrage, Rest-Chancen, keine Auswärtstorregel), Prämie einmalig |
 | `48_tests_supercup.sql` | 2.0 Teil 4 (S1–S18): Teilnehmer je System, Pokalfinalist, Vizemeister ohne Pokal, Mindestvorlauf, Abgaberegeln, Joker mit Buchung, Spielverlauf, 2:0 bei einseitiger Abgabe, Aktivität, Elfmeterschießen, KI, Titel, Rechte |
+| `49_tests_cl_supercup_zeitung.sql` | 2.0 Teil 5 (Z1–Z16): Torbeschreibung, CL-Berichte zu allen Spielen ohne Platzhalter, Hinspiel-/Final-Kategorien, Wende mit Gesamtergebnis, Supercup-Berichte, Lesen für Spieler, Erinnerungen (CL-Wahl einmal täglich, Supercup), Ergebnis-Push |
 | `36_tests_push.sql` | Push (U1–U28): Abo, Einstellungen, Rechte, alle Anlässe, Zusammenfassen von Doppelspieltagen, Versand mit nachgebildetem pg_net/Vault, Entfernen abgelaufener Abos |
 
 Prinzip: Jede Prüfung schreibt eine Zeile in `t.results`. Fehlschläge erscheinen zusätzlich als `NOTICE: FAIL …`. Bricht eine Testdatei mit einem SQL-Fehler ab, zeigt der Runner die `ERROR`-Zeile an (vorher wurde sie verschluckt; erkennbar an einer zu niedrigen Gesamtzahl).
