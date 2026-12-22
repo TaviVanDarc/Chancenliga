@@ -148,6 +148,8 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 .tag.u { background: var(--gelb); color: var(--tinte); }
 .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rot); margin-right: .3rem; vertical-align: .05rem; }
 .dot.ja { background: var(--rasen); }
+.tab.neu, .burger.neu, .chat-seg button.neu { position: relative; }
+.tab.neu::after, .burger.neu::after, .chat-seg button.neu::after { content: ''; position: absolute; top: .2rem; right: .15rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--rot); box-shadow: 0 0 0 2px var(--weiss); }
 
 /* Stecktabelle */
 .steckbrett { background: var(--rasen); border-radius: 8px; padding: .6rem; box-shadow: inset 0 0 0 4px var(--rasen-dk); overflow-x: auto; }
@@ -747,6 +749,8 @@ function renderBar() {
     <nav aria-label="Bereiche">${tabs.map(([v, l]) => `<button class="tab${S.view === v ? ' on' : ''}" data-act="nav" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}>${l}</button>`).join('')}${appKnopf}</nav>
     <div class="who">${seasonPart}<span>${esc(S.profile ? S.profile.display_name : '')}</span><button class="link" data-act="logout">Abmelden</button></div>
   </div><div class="scrim" data-act="menuclose"></div>`;
+  chatPunkte();
+  if (Date.now() - (S.chatGeprueft || 0) > 60000) { S.chatGeprueft = Date.now(); setTimeout(chatPruefen, 0); }
 }
 
 // ---------- Anmeldung ----------
@@ -795,7 +799,7 @@ async function viewVerein() {
   // ohne Verein (z. B. Admin ohne Verein): klassische Kästen unten
   const rest = S.klShown ? '' : `<section><details class="pw-box"><summary>Benachrichtigungen${S.kl.push.an ? ' · an' : ''}</summary><div style="margin-top:.7rem">${S.kl.push.html}</div></details></section>
     <section><details class="pw-box"><summary>Passwort ändern</summary><div style="margin-top:.7rem">${S.kl.pw}</div></details></section>`;
-  return inhalt + rest + feedbackBox();
+  return inhalt + rest + (S.klShown ? '' : feedbackBox());
 }
 function kontoLeiste(c) {
   S.klShown = true;
@@ -803,11 +807,18 @@ function kontoLeiste(c) {
   return `<div class="konto-leiste">
     <button class="kl-btn ${an ? 'an' : 'aus'}" data-act="kl" data-k="push" aria-expanded="${o === 'push'}" aria-controls="kl-push">🔔 <span class="lang">Benachrichtigungen ${an ? 'an' : 'aus'}</span><span class="kurz">Push ${an ? 'an' : 'aus'}</span></button>
     <button class="kl-btn" data-act="kl" data-k="pw" aria-expanded="${o === 'pw'}" aria-controls="kl-pw"><span class="lang">Passwort ändern</span><span class="kurz">Passwort</span></button>
+    <button class="kl-btn" data-act="kl" data-k="fb" aria-expanded="${o === 'fb'}" aria-controls="kl-fb"><span class="lang">Rückmeldung an die Ligaleitung</span><span class="kurz">Rückmeldung</span></button>
     <label class="kl-btn"><span class="lang">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'}</span><span class="kurz">Logo</span><input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}" aria-label="${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)"></label>
   </div>
   <div class="kl-panel" id="kl-push"${o === 'push' ? '' : ' hidden'}>${S.kl.push.html}</div>
-  <div class="kl-panel" id="kl-pw"${o === 'pw' ? '' : ' hidden'}>${S.kl.pw}</div>`;
+  <div class="kl-panel" id="kl-pw"${o === 'pw' ? '' : ' hidden'}>${S.kl.pw}</div>
+  <div class="kl-panel" id="kl-fb"${o === 'fb' ? '' : ' hidden'}>${fbPanel()}</div>`;
 }
+const fbPanel = () => `<form class="stack" data-submit="feedback" style="max-width:36rem">
+    <label>Was fällt dir auf, was wünschst du dir?<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
+    <p class="small muted" style="margin:0">Das liest nur der Administrator.</p>
+    <div><button class="primary" type="submit">Abschicken</button></div>
+  </form>`;
 const feedbackBox = () => `<section><details class="pw-box"${S.fbOpen ? ' open' : ''}><summary>Rückmeldung an die Ligaleitung</summary>
   <form class="stack" data-submit="feedback" style="max-width:36rem;margin-top:.7rem">
     <label>Was fällt dir auf, was wünschst du dir?<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
@@ -1446,7 +1457,7 @@ function viewInfo() {
 }
 
 // ---------- Version (klein in der Leiste) ----------
-const VERSION = '1.0';
+const VERSION = '1.0.2';
 
 // ---------- Verwaltung ----------
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1769,12 +1780,41 @@ async function viewChat() {
   if (!S.chatKanal || (S.chatKanal === 'liga' && !darfLiga())) S.chatKanal = darfLiga() ? 'liga' : 'welt';
   const ch = S.chatKanal;
   const msgs = await api.rpc('chat_list', { p_channel: ch, p_limit: 100 }) || [];
+  chatGelesen(ch, msgs); setTimeout(chatPruefen, 0);
   return `<div class="view-head"><h1>Chat</h1></div>
   ${darfLiga() ? `<div class="seg chat-seg" role="tablist" aria-label="Chat wählen"><button role="tab" aria-selected="${ch === 'liga'}" data-act="chatkanal" data-k="liga">Liga</button><button role="tab" aria-selected="${ch === 'welt'}" data-act="chatkanal" data-k="welt">Welt</button></div>` : ''}
   <p class="small muted">${ch === 'liga' ? 'Für die Manager der Liga.' : 'Für alle Mitglieder der Chancenliga.'} Nachrichten verschwinden nach 30 Tagen.</p>
   <div class="chat-box" id="chatliste" aria-live="polite">${chatListe(msgs)}</div>
   <form class="chat-form" data-submit="chat"><label class="sr" for="chatmsg">Nachricht</label><textarea id="chatmsg" name="body" maxlength="500" rows="2" required placeholder="Nachricht schreiben …"></textarea><button class="primary" type="submit">Senden</button></form>`;
 }
+// Neue Nachrichten: zuletzt gelesen je Kanal auf diesem Gerät, roter Punkt am Reiter
+S.chatNeu = {};
+const LIGA_ARG = false;
+const chatKanaele = () => darfLiga() ? ['welt', 'liga'] : ['welt'];
+const chatSeenKey = ch => `cl_chat_seen_${S.user.id}_${ch}${LIGA_ARG ? '_' + (ch === 'liga' ? chatLiga() : '') : ''}`;
+function chatGelesen(ch, msgs) {
+  const max = msgs.reduce((a, m) => Math.max(a, m.id), 0);
+  if (max > Number(store.get(chatSeenKey(ch)) || 0)) store.set(chatSeenKey(ch), String(max));
+  S.chatNeu[ch] = false; chatPunkte();
+}
+async function chatPruefen() {
+  if (!S.user || !S.profile) return;
+  for (const ch of chatKanaele()) {
+    if (S.view === 'chat' && S.chatKanal === ch) { S.chatNeu[ch] = false; continue; }
+    try {
+      const [m] = await api.rpc('chat_list', LIGA_ARG ? { p_channel: ch, p_limit: 1, p_league: ch === 'liga' ? chatLiga() : null } : { p_channel: ch, p_limit: 1 }) || [];
+      S.chatNeu[ch] = !!m && m.user_id !== S.user.id && m.id > Number(store.get(chatSeenKey(ch)) || 0);
+    } catch { /* nächster Versuch */ }
+  }
+  chatPunkte();
+}
+function chatPunkte() {
+  const neu = Object.values(S.chatNeu).some(Boolean);
+  const t = document.querySelector('#bar nav [data-view=chat]'); if (t) t.classList.toggle('neu', neu);
+  const b = document.querySelector('#bar .burger'); if (b) b.classList.toggle('neu', neu);
+  document.querySelectorAll('.chat-seg [data-k]').forEach(x => x.classList.toggle('neu', !!S.chatNeu[x.dataset.k]));
+}
+setInterval(() => { if (S.user && !document.hidden) chatPruefen(); }, 120000);
 function chatListe(msgs) {
   if (!msgs.length) return '<p class="muted" style="margin:0">Noch keine Nachrichten. Schreib die erste!</p>';
   return msgs.slice().reverse().map(m => {
@@ -1791,6 +1831,7 @@ setInterval(async () => {
     const unten = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
     const html = chatListe(msgs);
     if (html !== box.innerHTML) { box.innerHTML = html; if (unten) box.scrollTop = box.scrollHeight; }
+    chatGelesen(S.chatKanal, msgs);
   } catch { /* nächster Versuch */ }
 }, 20000);
 
@@ -1849,7 +1890,7 @@ document.addEventListener('click', async ev => {
     const k = el.dataset.k, auf = S.klOpen !== k;
     S.klOpen = auf ? k : null;
     document.querySelectorAll('.konto-leiste [data-act=kl]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === S.klOpen)));
-    ['push', 'pw'].forEach(x => { const p = document.getElementById('kl-' + x); if (p) p.hidden = x !== S.klOpen; });
+    ['push', 'pw', 'fb'].forEach(x => { const p = document.getElementById('kl-' + x); if (p) p.hidden = x !== S.klOpen; });
     return;
   }
   if (a === 'pushon' || a === 'pushoff' || a === 'pushtest') {
@@ -2091,7 +2132,7 @@ document.addEventListener('submit', async ev => {
     return act(btn, () => api.rpc('password_help', { p_email: String(fd.get('email')).trim() }), 'Die Ligaleitung ist informiert und meldet sich mit einem vorläufigen Passwort bei dir.');
   }
   if (t === 'chat') return act(btn, () => api.rpc('chat_send', { p_channel: S.chatKanal, p_body: fd.get('body') }));
-  if (t === 'feedback') { S.fbOpen = false; return act(btn, () => api.rpc('feedback_send', { p_body: fd.get('body') }), 'Danke! Deine Rückmeldung ist beim Administrator.'); }
+  if (t === 'feedback') { S.fbOpen = false; S.klOpen = null; return act(btn, () => api.rpc('feedback_send', { p_body: fd.get('body') }), 'Danke! Deine Rückmeldung ist beim Administrator.'); }
   if (t === 'clubdecide') {
     const ok = ev.submitter ? ev.submitter.value === '1' : true;
     return act(btn, async () => { await api.rpc('admin_decide_club_request', { p_id: Number(f.dataset.id), p_accept: ok, p_reason: fd.get('reason') || null }); await reloadBase(); }, ok ? 'Übernahme bestätigt.' : 'Antrag abgelehnt.');
