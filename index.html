@@ -49,6 +49,7 @@ button, input, select { font: inherit; color: inherit; }
 #bar { background: var(--rasen); color: var(--weiss); position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 var(--rasen-dk); }
 .bar-in { max-width: 1140px; margin: 0 auto; padding: .6rem 1rem; display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
 .brand { font: 700 1.6rem/1 var(--cond); color: var(--weiss); text-decoration: none; letter-spacing: .01em; }
+.brand .ver { font: 400 .7rem/1 var(--sans, system-ui); opacity: .6; margin-left: .35rem; letter-spacing: 0; vertical-align: .15em; }
 #bar nav { display: flex; gap: .25rem; flex-wrap: wrap; }
 .tab { white-space: nowrap; }
 .tab { background: none; border: 0; color: #d8e7dd; padding: .45rem .45rem; cursor: pointer; font: 600 1.05rem/1 var(--cond); border-bottom: 3px solid transparent; }
@@ -96,6 +97,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .farbe input[type=color] { width: 2.6rem; height: 2rem; padding: 0; border: 1px solid #b9c6be; border-radius: 4px; background: none; }
 .vorschau { display: flex; align-items: center; gap: .6rem; font: 700 1.3rem/1 var(--cond); }
 .logo-wahl { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: -.5rem 0 1.25rem; }
+.konto-leiste { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: -.5rem 0 1rem; }
+.kl-btn { position: relative; font: 600 1.05rem/1.15 var(--cond); border: 2px solid var(--linie); background: var(--weiss); color: var(--tinte); border-radius: 8px; padding: .55rem .4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .3rem; text-align: center; }
+.kl-btn:hover { border-color: var(--rasen); }
+.kl-btn.an { background: var(--rasen); border-color: var(--rasen); color: var(--weiss); }
+.kl-btn.aus { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.kl-btn[aria-expanded="true"] { box-shadow: inset 0 -4px 0 var(--gelb); }
+.kl-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.kl-btn:focus-within { outline: 3px solid var(--gelb); outline-offset: 2px; }
+.kl-btn .kurz { display: none; }
+@media (max-width: 520px) { .kl-btn .lang { display: none; } .kl-btn .kurz { display: inline; } }
+.kl-panel { background: var(--weiss); border: 1px solid var(--linie); border-radius: 8px; padding: .8rem 1rem; margin: -.4rem 0 1rem; }
 .datei input[type=file] { font-size: .9rem; }
 
 /* Budget */
@@ -134,7 +146,7 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 .tag.s { background: var(--rasen); color: var(--weiss); }
 .tag.n { background: var(--rot); color: var(--weiss); }
 .tag.u { background: var(--gelb); color: var(--tinte); }
-.dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--linie); margin-right: .3rem; vertical-align: .05rem; }
+.dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rot); margin-right: .3rem; vertical-align: .05rem; }
 .dot.ja { background: var(--rasen); }
 
 /* Stecktabelle */
@@ -262,19 +274,12 @@ button.clublink:hover .cn { text-decoration: underline; }
 .info details { border-top: 1px solid var(--linie); padding: .6rem 0; }
 .info details summary { font-weight: 600; color: var(--tinte); font-size: 1rem; }
 .info details p { margin-top: .4rem; }
-.version { text-align: right; }
-.version span { display: block; font-size: .85rem; color: var(--grau); }
-.version b { font: 700 2.4rem/1 var(--cond); color: var(--rasen); }
-.upd { border-left: 4px solid var(--linie); padding: .1rem 0 .1rem 1rem; margin-top: 1rem; }
-.upd.next { border-left-color: var(--gelb); }
-.upd h3 { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
-.upd h3 small { font: 400 .9rem/1 var(--body); color: var(--grau); }
 
 /* Handy-Menü */
 .burger { display: none; background: none; border: 0; color: var(--weiss); padding: .15rem .35rem; cursor: pointer; font-size: 1.55rem; line-height: 1; }
 .scrim { display: none; }
 /* kompakte Spieltage */
-.st { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--linie); flex: none; }
+.st { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--rot); flex: none; }
 .st.ja { background: var(--rasen); }
 .paarung .heim, .paarung .gast { display: flex; align-items: center; gap: .45rem; min-width: 0; }
 .paarung .heim { justify-content: flex-end; }
@@ -307,6 +312,15 @@ button.clublink:hover .cn { text-decoration: underline; }
 .harry { background: var(--weiss); border: 1px solid var(--linie); border-left: 5px solid var(--gelb); border-radius: 0 6px 6px 0; padding: 1rem 1.1rem; display: grid; gap: .9rem; }
 .harry h2 { font-size: 1.35rem; }
 .harry .iv + .iv { border-top: 1px solid var(--linie); padding-top: .9rem; }
+.harry .iv > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; align-items: baseline; }
+.harry .iv > summary::-webkit-details-marker { display: none; }
+.harry .iv > summary::before { content: '▸'; grid-row: span 2; color: var(--grau); transition: transform .15s; }
+.harry .iv[open] > summary::before { transform: rotate(90deg); }
+.harry .iv > summary .iv-frage { font-size: 1.05rem; }
+.harry .iv[open] > summary { margin-bottom: .5rem; }
+.iv-frist { font-size: .9rem; }
+.iv-offen { color: #a15c00; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .harry .iv > summary::before { transition: none; } }
 .iv-frage { font-family: var(--zeitung); font-size: 1.15rem; line-height: 1.35; }
 .iv-frage::before { content: '„'; } .iv-frage::after { content: '“'; }
 .iv form { display: grid; gap: .35rem; margin-top: .5rem; }
@@ -373,6 +387,19 @@ button.clublink:hover .cn { text-decoration: underline; }
 .push-arten legend { margin-bottom: .3rem; }
 .push-arten label.check { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; }
 .push-arten input[type=checkbox] { width: auto; margin-top: .2rem; flex: none; }
+.schale { display: inline-flex; vertical-align: -4px; margin-left: .3rem; }
+.vbanner .schale svg { width: 26px; height: 26px; }
+.chat-seg { margin: .2rem 0 .6rem; }
+.chat-box { max-height: 60vh; overflow-y: auto; border: 1px solid var(--linie); border-radius: 8px; padding: .6rem .8rem; background: #fff; }
+.chat-msg { padding: .45rem 0; border-bottom: 1px solid var(--linie); }
+.chat-msg:last-child { border-bottom: 0; }
+.chat-msg p { margin: .2rem 0 0; white-space: normal; overflow-wrap: anywhere; }
+.chat-kopf { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.chat-kopf .vlogo, .chat-kopf .crest { width: 18px; height: 18px; }
+.chat-msg.mine strong { color: var(--gruen, #1f5b3a); }
+.chat-form { display: flex; gap: .5rem; align-items: flex-end; margin-top: .6rem; }
+.chat-form textarea { flex: 1; min-height: 2.6rem; resize: vertical; font: inherit; padding: .45rem .55rem; }
+.fb-erledigt { opacity: .55; }
 </style>
 </head>
 <body>
@@ -537,6 +564,9 @@ const logoImg = (c, cls = 'vlogo') => c && c.logo_path ? `<img class="${cls}" sr
 const badge = c => (c && c.logo_path) ? logoImg(c) : crest(c);
 const sterneZahl = n => n >= 20 ? 5 : n >= 10 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
 const titel = id => (S.titles && S.titles[id]) || 0;
+const SCHALE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><radialGradient id="schale-g" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c9ced6"/><stop offset="1" stop-color="#7d8794"/></radialGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#schale-g)" stroke="#6b7480" stroke-width="1"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#8a939f" stroke-width=".8"/><circle cx="12" cy="12" r="3" fill="#b5bcc6" stroke="#8a939f" stroke-width=".6"/></svg>';
+const schale = id => S.meister && S.meister.has(id) ? `<span class="schale" title="Amtierender Meister" aria-label="Amtierender Meister">${SCHALE_SVG}</span>` : '';
+const schaleHier = id => S.season && S.season.status !== 'beendet' ? schale(id) : '';
 function sterne(id, cls = 'sterne-klein') {
   const n = sterneZahl(titel(id));
   if (!n) return '';
@@ -601,7 +631,7 @@ function vereinsBanner(c, meta = '') {
   const c1 = cols[0], c2 = cols[1] || cols[0], c3 = cols[2] || c2;
   const bild = c.logo_path ? `<img class="wappen" src="${esc(api.logoUrl(c.logo_path))}" alt="Wappen ${esc(c.name)}">` : `<span class="wappen-farbe" style="background:${crestBg(cols)}" aria-hidden="true"></span>`;
   return `<div class="vbanner" style="--c1:${c1};--c2:${c2};--c3:${c3};--vt:${textFarbe(c1)}">
-    <div class="vbanner-in">${bild}<div>${sterne(c.id, 'sterne')}<h1>${esc(c.name)}</h1><p class="meta">${meta}</p></div></div>
+    <div class="vbanner-in">${bild}<div>${sterne(c.id, 'sterne')}${schale(c.id)}<h1>${esc(c.name)}</h1><p class="meta">${meta}</p></div></div>
     <div class="vbanner-band" aria-hidden="true"></div></div>`;
 }
 const managerText = c => c && c.is_ai ? 'KI' : (S.managers[c.id] || '');
@@ -661,8 +691,9 @@ const S = {
   myClubs: [], actClub: null, view: 'zeitung', authMode: 'login', moveOpen: null, editClub: null,
   managers: {}, titles: {}, clubView: null, editNews: null,
   komOpen: new Set(), katOpen: new Set(), zeitungMd: null, adminTab: null, pwOpen: null, konto: null,
+  meister: new Set(), chatKanal: null, delOpen: null, fbOpen: false,
 };
-const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'historie', 'info', 'updates', 'admin'];
+const VIEWS_ALLOWED = ['zeitung', 'verein', 'tabelle', 'spieltage', 'chat', 'historie', 'info', 'admin'];
 
 async function loadBase() {
   const [prof, clubs, seasons, mgr, champs, derbies] = await Promise.all([
@@ -678,6 +709,9 @@ async function loadBase() {
   S.champions = champs || [];
   S.titles = {};
   for (const ch of S.champions) S.titles[ch.club_id] = (S.titles[ch.club_id] || 0) + 1;
+  // amtierender Meister: Meister der zuletzt beendeten Saison (geteilter Titel: alle)
+  const neueste = S.champions.reduce((a, c) => (!a || new Date(c.started_at) > new Date(a.started_at) ? c : a), null);
+  S.meister = new Set(neueste ? S.champions.filter(c => c.season_id === neueste.season_id).map(c => c.club_id) : []);
   S.profile = prof[0] || { display_name: S.user.email, is_admin: false };
   S.clubs = clubs;
   S.clubById = Object.fromEntries(clubs.map(c => [c.id, c]));
@@ -701,7 +735,7 @@ window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.us
 function renderBar() {
   if (!S.user) { $bar.hidden = true; $bar.innerHTML = ''; return; }
   $bar.hidden = false;
-  const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage'], ['historie', 'Historie'], ['info', 'Info'], ['updates', 'Updates']];
+  const tabs = [['zeitung', 'Zeitung'], ['verein', 'Mein Verein'], ['tabelle', 'Tabelle'], ['spieltage', 'Spieltage'], ['chat', 'Chat'], ['historie', 'Historie'], ['info', 'Info']];
   if (S.profile && S.profile.is_admin) tabs.push(['admin', 'Verwaltung']);
   const appKnopf = !istApp() && (S.installPrompt || istIOS()) ? '<button class="tab app-tab" data-act="install">App installieren</button>' : '';
   const seasonPart = S.seasons.length > 1
@@ -709,7 +743,7 @@ function renderBar() {
     : (S.season ? `<span>${esc(S.season.name)}</span>` : '');
   $bar.innerHTML = `<div class="bar-in">
     <button class="burger" type="button" data-act="menu" aria-label="Menü" aria-expanded="false">☰</button>
-    <a class="brand" href="#zeitung" data-act="nav" data-view="zeitung">Chancenliga</a>
+    <a class="brand" href="#zeitung" data-act="nav" data-view="zeitung">Chancenliga<small class="ver" aria-label="Version ${VERSION}">${VERSION}</small></a>
     <nav aria-label="Bereiche">${tabs.map(([v, l]) => `<button class="tab${S.view === v ? ' on' : ''}" data-act="nav" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}>${l}</button>`).join('')}${appKnopf}</nav>
     <div class="who">${seasonPart}<span>${esc(S.profile ? S.profile.display_name : '')}</span><button class="link" data-act="logout">Abmelden</button></div>
   </div><div class="scrim" data-act="menuclose"></div>`;
@@ -718,6 +752,19 @@ function renderBar() {
 // ---------- Anmeldung ----------
 function renderLogin() {
   const m = S.authMode;
+  if (m === 'forgot') {
+    $app.innerHTML = `<div class="login">
+    <h1 class="logo">Chancenliga</h1>
+    <h2>Passwort vergessen</h2>
+    <p class="lede">Gib die E-Mail-Adresse deines Kontos ein. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort, zum Beispiel per WhatsApp. Danach kannst du es unter „Mein Verein“ ändern.</p>
+    <form class="stack" data-submit="forgot">
+      <label>E-Mail<input type="email" name="email" required autocomplete="email"></label>
+      <button class="primary" type="submit">Ligaleitung benachrichtigen</button>
+    </form>
+    <p><button class="link" data-act="authmode" data-mode="login">Zurück zur Anmeldung</button></p>
+  </div>`;
+    return;
+  }
   $app.innerHTML = `<div class="login">
     <h1 class="logo">Chancenliga</h1>
     <p class="lede">Jeder Verein hat ein Budget an Chancen für die ganze Saison. Wer im richtigen Spiel mehr einsetzt, gewinnt.</p>
@@ -731,17 +778,42 @@ function renderLogin() {
       <label>Passwort<input type="password" name="password" required minlength="6" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}"></label>
       <button class="primary" type="submit">${m === 'login' ? 'Anmelden' : 'Konto anlegen'}</button>
     </form>
+    ${m === 'login' ? '<p><button class="link" data-act="authmode" data-mode="forgot">Passwort vergessen?</button></p>' : ''}
   </div>`;
 }
 
 // ---------- Mein Verein ----------
-const pwBox = () => `<section><details class="pw-box"><summary>Passwort ändern</summary>
-  <form class="stack" data-submit="mypw" style="max-width:22rem;margin-top:.7rem">
+const pwPanel = () => `<form class="stack" data-submit="mypw" style="max-width:22rem">
     <label>Neues Passwort<input type="password" name="pw1" minlength="6" required autocomplete="new-password"></label>
     <label>Neues Passwort wiederholen<input type="password" name="pw2" minlength="6" required autocomplete="new-password"></label>
     <div><button class="primary" type="submit">Passwort speichern</button></div>
+  </form>`;
+async function viewVerein() {
+  S.konto = null; S.klShown = false;
+  S.kl = { push: await pushPanel(), pw: pwPanel() };
+  const inhalt = await viewVereinInhalt();
+  // ohne Verein (z. B. Admin ohne Verein): klassische Kästen unten
+  const rest = S.klShown ? '' : `<section><details class="pw-box"><summary>Benachrichtigungen${S.kl.push.an ? ' · an' : ''}</summary><div style="margin-top:.7rem">${S.kl.push.html}</div></details></section>
+    <section><details class="pw-box"><summary>Passwort ändern</summary><div style="margin-top:.7rem">${S.kl.pw}</div></details></section>`;
+  return inhalt + rest + feedbackBox();
+}
+function kontoLeiste(c) {
+  S.klShown = true;
+  const an = S.kl.push.an, o = S.klOpen;
+  return `<div class="konto-leiste">
+    <button class="kl-btn ${an ? 'an' : 'aus'}" data-act="kl" data-k="push" aria-expanded="${o === 'push'}" aria-controls="kl-push">🔔 <span class="lang">Benachrichtigungen ${an ? 'an' : 'aus'}</span><span class="kurz">Push ${an ? 'an' : 'aus'}</span></button>
+    <button class="kl-btn" data-act="kl" data-k="pw" aria-expanded="${o === 'pw'}" aria-controls="kl-pw"><span class="lang">Passwort ändern</span><span class="kurz">Passwort</span></button>
+    <label class="kl-btn"><span class="lang">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'}</span><span class="kurz">Logo</span><input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}" aria-label="${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)"></label>
+  </div>
+  <div class="kl-panel" id="kl-push"${o === 'push' ? '' : ' hidden'}>${S.kl.push.html}</div>
+  <div class="kl-panel" id="kl-pw"${o === 'pw' ? '' : ' hidden'}>${S.kl.pw}</div>`;
+}
+const feedbackBox = () => `<section><details class="pw-box"${S.fbOpen ? ' open' : ''}><summary>Rückmeldung an die Ligaleitung</summary>
+  <form class="stack" data-submit="feedback" style="max-width:36rem;margin-top:.7rem">
+    <label>Was fällt dir auf, was wünschst du dir?<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
+    <p class="small muted" style="margin:0">Das liest nur der Administrator.</p>
+    <div><button class="primary" type="submit">Abschicken</button></div>
   </form></details></section>`;
-async function viewVerein() { S.konto = null; return (await viewVereinInhalt()) + (await pushBox()) + pwBox(); }
 
 // ---------- Benachrichtigungen ----------
 const PUSH_ARTEN = [
@@ -751,22 +823,26 @@ const PUSH_ARTEN = [
   ['kommentar', 'Weitere Kommentare unter Artikeln, die du kommentiert hast'],
 ];
 const geraet = () => istIOS() ? 'iPhone/iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computer';
-async function pushBox() {
+async function pushPanel() {
   if (!api.pushSupported || !api.pushSupported()) {
     const txt = istIOS() && !istApp()
       ? 'Auf dem iPhone und iPad gibt es Benachrichtigungen nur in der installierten App (ab iOS 16.4). Installiere die Chancenliga zuerst über „App installieren“ im Menü und öffne sie dann vom Startbildschirm.'
       : 'Dieser Browser unterstützt keine Benachrichtigungen.';
-    return `<section><details class="pw-box"><summary>Benachrichtigungen</summary><p class="small" style="margin-top:.6rem">${txt}</p></details></section>`;
+    return { an: false, html: `<p class="small">${txt}</p>` };
   }
   const ep = await api.pushCurrent().catch(() => null);
-  const st = await api.rpc('push_status', { p_endpoint: ep }).catch(() => null);
-  if (!st) return '';
+  const [st, cc] = await Promise.all([
+    api.rpc('push_status', { p_endpoint: ep }).catch(() => null),
+    S.profile.is_admin ? Promise.resolve(false) : api.rpc('push_admin_cc_active').catch(() => false),
+  ]);
+  if (!st) return { an: false, html: '' };
   const an = !!st.this_device;
-  const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierung (nur für den Admin)']] : PUSH_ARTEN;
+  const arten = S.profile.is_admin ? [...PUSH_ARTEN, ['registrierung', 'Neue Registrierungen, Vereinsanträge und Rückmeldungen (nur für den Admin)']]
+    : cc ? [...PUSH_ARTEN, ['registrierung', 'Admin-Hinweise: Registrierungen, Vereinsanträge und Rückmeldungen']] : PUSH_ARTEN;
   const blockiert = api.pushPermission && api.pushPermission() === 'denied';
   const geraete = st.devices === 1 ? 'einem Gerät' : `${st.devices} Geräten`;
-  return `<section><details class="pw-box"${S.pushOpen ? ' open' : ''} data-key="push"><summary>Benachrichtigungen${an ? ' · an' : ''}</summary>
-    <div class="stack" style="margin-top:.7rem">
+  return { an, html: `
+    <div class="stack">
       <p class="small">${an ? `Auf diesem Gerät eingeschaltet${st.devices > 1 ? ` (insgesamt auf ${geraete})` : ''}.`
         : st.devices ? `Eingeschaltet auf ${geraete}, aber nicht auf diesem.` : 'Noch auf keinem Gerät eingeschaltet.'}</p>
       ${blockiert && !an ? '<p class="small">Benachrichtigungen sind für die Chancenliga blockiert. Du kannst sie in den Einstellungen deines Browsers oder Handys wieder erlauben.</p>' : ''}
@@ -776,13 +852,13 @@ async function pushBox() {
       ${st.devices ? `<fieldset class="push-arten"><legend class="small">Was soll ankommen? (gilt für alle deine Geräte)</legend>
         ${arten.map(([k, t]) => `<label class="check"><input type="checkbox" data-change="pushpref" name="${k}"${st.prefs[k] ? ' checked' : ''}> ${t}</label>`).join('')}
       </fieldset>` : ''}
-    </div></details></section>`;
+    </div>` };
 }
 async function viewVereinInhalt() {
   const s = S.season;
   if (!s) {
     const own = S.myClubs[0];
-    if (!S.profile.is_admin && !own) return foundClubForm();
+    if (!S.profile.is_admin && !own) return (await uebernahmeBox()) + foundClubForm();
     const note = empty('Noch keine Saison angelegt', S.profile.is_admin ? 'Lege in der Verwaltung eine Saison an.' : 'Sobald der Administrator eine Saison anlegt, geht es hier los.');
     return own ? `<div class="vf" style="${vfStyle(own)}">${vereinsBanner(own, '')}${anmeldeBox(own)}${note}</div>` : note;
   }
@@ -799,8 +875,8 @@ async function viewVereinInhalt() {
   }
   const club = S.clubById[S.actClub];
   const head = c => `${switcher ? `<div class="view-head" style="justify-content:flex-end">${switcher}</div>` : ''}${c ? vereinsBanner(c, `${managerText(c) ? 'Manager: ' + esc(managerText(c)) + ' · ' : ''}<button class="link" style="color:inherit;padding:0" data-act="club" data-club="${c.id}">Öffentliche Vereinsseite</button>`) : '<div class="view-head"><h1>Mein Verein</h1></div>'}
-    ${c ? `<div class="logo-wahl"><label class="datei small">${c.logo_path ? 'Logo ändern' : 'Logo hochladen'} (PNG oder JPG)<input type="file" accept="image/png,image/jpeg" data-change="logo" data-club="${c.id}"></label></div>` : ''}${c ? anmeldeBox(c) : ''}`;
-  if (!club && !S.profile.is_admin) return foundClubForm();
+    ${c ? kontoLeiste(c) : ''}${c ? anmeldeBox(c) : ''}`;
+  if (!club && !S.profile.is_admin) return (await uebernahmeBox()) + foundClubForm();
   if (!club) return head(null) + empty('Noch kein Verein in der Saison', 'Nimm in der Verwaltung Vereine in die Saison auf.');
   if (s.status === 'planung') return `<div class="vf" style="${vfStyle(club)}">` + head(club) + empty('Die Saison startet bald', 'Sobald der Administrator sie freigibt, trägst du hier deine Chancen ein.') + '</div>';
 
@@ -901,18 +977,23 @@ async function viewVereinInhalt() {
 }
 
 // Interviews mit Harry Hirsch
+function ivKopf(i, erledigt, wort) {
+  const status = !i.editable ? '<span class="muted">Frist abgelaufen</span>'
+    : erledigt ? '<span class="iv-ok">✓ erledigt</span>' : '<span class="iv-offen">offen</span>';
+  return `<summary><span class="iv-frage">${esc(i.question)}</span><span class="iv-frist">${status} · ${wort} bis <strong>${esc(deadlineText(i.deadline))}</strong></span></summary>`;
+}
 function harryBox(ivs) {
   const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
   return `<div class="harry" id="interviews"><div><h2>Harry Hirsch vom Chancenliga-Kurier hat ${ivs.length === 1 ? 'eine Frage' : ivs.length + ' Fragen'} an dich</h2>
-    <p class="small muted" style="margin-top:.2rem">${offen ? `Noch ${offen} offen. ` : ''}Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht. Bis zur Frist kannst du sie beliebig oft ändern.</p></div>
+    <p class="small muted" style="margin-top:.2rem">${offen ? `Noch ${offen} offen. ` : ''}Antippen zum Öffnen. Deine Antwort erscheint erst mit dem Ergebnis im Spielbericht und lässt sich bis zur Frist ändern.</p></div>
     ${ivs.map(i => {
-      const frist = `Antwort bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}, erscheint im Bericht zum Spiel gegen ${esc(i.opponent)}`;
+      const frist = `Erscheint im Bericht zum Spiel gegen ${esc(i.opponent)} (Spieltag ${i.matchday}).`;
       if (i.kind === 'meistertipp') {
-        return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">Tipp bis Spieltag ${i.matchday}, ${esc(deadlineText(i.deadline))}. Nach Spieltag 1 zeigt die Zeitung, wie die Trainer getippt haben, ohne Namen.</p>
+        return `<details class="iv">${ivKopf(i, !!i.tip_club, 'Tipp')}<p class="iv-meta">Nach Spieltag 1 zeigt die Zeitung, wie die Trainer getippt haben, ohne Namen.</p>
           <form data-submit="interview" data-id="${i.id}" data-kind="meistertipp"><label class="sr" for="mt-${i.id}">Dein Meistertipp</label>
             <select id="mt-${i.id}" name="club" required${i.editable ? '' : ' disabled'}><option value="">Bitte wählen</option>${(i.answers || []).map(a => `<option value="${a.id}"${a.id === i.tip_club ? ' selected' : ''}>${esc(a.text)}</option>`).join('')}</select>
             ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.tip_club ? 'Tipp ändern' : 'Tipp abgeben'}</button>${i.tip_club ? ' <span class="iv-ok small">✓ abgegeben</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
-          </form></div>`;
+          </form></details>`;
       }
       const opts = (i.answers || []).map(a => {
         const sel = a.id === i.answer_id;
@@ -921,10 +1002,10 @@ function harryBox(ivs) {
           : esc(a.text);
         return `<label><input type="radio" name="a" value="${a.id}" data-typ="${esc(a.typ)}"${sel ? ' checked' : ''}${i.editable ? '' : ' disabled'} required>${text}</label>`;
       }).join('');
-      return `<div class="iv"><p class="iv-frage">${esc(i.question)}</p><p class="iv-meta">${frist}</p>
+      return `<details class="iv">${ivKopf(i, !!i.answer_id, 'Antwort')}<p class="iv-meta">${frist}</p>
         <form data-submit="interview" data-id="${i.id}">${opts}
           ${i.editable ? `<div style="margin-top:.3rem"><button class="primary" type="submit">${i.answer_id ? 'Antwort ändern' : 'Antworten'}</button>${i.answer_id ? ' <span class="iv-ok small">✓ beantwortet</span>' : ''}</div>` : '<p class="iv-meta">Die Frist ist abgelaufen.</p>'}
-        </form></div>`;
+        </form></details>`;
     }).join('')}</div>`;
 }
 
@@ -937,6 +1018,23 @@ function anmeldeBox(c) {
     : `<div class="anmeldung offen"><span><strong>Die Anmeldung für die nächste Saison läuft.</strong> Bist du wieder dabei?</span><button class="primary" data-act="register" data-club="${c.id}" data-on="1">Für die nächste Saison anmelden</button></div>`;
 }
 
+async function uebernahmeBox() {
+  const frei = S.clubs.filter(c => !c.manager_id && !c.is_ai).sort(byShort);
+  const [antrag] = await api.rpc('my_club_request').catch(() => []) || [];
+  if (antrag && antrag.status === 'offen') {
+    const c = S.clubById[antrag.club_id];
+    return `<div class="box" style="max-width:36rem"><h2>Dein Antrag läuft</h2><p>Du möchtest ${c ? `<strong>${esc(c.name)}</strong>` : 'einen Verein'} übernehmen. Der Administrator entscheidet darüber.</p>
+      <p><button class="link" data-act="clubwithdraw">Antrag zurückziehen</button></p></div>`;
+  }
+  const abgelehnt = antrag && antrag.status === 'abgelehnt' ? `<p class="small">Dein letzter Antrag wurde abgelehnt${antrag.reason ? `: ${esc(antrag.reason)}` : ''}.</p>` : '';
+  if (!frei.length) return abgelehnt ? `<div class="box" style="max-width:36rem">${abgelehnt}</div>` : '';
+  return `<div class="view-head"><h1>Verein übernehmen oder gründen</h1></div>
+  <div class="box" style="max-width:36rem"><h2>Freien Verein übernehmen</h2>
+    <p class="muted">Diese Vereine haben gerade keinen Manager. Du übernimmst Name, Farben, Logo und die ganze Geschichte. Der Administrator bestätigt die Übernahme.</p>
+    ${abgelehnt}
+    <ul class="frei-liste" style="list-style:none;padding:0;margin:0">${frei.map(c => `<li style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0">${badge(c)}<span style="flex:1">${esc(c.name)}${sterne(c.id)}</span><button class="secondary" data-act="clubrequest" data-club="${c.id}">Übernahme beantragen</button></li>`).join('')}</ul>
+  </div>`;
+}
 function foundClubForm() {
   return `<div class="view-head"><h1>Gründe deinen Verein</h1></div>
   <form class="stack box" data-submit="foundclub" style="max-width:36rem">
@@ -971,7 +1069,7 @@ async function viewTabelle() {
       const c = S.clubById[r.club_id] || { short_name: r.short_name, name: r.name };
       return `<tr class="${r.rank === 1 && r.played > 0 ? 'meister' : ''}">
         <td class="platz">${r.rank}</td>
-        <td class="verein"><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(c)}<span class="cn"><span class="langname">${esc(r.name)}</span><span class="kurzname">${esc(r.short_name)}</span></span></button>${sterne(r.club_id)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
+        <td class="verein"><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(c)}<span class="cn"><span class="langname">${esc(r.name)}</span><span class="kurzname">${esc(r.short_name)}</span></span></button>${sterne(r.club_id)}${schaleHier(r.club_id)}${r.is_inactive ? '<span class="inaktiv">inaktiv</span>' : ''}</td>
         <td>${r.played}</td><td class="opt">${r.won}</td><td class="opt">${r.drawn}</td><td class="opt">${r.lost}</td>
         <td class="opt">${r.goals_for}:${r.goals_against}</td><td>${r.goal_diff > 0 ? '+' : r.goal_diff < 0 ? '−' : ''}${Math.abs(r.goal_diff)}</td>
         <td class="pkt">${r.points}</td></tr>`;
@@ -1123,7 +1221,7 @@ async function viewZeitung() {
   const meldungen = restNews.map(n => `<article class="meldung"><h3>${esc(n.title)}</h3><span class="datum">${fmtNDatum.format(new Date(n.created_at))}</span><p>${esc(n.body)}</p>${kom('meldung', n.id)}</article>`).join('');
   const ergZeile = m => `<li><span>${clubLink(S.clubById[m.home_club_id])}</span><b>${m.home_goals}:${m.away_goals}</b><span>${clubLink(S.clubById[m.away_club_id])}</span></li>`;
   const ergebnisse = !ausgabe ? '' : [...ausgabe.mds].reverse().map((d, i) => `<div class="rubrik"${i === 0 ? ' style="margin-top:0"' : ''}>Ergebnisse Spieltag ${d.number}</div><ul class="ergliste">${matches.filter(m => m.matchday_id === d.id).map(ergZeile).join('')}</ul>`).join('');
-  const mini = table.slice(0, 6).map(r => `<tr><td class="n">${r.rank}.</td><td><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(S.clubById[r.club_id])}<span class="cn">${esc(r.name)}</span></button></td><td class="n">${r.played}</td><td class="n"><b>${r.points}</b></td></tr>`).join('');
+  const mini = table.slice(0, 6).map(r => `<tr><td class="n">${r.rank}.</td><td><button class="clublink" type="button" data-act="club" data-club="${r.club_id}">${badge(S.clubById[r.club_id])}<span class="cn">${esc(r.name)}</span></button>${schaleHier(r.club_id)}</td><td class="n">${r.played}</td><td class="n"><b>${r.points}</b></td></tr>`).join('');
 
   let archivNav = '';
   if (ausgaben.length > 1 && last) {
@@ -1141,7 +1239,7 @@ async function viewZeitung() {
   if (eigener && s && s.status === 'laufend' && !archiv) {
     const ivs = await api.rpc('my_interviews', { p_club: eigener.id }).catch(() => []) || [];
     const offen = ivs.filter(i => i.editable && !i.answer_id && !i.tip_club).length;
-    if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein">Zum Interview</button></div>`;
+    if (offen) harry = `<div class="banner harry-hinweis"><p><strong>Harry Hirsch wartet auf ${offen === 1 ? 'dein Interview' : 'deine ' + offen + ' Interviews'}.</strong> Deine Antworten erscheinen mit dem Ergebnis im Spielbericht.</p><button class="primary" data-act="nav" data-view="verein" data-iv="1">Zum Interview</button></div>`;
   }
   const ohneVerein = !S.profile.is_admin && !S.myClubs.length
     ? `<div class="banner" style="margin-bottom:1rem"><p><strong>Du hast noch keinen Verein.</strong> Gründe ihn jetzt, damit du in der nächsten Saison mitspielen kannst.</p><button class="primary" data-act="nav" data-view="verein">Verein gründen</button></div>` : '';
@@ -1338,64 +1436,17 @@ function viewInfo() {
   <details><summary>Was passiert, wenn beide gleich viel setzen?</summary><p>Dann endet das Spiel unentschieden und jeder bekommt einen Punkt.</p></details>
   <details><summary>Kann ich zusätzliche Chancen bekommen?</summary><p>Nur über die Meisterprämie zum Start der nächsten Saison.</p></details>
   <details><summary>Wo sehe ich, wofür meine Chancen draufgegangen sind?</summary><p>Unter „Mein Verein“ bei „Alle Buchungen anzeigen“.</p></details>
-  <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Unter „Mein Verein“ bei „Benachrichtigungen“ auf „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
-  <details><summary>Wie ändere ich mein Passwort?</summary><p>Unter „Mein Verein“ ganz unten bei „Passwort ändern“. Hast du es vergessen, gibt dir der Administrator ein vorläufiges Passwort.</p></details>
+  <details><summary>Wie bekomme ich Benachrichtigungen aufs Handy?</summary><p>Oben auf „Mein Verein“ den roten Knopf „Benachrichtigungen aus“ antippen, dann „Auf diesem Gerät einschalten“ tippen und die Nachfrage erlauben. Dort kannst du auch einzeln abwählen, was ankommen soll. Auf dem iPhone geht das nur in der installierten App (ab iOS 16.4), siehe „Als App installieren“.</p></details>
+  <details><summary>Wie ändere ich mein Passwort?</summary><p>Oben auf „Mein Verein“ über den Knopf „Passwort ändern“. Hast du es vergessen, tippe auf der Anmeldeseite auf „Passwort vergessen?“. Die Ligaleitung bekommt Bescheid und schickt dir persönlich ein vorläufiges Passwort.</p></details>
+  <details><summary>Wer liest im Chat mit?</summary><p>Alle Mitglieder der Chancenliga. Deine Abgaben und dein Budget bleiben trotzdem geheim, verrate sie also lieber nicht. Nachrichten verschwinden nach 30 Tagen.</p></details>
+  <details><summary>Kann ich einen bestehenden Verein übernehmen?</summary><p>Ja, wenn er gerade keinen Manager hat. Solange du noch keinen Verein hast, siehst du unter „Mein Verein“ die freien Vereine und kannst die Übernahme beantragen. Der Administrator entscheidet darüber.</p></details>
   <details><summary>Kann ich Artikel kommentieren?</summary><p>Ja. Unter jedem Spielbericht, jeder Meldung und jeder Umfrage steht „Kommentieren“. Eigene Kommentare kannst du löschen, aber nicht bearbeiten. Mit dem Start einer neuen Saison wird die Zeitung samt Kommentaren geleert.</p></details>
   <details><summary>Kann ich meinen Vereinsnamen ändern?</summary><p>Das Logo kannst du jederzeit selbst ändern. Name, Kürzel und Farben ändert der Administrator.</p></details>
   </div>`;
 }
 
-// ---------- Updates ----------
-const VERSION = '0.9.7';
-const DATUM_097 = '18.12.2026';
-const DATUM_095 = '16.12.2026';
-function viewUpdates() {
-  const block = (v, wann, items, next) => `<div class="upd${next ? ' next' : ''}"><h3>${v}<small>${wann}</small></h3><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
-  return `<div class="info">
-  <div class="view-head"><h1>Updates</h1><div class="version"><span>Aktuelle Version</span><b>${VERSION}</b></div></div>
-  <h2>Demnächst</h2>
-  ${block('1.0', 'vor Weihnachten', [
-    'Chat für alle Mitglieder der Chancenliga.',
-    'Passwort vergessen: neues Passwort per Mail-Link.',
-    'Freie Vereine übernehmen: Neue Spieler können einen Verein ohne Manager samt Historie übernehmen, per Antrag.',
-    'Meisterschale: Der amtierende Meister ist in der Tabelle gekennzeichnet.',
-    'Neue Schlagzeilen: Sensation, Verfolgerduell, Liganeuling und Meister.',
-    'Rückmeldung an die Ligaleitung direkt auf der Seite.',
-  ], true)}
-  ${block('1.5', 'Anfang Januar', [
-    'Pokal mit eigenem Chancenbudget und Elfmeterschießen.',
-    'Mehrere Ligen.',
-  ], true)}
-  <h2>Bisher erschienen</h2>
-  ${block('0.9.7', DATUM_097, [
-    'Push-Nachrichten aufs Handy: Erinnerung an die Abgabe um 14 Uhr, neue Zeitung mit deinem Ergebnis, Fragen von Harry Hirsch und neue Kommentare. Einschalten und einzeln abwählen unter „Mein Verein“.',
-    'Interviews mit Harry Hirsch vom Chancenliga-Kurier: vor Derbys, Spitzenspielen und Kellerduellen, nach hohen Siegen, Klatschen, Torfestivals und Serien.',
-    'Deine Antworten erscheinen mit dem Ergebnis im Spielbericht. Wer zu viel versprochen hat, bekommt es zu lesen.',
-    'Interview-Prämie für beantwortete Interviews ab der nächsten Saison.',
-    'Ab Saison 2: Meistertipp aller Trainer zum Saisonstart, mit Grafik nach Spieltag 1 und Auflösung im Meisterbericht.',
-  ])}
-  ${block('0.9.5', DATUM_095, [
-    'Neues Menü auf dem Handy: alle Bereiche über ☰ oben links.',
-    'Spieltage kompakter: ein Spiel pro Zeile, auf dem Handy mit Kürzeln.',
-    'Beim Chancenkonto steht, wie viele Chancen dir im Schnitt pro verbleibendem Spiel bleiben.',
-    'Warnung, wenn du in einem Spiel ungewöhnlich viele Chancen setzt und die Saison noch lang ist.',
-    'Chancenliga als App: über „App installieren“ im Menü auf den Startbildschirm, mit eigenem Logo.',
-    'Kommentare zu Spielberichten, Meldungen, Umfragen und zum Meisterbericht.',
-    'Zeitungsarchiv: alle Ausgaben der laufenden Saison, mit Pfeilen oder Auswahlmenü.',
-    'Passwort ändern unter „Mein Verein“.',
-    'Ergebniskorrekturen erscheinen automatisch als Meldung in der Zeitung.',
-  ])}
-  ${block('0.9.2', '09.12.2026', ['Die ganze Saison ist im Voraus planbar.'])}
-  ${block('0.9.1', '09.12.2026', ['Neue Schlagzeilen, zum Beispiel Aufholjagd, Absturz, Kellerduell, Torspektakel, „Der Baum brennt“ und „Raus aus dem Keller“.'])}
-  ${block('0.9', '09.12.2026', [
-    'Automatische Auswertung um 20:05 Uhr.',
-    'Anmeldung für die nächste Saison unter „Mein Verein“.',
-    'Umfragen in der Zeitung.',
-    'Doppelte Hin- und Rückrunde möglich.',
-    'KI-Verein.',
-  ])}
-  </div>`;
-}
+// ---------- Version (klein in der Leiste) ----------
+const VERSION = '1.0';
 
 // ---------- Verwaltung ----------
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1408,10 +1459,10 @@ const AKTION = {
   umfrage_erstellt: 'Umfrage gestellt', umfrage_geloescht: 'Umfrage gelöscht',
   meldung_veroeffentlicht: 'Meldung veröffentlicht', meldung_bearbeitet: 'Meldung bearbeitet', meldung_geloescht: 'Meldung gelöscht',
   ergebniskorrektur: 'Ergebnis korrigiert', strafe: 'Strafabzug', strafe_reservierung: 'Strafabzug von Planung',
-  passwort_gesetzt: 'Passwort gesetzt', interview_regeln: 'Interview-Regeln festgelegt', interview_angesetzt: 'Harry Hirsch angesetzt',
+  passwort_gesetzt: 'Passwort gesetzt', mitglied_geloescht: 'Mitglied gelöscht', verein_uebernommen: 'Verein übernommen', vereinsantrag_abgelehnt: 'Vereinsantrag abgelehnt', interview_regeln: 'Interview-Regeln festgelegt', interview_angesetzt: 'Harry Hirsch angesetzt',
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
-const ADMIN_TABS = [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['vereine', 'Vereine'], ['mitglieder', 'Mitglieder'], ['zeitung', 'Zeitung'], ['interviews', 'Interviews'], ['protokoll', 'Protokoll']];
+const ADMIN_TABS = [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['vereine', 'Vereine'], ['mitglieder', 'Mitglieder'], ['zeitung', 'Zeitung'], ['interviews', 'Interviews'], ['rueckmeldungen', 'Rückmeldungen'], ['protokoll', 'Protokoll']];
 const adminNav = (tab, tabs) => `<nav class="subnav" aria-label="Bereiche der Verwaltung">${tabs.map(([k, l]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-act="admintab" data-tab="${k}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
 const IV_ANLASS = { erzrivale: 'Vor dem Spiel: Erzrivale', spitzenspiel: 'Vor dem Spiel: Spitzenspiel', derby: 'Vor dem Spiel: Derby', keller: 'Vor dem Spiel: Kellerduell',
   sieg_hoch: 'Nach dem Spiel: hoher Sieg', niederlage_hoch: 'Nach dem Spiel: hohe Niederlage', torreich: 'Nach dem Spiel: torreich',
@@ -1464,13 +1515,46 @@ async function interviewsAdminHtml(s, sc) {
   </div>`;
   return uebersicht + ansetzen + katalog;
 }
+async function antraegeHtml() {
+  const rows = await api.rpc('admin_club_requests') || [];
+  if (!rows.length) return '';
+  return `<div class="box"><h2>Anträge auf Vereinsübernahme</h2>
+    <table class="adm"><thead><tr><th>Mitglied</th><th>E-Mail</th><th>Verein</th><th>Gestellt</th><th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.display_name)}</td><td>${esc(r.email)}</td><td>${esc(r.club_name)}</td><td>${fmtStamp.format(new Date(r.created_at))}</td>
+      <td class="num"><form class="inline-form" data-submit="clubdecide" data-id="${r.id}"><label class="sr" for="gr-${r.id}">Grund (optional)</label><input id="gr-${r.id}" name="reason" placeholder="Grund (optional)" maxlength="200">
+      <button class="primary" type="submit" name="ok" value="1">Annehmen</button><button class="secondary" type="submit" name="ok" value="0">Ablehnen</button></form></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+async function feedbackAdminHtml() {
+  const rows = await api.rpc('admin_feedback') || [];
+  return `<div class="box"><h2>Rückmeldungen</h2><p>Was die Spieler dir unter „Mein Verein“ schreiben. Erledigtes rutscht nach unten.</p>
+    ${rows.length ? rows.map(r => `<div class="${r.done_at ? 'fb-erledigt' : ''}" style="border-top:1px solid var(--linie);padding:.6rem 0">
+      <div class="small"><strong>${esc(r.display_name)}</strong>${r.club_name ? ` (${esc(r.club_name)})` : ''} · ${fmtStamp.format(new Date(r.created_at))}</div>
+      <p style="margin:.3rem 0;white-space:pre-wrap">${esc(r.body)}</p>
+      <label class="small" style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" data-change="fbdone" data-id="${r.id}"${r.done_at ? ' checked' : ''} style="width:auto"> erledigt</label></div>`).join('') : '<p class="muted">Noch keine Rückmeldungen.</p>'}</div>`;
+}
+async function adminCcBox(rows) {
+  const cc = await api.rpc('admin_push_cc_get').catch(() => null);
+  const wahl = rows.filter(r => r.user_id !== S.user.id);
+  return `<div class="box"><h2>Admin-Hinweise auch an ein Spielkonto</h2>
+    <p>Neue Registrierungen, Vereinsanträge und Rückmeldungen kommen als Push zusätzlich bei diesem Konto an, zum Beispiel bei deinem eigenen Spielkonto. Das Konto bekommt dadurch keine Admin-Rechte.</p>
+    <label class="sr" for="admincc">Konto für Admin-Hinweise</label>
+    <select id="admincc" data-change="admincc"><option value="">Niemand</option>
+      ${wahl.map(r => `<option value="${r.user_id}"${cc && cc.user_id === r.user_id ? ' selected' : ''}>${esc(r.display_name)}${r.clubs ? ` (${esc(r.clubs)})` : ''}</option>`).join('')}
+    </select>
+    ${cc ? `<p class="small">Push-Nachrichten kommen nur an, wenn ${esc(cc.display_name)} sie unter „Mein Verein“ auf einem Gerät eingeschaltet hat.</p>` : ''}</div>`;
+}
 async function mitgliederHtml() {
   const rows = await api.rpc('admin_members') || [];
-  return `<div class="box"><h2>Mitglieder</h2><p>Alle registrierten Spieler. Mit „Neues Passwort“ vergibst du ein vorläufiges Passwort und gibst es dem Spieler selbst weiter. Er kann es danach unter „Mein Verein“ ändern.</p>
+  return (await adminCcBox(rows)) + `<div class="box"><h2>Mitglieder</h2><p>Alle registrierten Spieler. Mit „Neues Passwort“ vergibst du ein vorläufiges Passwort und gibst es dem Spieler selbst weiter. Er kann es danach unter „Mein Verein“ ändern.</p>
     <table class="adm"><thead><tr><th>Name</th><th>E-Mail</th><th>Verein</th><th>Registriert</th><th>Letzter Login</th><th></th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${esc(r.display_name)}${r.is_admin ? ' <span class="tag">Admin</span>' : ''}</td><td>${esc(r.email)}</td><td>${esc(r.clubs || '–')}</td>
       <td>${r.registered_at ? fmtDatum.format(new Date(r.registered_at)) : '–'}</td><td>${r.last_login ? fmtStamp.format(new Date(r.last_login)) : 'noch nie'}</td>
-      <td class="num"><button class="link" type="button" data-act="pwopen" data-user="${r.user_id}">Neues Passwort</button></td></tr>
+      <td class="num"><button class="link" type="button" data-act="pwopen" data-user="${r.user_id}">Neues Passwort</button>${r.is_admin || r.user_id === S.user.id ? '' : ` <button class="link" type="button" data-act="delopen" data-user="${r.user_id}">Löschen</button>`}</td></tr>
+      ${S.delOpen === r.user_id ? `<tr><td colspan="6"><form class="inline-form" data-submit="delmember" data-user="${r.user_id}" data-name="${esc(r.display_name)}">
+        <span class="small">${esc(r.display_name)} löschen? Der Verein bleibt mit seiner Geschichte erhalten und wird frei, Kommentare bleiben stehen. Die Anmeldung ist danach nicht mehr möglich.</span>
+        <label class="sr" for="del-${r.user_id}">Grund</label><input id="del-${r.user_id}" name="reason" required maxlength="200" placeholder="Grund">
+        <button class="warn" type="submit">Endgültig löschen</button><button class="link" type="button" data-act="delclose">Abbrechen</button></form></td></tr>` : ''}
       ${S.pwOpen === r.user_id ? `<tr><td colspan="6"><form class="inline-form" data-submit="setpw" data-user="${r.user_id}" data-name="${esc(r.display_name)}">
         <label class="sr" for="pw-${r.user_id}">Neues Passwort für ${esc(r.display_name)}</label><input id="pw-${r.user_id}" type="text" name="pw" minlength="6" required placeholder="mindestens 6 Zeichen" autocomplete="off">
         <button class="primary" type="submit">Passwort setzen</button><button class="link" type="button" data-act="pwclose">Abbrechen</button></form></td></tr>` : ''}`).join('')}
@@ -1670,14 +1754,47 @@ async function viewAdmin() {
     ${log.length ? `<table class="adm log"><tbody>${log.map(l => `<tr><td>${fmtStamp.format(new Date(l.at))}</td><td>${esc(AKTION[l.action] || l.action.replace(/_/g, ' '))}</td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch keine Einträge.</p>'}</div>`);
 
   const tab = ADMIN_TABS.some(([k]) => k === S.adminTab) ? S.adminTab : (s.status === 'laufend' ? 'saison' : 'vorbereitung');
-  if (tab === 'mitglieder') add('mitglieder', await mitgliederHtml());
+  if (tab === 'mitglieder') add('mitglieder', (await antraegeHtml()) + (await mitgliederHtml()));
+  if (tab === 'rueckmeldungen') add('rueckmeldungen', await feedbackAdminHtml());
   if (tab === 'interviews') add('interviews', await interviewsAdminHtml(s, sc));
   const inhalt = parts.filter(([k]) => k === tab).map(([, h]) => h).join('')
     || (tab === 'saison' ? '<div class="box"><p class="muted" style="margin:0">Gerade läuft keine Saison. Eine neue Saison legst du unter „Vorbereitung“ an.</p></div>' : '');
   return `<div class="view-head"><h1>Verwaltung</h1><span class="muted">${esc(s.name)}, ${statusText}</span></div>${adminNav(tab, ADMIN_TABS)}<div class="admin-grid">${inhalt}</div>`;
 }
 
-const VIEWS = { zeitung: viewZeitung, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, updates: viewUpdates, club: viewClub, admin: viewAdmin };
+// ---------- Chat ----------
+// Liga-Chat erst, wenn es mehrere Ligen gibt (ab 1.5); bis dahin nur der Welt-Chat
+const darfLiga = () => false;
+async function viewChat() {
+  if (!S.chatKanal || (S.chatKanal === 'liga' && !darfLiga())) S.chatKanal = darfLiga() ? 'liga' : 'welt';
+  const ch = S.chatKanal;
+  const msgs = await api.rpc('chat_list', { p_channel: ch, p_limit: 100 }) || [];
+  return `<div class="view-head"><h1>Chat</h1></div>
+  ${darfLiga() ? `<div class="seg chat-seg" role="tablist" aria-label="Chat wählen"><button role="tab" aria-selected="${ch === 'liga'}" data-act="chatkanal" data-k="liga">Liga</button><button role="tab" aria-selected="${ch === 'welt'}" data-act="chatkanal" data-k="welt">Welt</button></div>` : ''}
+  <p class="small muted">${ch === 'liga' ? 'Für die Manager der Liga.' : 'Für alle Mitglieder der Chancenliga.'} Nachrichten verschwinden nach 30 Tagen.</p>
+  <div class="chat-box" id="chatliste" aria-live="polite">${chatListe(msgs)}</div>
+  <form class="chat-form" data-submit="chat"><label class="sr" for="chatmsg">Nachricht</label><textarea id="chatmsg" name="body" maxlength="500" rows="2" required placeholder="Nachricht schreiben …"></textarea><button class="primary" type="submit">Senden</button></form>`;
+}
+function chatListe(msgs) {
+  if (!msgs.length) return '<p class="muted" style="margin:0">Noch keine Nachrichten. Schreib die erste!</p>';
+  return msgs.slice().reverse().map(m => {
+    const c = m.club_id && S.clubById[m.club_id];
+    return `<div class="chat-msg${m.user_id === S.user.id ? ' mine' : ''}"><div class="chat-kopf">${c ? badge(c) : ''}<strong>${esc(m.author)}</strong><span class="small muted">${fmtStamp.format(new Date(m.created_at))}</span>${m.can_delete ? `<button class="link small" data-act="chatdel" data-id="${m.id}">Löschen</button>` : ''}</div><p>${esc(m.body).replace(/\n/g, '<br>')}</p></div>`;
+  }).join('');
+}
+// Neue Nachrichten alle 20 Sekunden nachladen, solange der Chat offen ist
+setInterval(async () => {
+  if (!S.user || S.view !== 'chat' || document.hidden) return;
+  const box = document.getElementById('chatliste'); if (!box) return;
+  try {
+    const msgs = await api.rpc('chat_list', { p_channel: S.chatKanal, p_limit: 100 }) || [];
+    const unten = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+    const html = chatListe(msgs);
+    if (html !== box.innerHTML) { box.innerHTML = html; if (unten) box.scrollTop = box.scrollHeight; }
+  } catch { /* nächster Versuch */ }
+}, 20000);
+
+const VIEWS = { zeitung: viewZeitung, chat: viewChat, verein: viewVerein, tabelle: viewTabelle, spieltage: viewSpieltage, historie: viewHistorie, info: viewInfo, club: viewClub, admin: viewAdmin };
 
 // ---------- Darstellung ----------
 let renderSeq = 0;
@@ -1692,6 +1809,7 @@ async function render() {
       const ff = $app.querySelector('form[data-submit=foundclub]');
       if (ff) updatePreview(ff);
       $app.querySelectorAll('[data-nickvorschau]').forEach(el => nickVorschau(el.closest('form')));
+      const cl = document.getElementById('chatliste'); if (cl) cl.scrollTop = cl.scrollHeight;
     }
   } catch (e) {
     if (seq === renderSeq) $app.innerHTML = `<div class="empty"><h2>Das hat nicht geklappt</h2><p class="error">${esc(e.message)}</p><p><button class="secondary" data-act="reload">Neu laden</button></p></div>`;
@@ -1727,12 +1845,25 @@ document.addEventListener('click', async ev => {
     const z = document.getElementById('app-installieren'); if (z) z.scrollIntoView({ block: 'start' });
     return;
   }
+  if (a === 'kl') {
+    const k = el.dataset.k, auf = S.klOpen !== k;
+    S.klOpen = auf ? k : null;
+    document.querySelectorAll('.konto-leiste [data-act=kl]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === S.klOpen)));
+    ['push', 'pw'].forEach(x => { const p = document.getElementById('kl-' + x); if (p) p.hidden = x !== S.klOpen; });
+    return;
+  }
   if (a === 'pushon' || a === 'pushoff' || a === 'pushtest') {
-    S.pushOpen = true;
+    S.klOpen = 'push';
     if (a === 'pushon') return act(el, async () => { const s = await api.pushSubscribe(); await api.rpc('push_subscribe', { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_device: geraet() }); }, 'Benachrichtigungen sind auf diesem Gerät eingeschaltet.');
     if (a === 'pushoff') return act(el, async () => { const ep = await api.pushUnsubscribe(); if (ep) await api.rpc('push_unsubscribe', { p_endpoint: ep }); }, 'Auf diesem Gerät ausgeschaltet.');
     return act(el, () => api.rpc('push_test'), 'Testnachricht ist unterwegs. Sie kommt in der Regel innerhalb einer Minute.');
   }
+  if (a === 'chatkanal') { S.chatKanal = el.dataset.k; return render(); }
+  if (a === 'chatdel') return act(el, () => api.rpc('chat_delete', { p_id: Number(el.dataset.id) }), 'Nachricht gelöscht.');
+  if (a === 'clubrequest') return act(el, () => api.rpc('request_club', { p_club: el.dataset.club }), 'Antrag gestellt. Der Administrator entscheidet darüber.');
+  if (a === 'clubwithdraw') return act(el, () => api.rpc('withdraw_club_request'), 'Antrag zurückgezogen.');
+  if (a === 'delopen') { S.delOpen = el.dataset.user; return render(); }
+  if (a === 'delclose') { S.delOpen = null; return render(); }
   if (a === 'menu') { const o = $bar.classList.toggle('open'); el.setAttribute('aria-expanded', o); return; }
   if (a === 'menuclose') { $bar.classList.remove('open'); return; }
   if (a === 'komtoggle') {
@@ -1766,7 +1897,12 @@ document.addEventListener('click', async ev => {
     history.replaceState(null, '', '#' + S.view);
     window.scrollTo(0, 0);
     $app.innerHTML = '<p class="muted">Lädt …</p>';
-    return render();
+    await render();
+    if (el.dataset.iv) {
+      const d = [...document.querySelectorAll('.harry details.iv')].find(x => x.querySelector('.iv-offen')) || document.querySelector('.harry details.iv');
+      if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+    }
+    return;
   }
   if (a === 'authmode') { S.authMode = el.dataset.mode; return renderLogin(); }
   if (a === 'logout') { await api.signOut(); S.user = null; S.profile = null; return render(); }
@@ -1819,6 +1955,18 @@ document.addEventListener('change', async ev => {
   }
   if (c === 'zmd') { S.zeitungMd = Number(el.value); return render(); }
   if (c === 'actas') { S.actClub = el.value; store.set('cl_club', el.value); return render(); }
+  if (c === 'fbdone') {
+    el.disabled = true;
+    try { await api.rpc('admin_feedback_done', { p_id: Number(el.dataset.id), p_done: el.checked }); await render(); }
+    catch (e) { el.checked = !el.checked; el.disabled = false; toast(e.message, 'err'); }
+    return;
+  }
+  if (c === 'admincc') {
+    el.disabled = true;
+    try { await api.rpc('admin_push_cc_set', { p_target: el.value || null }); toast(el.value ? 'Admin-Hinweise gehen jetzt auch an dieses Konto.' : 'Admin-Hinweise gehen nur noch an dich.'); await render(); }
+    catch (e) { el.disabled = false; toast(e.message, 'err'); }
+    return;
+  }
   if (c === 'pushpref') {
     el.disabled = true;
     try { await api.rpc('push_set', { p_kind: el.name, p_on: el.checked }); toast(el.checked ? 'Eingeschaltet.' : 'Ausgeschaltet.'); }
@@ -1938,6 +2086,19 @@ document.addEventListener('submit', async ev => {
     if (!body) { toast('Bitte einen Kommentar eingeben.', 'err'); return; }
     S.komOpen.add(f.dataset.kind + ':' + f.dataset.target);
     return act(btn, () => api.rpc('add_comment', { p_kind: f.dataset.kind, p_target: f.dataset.target, p_body: body }), 'Kommentar veröffentlicht.');
+  }
+  if (t === 'forgot') {
+    return act(btn, () => api.rpc('password_help', { p_email: String(fd.get('email')).trim() }), 'Die Ligaleitung ist informiert und meldet sich mit einem vorläufigen Passwort bei dir.');
+  }
+  if (t === 'chat') return act(btn, () => api.rpc('chat_send', { p_channel: S.chatKanal, p_body: fd.get('body') }));
+  if (t === 'feedback') { S.fbOpen = false; return act(btn, () => api.rpc('feedback_send', { p_body: fd.get('body') }), 'Danke! Deine Rückmeldung ist beim Administrator.'); }
+  if (t === 'clubdecide') {
+    const ok = ev.submitter ? ev.submitter.value === '1' : true;
+    return act(btn, async () => { await api.rpc('admin_decide_club_request', { p_id: Number(f.dataset.id), p_accept: ok, p_reason: fd.get('reason') || null }); await reloadBase(); }, ok ? 'Übernahme bestätigt.' : 'Antrag abgelehnt.');
+  }
+  if (t === 'delmember') {
+    S.delOpen = null;
+    return act(btn, async () => { await api.rpc('admin_delete_member', { p_user: f.dataset.user, p_reason: fd.get('reason') }); await reloadBase(); }, `${f.dataset.name} wurde gelöscht.`);
   }
   if (t === 'mypw') {
     const p1 = String(fd.get('pw1') || ''), p2 = String(fd.get('pw2') || '');
