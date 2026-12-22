@@ -849,6 +849,7 @@ with sync_playwright() as p:
         mgr.get_by_label('Nachricht').fill('Hallo zusammen!')
         mgr.get_by_role('button', name='Senden').click()
         expect(mgr.locator('#chatliste')).to_contain_text('Hallo zusammen!')
+        mgr.get_by_role('button', name='Mein Verein').click()
         adm.get_by_role('button', name='Chat').click()
         expect(adm.locator('#chatliste')).to_contain_text('Hallo zusammen!')
         adm.get_by_label('Nachricht').fill('Hallo Welt!')
@@ -857,8 +858,24 @@ with sync_playwright() as p:
         adm.screenshot(path=f'{OUT}/40_chat.png', full_page=True)
         step('Chat: Welt-Chat für alle (Liga-Chat erst mit mehreren Ligen)')
 
+        # Neue Nachricht: roter Punkt am Reiter Chat, verschwindet nach dem Lesen; eigene Nachrichten zählen nicht
+        expect(adm.locator('#bar nav [data-view=chat]')).not_to_have_class(re.compile(r'\bneu\b'))
+        mgr.reload()
+        mgr.locator('#bar nav').get_by_role('button', name='Zeitung').wait_for()
+        expect(mgr.locator('#bar nav [data-view=chat]')).to_have_class(re.compile(r'\bneu\b'))
+        mgr.screenshot(path=f'{OUT}/40a_chat_punkt.png')
+        mgr.locator('#bar nav').get_by_role('button', name='Chat').click()
+        expect(mgr.locator('#chatliste')).to_contain_text('Hallo Welt!')
+        expect(mgr.locator('#bar nav [data-view=chat]')).not_to_have_class(re.compile(r'\bneu\b'))
+        mgr.reload()
+        mgr.locator('#bar nav').get_by_role('button', name='Zeitung').wait_for()
+        mgr.wait_for_timeout(800)
+        expect(mgr.locator('#bar nav [data-view=chat]')).not_to_have_class(re.compile(r'\bneu\b'))
+        step('Chat: roter Punkt bei neuen Nachrichten, weg nach dem Lesen')
+
         mgr.get_by_role('button', name='Mein Verein').click()
-        mgr.locator('.pw-box summary', has_text='Rückmeldung').click()
+        mgr.locator('.konto-leiste').get_by_role('button', name=re.compile('Rückmeldung')).click()
+        expect(mgr.locator('.pw-box summary', has_text='Rückmeldung')).to_have_count(0)
         mgr.get_by_label('Was fällt dir auf').fill('Bitte eine Statistik-Seite!')
         mgr.get_by_role('button', name='Abschicken').click()
         toast(mgr, 'Danke!')
@@ -1242,7 +1259,7 @@ with sync_playwright() as p:
         expect(mp.locator('.version b')).to_have_text('0.9.7')
     else:
         expect(mp.locator('#bar nav').get_by_role('button', name='Updates')).to_have_count(0)
-        expect(mp.locator('.brand .ver')).to_have_text(os.environ['EXPECT_VERSION'])
+        expect(mp.locator('.brand .ver')).to_have_text(os.environ.get('EXPECT_VERSION_TEXT', os.environ['EXPECT_VERSION']))
     mp.screenshot(path=f'{OUT}/37_mobil_updates.png', full_page=True)
     step(f'Handy: ☰-Menü mit allen Bereichen, Spieltage einzeilig (Zeilenhöhe {max(hs)} px), Version sichtbar')
 
