@@ -1,0 +1,112 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f6f8f5}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas><script>
+const W=1280,H=720,c=document.getElementById('c'),x=c.getContext('2d');
+const C={rasen:'#1f5b3a',dk:'#15432a',kreide:'#f6f8f5',tinte:'#17221d',grau:'#5b6a62',linie:'#d2dcd5',gelb:'#f2c230',rot:'#b8322a',weiss:'#fff'};
+const F=(w,s)=>`${w} ${s}px "Fira Sans"`;
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const ap=(t,s,d=.5)=>ease((t-s)/d);           // 0→1 ab Sekunde s
+const out=(t,dur)=>1-ap(t,dur-.45,.45);        // Ausblenden am Szenenende
+function txt(s,X,Y,f,col,al='left',a=1){x.globalAlpha=a;x.font=f;x.fillStyle=col;x.textAlign=al;x.textBaseline='alphabetic';x.fillText(s,X,Y);x.globalAlpha=1}
+function rr(X,Y,w,h,r,fill,stroke,a=1,lw=2){x.globalAlpha=a;x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.lineWidth=lw;x.strokeStyle=stroke;x.stroke()}x.globalAlpha=1}
+function wrap(s,X,Y,maxW,lh,f,col,a=1){x.font=f;const w=s.split(' ');let l='',y=Y;for(const k of w){const t=l?l+' '+k:k;if(x.measureText(t).width>maxW&&l){txt(l,X,y,f,col,'left',a);l=k;y+=lh}else l=t}if(l)txt(l,X,y,f,col,'left',a);return y}
+function kopf(titel,t,dur,nr){ // grüne Leiste + Szenentitel
+  x.fillStyle=C.rasen;x.fillRect(0,0,W,64);
+  txt('Chancenliga',48,42,F(700,26),C.weiss);txt('Der Pokal',210,42,F(400,22),'#cfe3d6');
+  if(nr){for(let i=1;i<=6;i++){rr(W-48-(7-i)*26,26,16,16,8,i<=nr?C.gelb:'rgba(255,255,255,.25)')}}
+  const a=ap(t,.1,.5)*out(t,dur);
+  txt(titel,96,150-12*(1-a),F(800,54),C.tinte,'left',a);
+  x.globalAlpha=a;x.fillStyle=C.gelb;x.fillRect(96,166,90*a,6);x.globalAlpha=1;
+}
+const SC=[];
+// 1 Titel
+SC.push({d:4.5,f(t,d){x.fillStyle=C.rasen;x.fillRect(0,0,W,H);
+  const a=ap(t,.2,.7)*out(t,d);
+  // Pokal-Silhouette aus einfachen Formen
+  x.globalAlpha=a;x.fillStyle=C.gelb;const cx=W/2,cy=250-20*(1-a);
+  x.beginPath();x.moveTo(cx-70,cy-70);x.lineTo(cx+70,cy-70);x.quadraticCurveTo(cx+70,cy+40,cx,cy+50);x.quadraticCurveTo(cx-70,cy+40,cx-70,cy-70);x.fill();
+  x.fillRect(cx-10,cy+48,20,36);x.fillRect(cx-46,cy+82,92,16);
+  x.lineWidth=10;x.strokeStyle=C.gelb;x.beginPath();x.arc(cx-74,cy-30,28,Math.PI*.5,Math.PI*1.5);x.stroke();x.beginPath();x.arc(cx+74,cy-30,28,-Math.PI*.5,Math.PI*.5);x.stroke();x.globalAlpha=1;
+  txt('Der Pokal',cx,430,F(800,84),C.weiss,'center',ap(t,.5,.6)*out(t,d));
+  txt('So funktioniert er in der Chancenliga',cx,485,F(400,30),'#cfe3d6','center',ap(t,.9,.6)*out(t,d));}});
+// 2 K.-o.
+SC.push({d:10,f(t,d){kopf('Ein K.-o.-Turnier',t,d,1);const o=out(t,d);
+  wrap('Jedes Ligasystem hat einen Pokal, alle Vereine spielen mit. Wer verliert, ist raus. Jede Runde wird neu ausgelost.',96,232,1000,38,F(400,28),C.grau,ap(t,.5)*o);
+  const N=['Fohlen','Knappen','Borussen','Geißböcke','Adler','Löwen','Wölfe','Störche'],win=[0,3,4,6],sf=[0,4],fin=0;
+  for(let i=0;i<8;i++){const a=ap(t,1.2+i*.08,.4)*o,lost=!win.includes(i)&&t>4.2,y=330+i*44;
+    rr(96,y,190,34,6,lost?'#e8ece9':C.weiss,C.linie,a*(lost?.6:1));txt(N[i],112,y+24,F(500,20),lost?'#9aa69f':C.tinte,'left',a);
+    if(lost&&t>4.2){x.globalAlpha=ap(t,4.2,.4)*o;x.strokeStyle=C.rot;x.lineWidth=2;x.beginPath();x.moveTo(108,y+18);x.lineTo(108+x.measureText(N[i]).width+8,y+18);x.stroke();x.globalAlpha=1}}
+  txt('Viertelfinale',96,316,F(600,18),C.grau,'left',ap(t,1)*o);
+  win.forEach((k,i)=>{const a=ap(t,3.6+i*.12,.4)*o,y=352+i*88;rr(360,y,190,34,6,C.weiss,C.rasen,a);txt(N[k],376,y+24,F(500,20),C.tinte,'left',a)});
+  txt('Halbfinale',360,316,F(600,18),C.grau,'left',ap(t,3.4)*o);
+  sf.forEach((k,i)=>{const a=ap(t,5.4+i*.15,.4)*o,y=396+i*176;rr(624,y,190,34,6,C.weiss,C.rasen,a);txt(N[k],640,y+24,F(500,20),C.tinte,'left',a)});
+  txt('Finale',624,316,F(600,18),C.grau,'left',ap(t,5.2)*o);
+  const a=ap(t,7,.5)*o;rr(888,474,230,46,8,C.gelb,null,a);txt('Pokalsieger: '+N[fin],903,505,F(700,22),C.tinte,'left',a);
+  wrap('Das Finale folgt nach dem letzten Ligaspieltag.',888,560,300,28,F(400,20),C.grau,ap(t,7.6)*o);}});
+// 3 Budget
+SC.push({d:10,f(t,d){kopf('Ein eigenes Budget',t,d,2);const o=out(t,d);
+  wrap('Der Pokal hat eigene Chancen, getrennt von der Liga: 3 pro Runde, plus 1.',96,232,1000,38,F(400,28),C.grau,ap(t,.5)*o);
+  txt('Beispiel mit 8 Vereinen: 3 Runden',96,318,F(600,22),C.tinte,'left',ap(t,1.2)*o);
+  const lab=['Viertelfinale','Halbfinale','Finale','plus 1'];
+  for(let g=0;g<4;g++){const n=g<3?3:1;txt(lab[g],96+g*260,372,F(500,18),C.grau,'left',ap(t,1.6+g*.6)*o);
+    for(let k=0;k<n;k++){const a=ap(t,1.8+g*.6+k*.12,.35)*o,X=96+g*260+k*62,Y=392;x.globalAlpha=a;x.fillStyle=g<3?C.rasen:C.gelb;x.beginPath();x.arc(X+24,Y+24-8*(1-a),24,0,7);x.fill();x.globalAlpha=1;
+      txt('1',X+24,Y+32,F(700,22),g<3?C.weiss:C.tinte,'center',a)}}
+  const a=ap(t,4.6,.6)*o;rr(96,480,420,84,10,C.weiss,C.linie,a);txt('= 10 Pokal-Chancen',120,534,F(800,38),C.rasen,'left',a);
+  wrap('Wie du sie verteilst, entscheidest du. Am Saisonende verfallen übrige Pokal-Chancen.',560,512,620,32,F(400,24),C.grau,ap(t,5.4)*o);
+  txt('Kostet keine Liga-Chancen.',560,600,F(700,24),C.tinte,'left',ap(t,6.4)*o);}});
+// 4 Spiel und Bonus
+SC.push({d:11,f(t,d){kopf('Tore sind eingesetzte Chancen',t,d,3);const o=out(t,d);
+  wrap('Wie in der Liga: Jede eingesetzte Chance ist ein Tor. Deine Abgabe bleibt bis zur Auswertung geheim.',96,232,1000,38,F(400,28),C.grau,ap(t,.5)*o);
+  const a=ap(t,1.2)*o;rr(96,300,520,150,12,C.weiss,C.linie,a);
+  txt('Fohlen',130,350,F(700,28),C.tinte,'left',a);txt('Knappen',130,410,F(700,28),C.tinte,'left',a);
+  txt('setzt',330,350,F(400,22),C.grau,'left',a);txt('setzt',330,410,F(400,22),C.grau,'left',a);
+  const h=Math.round(4*ap(t,1.8,1.2)),g=Math.round(2*ap(t,1.8,1.2));
+  txt(String(h),420,352,F(800,34),C.rasen,'left',a);txt(String(g),420,412,F(800,34),C.rasen,'left',a);
+  txt('Chancen',450,350,F(400,22),C.grau,'left',a);txt('Chancen',450,410,F(400,22),C.grau,'left',a);
+  const r=ap(t,3.6,.5)*o;rr(660,300,240,150,12,C.rasen,null,r);txt('4:2',780,395,F(800,72),C.weiss,'center',r);
+  const b=ap(t,5.2,.5)*o;rr(96,486,804,112,12,'#fff6d6',C.gelb,b);
+  txt('Bonus-Chance',124,526,F(800,26),C.tinte,'left',b);
+  wrap('Wer in den 90 Minuten gewinnt, bekommt 1 Chance zurück ins Pokal-Budget.',124,560,740,30,F(400,22),C.tinte,b);
+  const k=ap(t,6.2,.7)*o;x.globalAlpha=k;x.fillStyle=C.gelb;x.beginPath();x.arc(980,534-30*(1-k),34,0,7);x.fill();x.globalAlpha=1;txt('+1',980,546-30*(1-k),F(800,30),C.tinte,'center',k);}});
+// 5 Elfmeter
+SC.push({d:15,f(t,d){kopf('Unentschieden? Elfmeterschießen',t,d,4);const o=out(t,d);
+  wrap('Keine Verlängerung. Vorab legst du 10 Schüsse und 10 Torwart-Sprünge fest: links, Mitte oder rechts.',96,232,1080,38,F(400,28),C.grau,ap(t,.5)*o);
+  txt('Springt der Torwart in die Ecke des Schusses, ist der Ball gehalten. Sonst ist er drin.',96,318,F(600,22),C.tinte,'left',ap(t,1.2)*o);
+  const S=[['L','R'],['M','M'],['R','L'],['L','L'],['R','M']], T=[['R','L'],['L','R'],['M','M'],['L','L'],['R','R']];
+  const L={L:'links',M:'Mitte',R:'rechts'};
+  txt('Fohlen schießt',96,362,F(600,20),C.grau,'left',ap(t,1.8)*o);txt('Knappen schießt',660,362,F(600,20),C.grau,'left',ap(t,1.8)*o);
+  let sa=0,sb=0;
+  for(let i=0;i<5;i++){const st=2.4+i*1.5,a=ap(t,st,.4)*o,y=376+i*48;
+    const [s1,d1]=S[i],[s2,d2]=T[i],in1=s1!==d1,in2=s2!==d2,r=t>st+.7;
+    if(r){sa+=in1;sb+=in2}
+    [[96,s1,d1,in1],[660,s2,d2,in2]].forEach(([X,s,dv,inn])=>{rr(X,y,500,40,6,C.weiss,C.linie,a);
+      txt(`${i+1}.  Schuss ${L[s]}`,X+14,y+27,F(500,20),C.tinte,'left',a);txt(`Torwart ${L[dv]}`,X+220,y+27,F(400,20),C.grau,'left',a);
+      const q=ap(t,st+.7,.3)*o;rr(X+396,y+6,92,28,14,inn?C.rasen:C.rot,null,q);txt(inn?'Tor':'gehalten',X+442,y+26,F(700,17),C.weiss,'center',q)});}
+  const e=ap(t,10.4,.5)*o;rr(96,628,1064,56,10,C.tinte,null,e);
+  txt(`Elfmeterschießen ${sa}:${sb}`,124,665,F(800,26),C.weiss,'left',e);txt(sa>sb?'Fohlen sind weiter. Ab dem 6. Schuss gilt Sudden Death.':'Ab dem 6. Schuss gilt Sudden Death.',460,664,F(400,22),'#cfd8d2','left',e);}});
+// 6 Schätzfrage
+SC.push({d:10,f(t,d){kopf('Immer noch gleich? Die Schätzfrage',t,d,5);const o=out(t,d);
+  wrap('Du gibst eine Zahl zwischen 1,00 und 50,00 ab. Wer näher an der Zufallszahl des Servers liegt, ist weiter.',96,232,1080,38,F(400,28),C.grau,ap(t,.5)*o);
+  const X0=96,X1=1160,Y=420,px=v=>X0+(v-1)/49*(X1-X0);
+  x.globalAlpha=ap(t,1.4)*o;x.fillStyle=C.linie;x.fillRect(X0,Y-3,X1-X0,6);x.globalAlpha=1;
+  txt('1,00',X0,Y+40,F(400,18),C.grau,'left',ap(t,1.4)*o);txt('50,00',X1,Y+40,F(400,18),C.grau,'right',ap(t,1.4)*o);
+  const m=(v,lab,col,st,up)=>{const a=ap(t,st,.4)*o,X=px(v);x.globalAlpha=a;x.fillStyle=col;x.beginPath();x.arc(X,Y,12,0,7);x.fill();x.globalAlpha=1;txt(lab,X,up?Y-28:Y+46,F(600,20),col,'center',a)};
+  m(20,'Fohlen: 20,00',C.rasen,2.2,true);m(30,'Knappen: 30,00',C.grau,2.8,true);
+  const z=ap(t,4,.8);m(1+22.45*z,'',C.gelb,4,false);
+  if(t>4.9)txt('Zufallszahl: 23,45',px(23.45),Y+46,F(800,22),C.tinte,'center',ap(t,4.9)*o);
+  const a=ap(t,6,.5)*o;rr(96,520,560,60,10,C.rasen,null,a);txt('Fohlen liegen näher und sind weiter.',120,558,F(700,24),C.weiss,'left',a);
+  txt('Ganz selten gleich? Dann zählen übrige Pokal-Chancen, frühere Abgabe, weniger verpasste Abgaben, zuletzt das Los.',96,636,F(400,19),C.grau,'left',ap(t,7)*o);}});
+// 7 Freilos und Vergessen
+SC.push({d:10,f(t,d){kopf('Gut zu wissen',t,d,6);const o=out(t,d);
+  const card=(X,st,titel,body)=>{const a=ap(t,st,.5)*o;rr(X,220-16*(1-a),520,300,14,C.weiss,C.linie,a);txt(titel,X+32,286-16*(1-a),F(800,32),C.tinte,'left',a);wrap(body,X+32,336-16*(1-a),456,34,F(400,24),C.grau,a)};
+  card(96,.6,'Freilos','Geht die Vereinszahl nicht auf, gibt es eine Vorrunde. Wer ein Freilos zieht, entscheidet das Los. Freilos-Vereine starten mit 3 Chancen weniger.');
+  card(664,2.4,'Vergessen','Wer nichts einträgt, setzt 0 Chancen, verschießt alle Elfmeter, sein Torwart hält keinen, und die Schätzfrage ist verloren.');
+  const a=ap(t,5,.5)*o;rr(96,560,1088,64,10,'#fdecea',C.rot,a);txt('Gegen einen Gegner, der abgegeben hat, kommt man so nicht weiter.',124,600,F(700,24),C.rot,'left',a);}});
+// 8 Ende
+SC.push({d:5,f(t,d){x.fillStyle=C.rasen;x.fillRect(0,0,W,H);const a=ap(t,.2,.6)*out(t,d,.6);
+  txt('Abgabe im Reiter „Pokal“',W/2,330,F(800,58),C.weiss,'center',a);
+  txt('Chancen, Elfmeter und Schätzzahl. Viel Glück!',W/2,390,F(400,28),'#cfe3d6','center',ap(t,.7,.6)*out(t,d));
+  x.globalAlpha=a;x.fillStyle=C.gelb;x.fillRect(W/2-45,420,90,6);x.globalAlpha=1;}});
+window.SCENES=SC.map(s=>s.d);
+window.draw=(i,t)=>{x.clearRect(0,0,W,H);x.fillStyle=C.kreide;x.fillRect(0,0,W,H);SC[i].f(t,SC[i].d);return c.toDataURL('image/jpeg',.92)};
+</script></body></html>
