@@ -140,3 +140,4 @@ Nicht im selben Schritt wie 1.5 umbauen, damit Fehler eindeutig zuzuordnen sind.
 
 - **Release 1.0 live (22.12.2026, morgens):** Sicherung aller Tabellen im abgeschotteten Bereich `sicherung_20261222` der Live-Datenbank (nach 1.5 löschen, mit Andis OK), Migration 19 live, Seite 1.0 live, Regelwerk Version 2.1. Andi hat auf dem Handy getestet: alles in Ordnung; Admin-Hinweise ans Spielkonto testet er später.
 - **1.0.1 live (22.12.2026):** Migration 19b (Prognosen der Trainer): knapp = 1–2 Tore, Verben passend zur Prognose, beide Zitate eines Spiels in einem Absatz mit gemeinsamem Urteil, kein Punkt im Zitat vor einem Komma. Tests 51, 795 SQL-Tests grün. Hinweis: Die Testdatei 51 läuft direkt nach 19b (Testlauf-Schlüssel „19b“).
+- **1.0.2 live (22.12.2026):** Rückmeldung als vierter Knopf in der Knopfleiste, roter Punkt bei neuen Chat-Nachrichten (zuletzt gelesen je Gerät). Auch in vorbereitet/1.5 und 2.0.
