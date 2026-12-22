@@ -148,8 +148,8 @@ details summary { cursor: pointer; color: var(--rasen); font-size: .9rem; }
 .tag.u { background: var(--gelb); color: var(--tinte); }
 .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rot); margin-right: .3rem; vertical-align: .05rem; }
 .dot.ja { background: var(--rasen); }
-.tab.neu, .burger.neu, .chat-seg button.neu { position: relative; }
-.tab.neu::after, .burger.neu::after, .chat-seg button.neu::after { content: ''; position: absolute; top: .2rem; right: .15rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--rot); box-shadow: 0 0 0 2px var(--weiss); }
+.tab.neu, .burger.neu, .chat-seg button.neu, .subnav button.neu { position: relative; }
+.tab.neu::after, .burger.neu::after, .chat-seg button.neu::after, .subnav button.neu::after { content: ''; position: absolute; top: .2rem; right: .15rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--rot); box-shadow: 0 0 0 2px var(--weiss); }
 
 /* Stecktabelle */
 .steckbrett { background: var(--rasen); border-radius: 8px; padding: .6rem; box-shadow: inset 0 0 0 4px var(--rasen-dk); overflow-x: auto; }
@@ -1457,7 +1457,7 @@ function viewInfo() {
 }
 
 // ---------- Version (klein in der Leiste) ----------
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 
 // ---------- Verwaltung ----------
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1474,7 +1474,7 @@ const AKTION = {
   inaktiv: 'Verein inaktiv', wiedereinstieg_beantragt: 'Wiedereinstieg beantragt', wiedereinstieg_bestaetigt: 'Wiedereinstieg bestätigt',
 };
 const ADMIN_TABS = [['saison', 'Laufende Saison'], ['vorbereitung', 'Vorbereitung'], ['vereine', 'Vereine'], ['mitglieder', 'Mitglieder'], ['zeitung', 'Zeitung'], ['interviews', 'Interviews'], ['rueckmeldungen', 'Rückmeldungen'], ['protokoll', 'Protokoll']];
-const adminNav = (tab, tabs) => `<nav class="subnav" aria-label="Bereiche der Verwaltung">${tabs.map(([k, l]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-act="admintab" data-tab="${k}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
+const adminNav = (tab, tabs) => `<nav class="subnav" aria-label="Bereiche der Verwaltung">${tabs.map(([k, l]) => `<button type="button" class="${k === tab ? 'on' : ''}${S.adminOffen[k] ? ' neu' : ''}" data-act="admintab" data-tab="${k}"${k === tab ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
 const IV_ANLASS = { erzrivale: 'Vor dem Spiel: Erzrivale', spitzenspiel: 'Vor dem Spiel: Spitzenspiel', derby: 'Vor dem Spiel: Derby', keller: 'Vor dem Spiel: Kellerduell',
   sieg_hoch: 'Nach dem Spiel: hoher Sieg', niederlage_hoch: 'Nach dem Spiel: hohe Niederlage', torreich: 'Nach dem Spiel: torreich',
   siegesserie: 'Siegesserie', niederlagenserie: 'Niederlagenserie', neuling: 'Neuling (ab Saison 2)', fazit: 'Saisonfazit (Mindestzahl)', meistertipp: 'Meistertipp zum Saisonstart (ab Saison 2)', admin: 'Von dir angesetzt' };
@@ -1572,6 +1572,7 @@ async function mitgliederHtml() {
     </tbody></table></div>`;
 }
 async function viewAdmin() {
+  await adminPruefen();
   if (!S.profile.is_admin) return empty('Kein Zugriff', 'Dieser Bereich ist für den Administrator.');
   const s = S.season;
   const neueSaison = `<div class="box"><h2>Neue Saison</h2><p>Lege eine Saison an, nimm die Vereine auf, erstelle den Spielplan und starte sie.</p>
@@ -1799,6 +1800,7 @@ function chatGelesen(ch, msgs) {
 }
 async function chatPruefen() {
   if (!S.user || !S.profile) return;
+  adminPruefen();
   for (const ch of chatKanaele()) {
     if (S.view === 'chat' && S.chatKanal === ch) { S.chatNeu[ch] = false; continue; }
     try {
@@ -1808,10 +1810,21 @@ async function chatPruefen() {
   }
   chatPunkte();
 }
+// Offene Punkte in der Verwaltung (nur Haupt-Admin): unerledigte Rückmeldungen, offene Vereinsanträge
+S.adminOffen = {};
+async function adminPruefen() {
+  if (!S.user || !S.profile || !S.profile.is_admin) { S.adminOffen = {}; return; }
+  try {
+    const [fb, an] = await Promise.all([api.rpc('admin_feedback'), api.rpc('admin_club_requests')]);
+    S.adminOffen = { rueckmeldungen: (fb || []).filter(f => !f.done_at).length, mitglieder: (an || []).length };
+  } catch { /* nächster Versuch */ }
+  chatPunkte();
+}
 function chatPunkte() {
-  const neu = Object.values(S.chatNeu).some(Boolean);
+  const neu = Object.values(S.chatNeu).some(Boolean), adm = Object.values(S.adminOffen).some(Boolean);
   const t = document.querySelector('#bar nav [data-view=chat]'); if (t) t.classList.toggle('neu', neu);
-  const b = document.querySelector('#bar .burger'); if (b) b.classList.toggle('neu', neu);
+  const a = document.querySelector('#bar nav [data-view=admin]'); if (a) a.classList.toggle('neu', adm);
+  const b = document.querySelector('#bar .burger'); if (b) b.classList.toggle('neu', neu || adm);
   document.querySelectorAll('.chat-seg [data-k]').forEach(x => x.classList.toggle('neu', !!S.chatNeu[x.dataset.k]));
 }
 setInterval(() => { if (S.user && !document.hidden) chatPruefen(); }, 120000);
