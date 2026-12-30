@@ -63,7 +63,7 @@ export async function vapidAuth(endpoint, subject, publicKey, privateKey, now = 
 }
 
 // Eine Nachricht an ein Abo schicken; liefert den HTTP-Status (0 bei Netzwerkfehler)
-export async function sendPush(sub, payload, vapid, fetchFn = fetch) {
+export async function sendPush(sub, payload, vapid, fetchFn = fetch, urgency = 'normal') {
   try {
     const body = await encrypt(JSON.stringify(payload), sub.p256dh, sub.auth);
     const res = await fetchFn(sub.endpoint, {
@@ -73,7 +73,7 @@ export async function sendPush(sub, payload, vapid, fetchFn = fetch) {
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
         TTL: '86400',
-        Urgency: 'normal',
+        Urgency: urgency,
       },
       body,
     });

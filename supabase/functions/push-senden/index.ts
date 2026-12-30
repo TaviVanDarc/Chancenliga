@@ -25,7 +25,11 @@ Deno.serve(async (req) => {
   const results: Array<{ id: number; status: number }> = [];
   for (let i = 0; i < messages.length; i += 10) {
     const chunk = messages.slice(i, i + 10);
-    const st = await Promise.all(chunk.map(m => sendPush(m, m.payload, vapid)));
+    // Abgabe-Erinnerungen sofort zustellen (Handys halten „normal“ im Stromsparmodus zurück), alles andere normal
+    const st = await Promise.all(chunk.map(m => {
+      const tag = String((m.payload as { tag?: string })?.tag ?? '');
+      return sendPush(m, m.payload, vapid, fetch, tag.startsWith('erinnerung') ? 'high' : 'normal');
+    }));
     chunk.forEach((m, j) => results.push({ id: m.id, status: st[j] }));
   }
   return new Response(JSON.stringify({ results }), { headers: { 'content-type': 'application/json' } });
