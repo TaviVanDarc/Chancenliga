@@ -83,7 +83,7 @@ select '{
     "b": ["Grippewelle: Keine der beiden Mannschaften bekam eine komplette Elf auf den Platz. Entschieden hat Losfee Hilde Hirsch. Sie zog {W}, für {L} ist die Champions League vorbei."]},
   "finale": {"w": 100,
     "h": ["{W} gewinnt die Champions League!", "Der Henkelpott geht an {W}", "Krönung in Europa: {W} holt die Champions League"],
-    "b": ["Das Finale ist entschieden: {W} schlägt {L} mit {E} und gewinnt die Champions League. Als Lohn gibt es 3 Bonus-Chancen für die nächste Saison, {L} bekommt 1.",
+    "b": ["Das Finale ist entschieden: {W} schlägt {L} mit {E} und gewinnt die Champions League.{LOHN}",
           "Der größte Abend der Saison gehört {W}: Mit {E} gegen {L} {W:holt|holen} {Wn} die Champions League. Die Fans feiern bis in den Morgen."]},
   "finale_elfmeter": {"w": 100,
     "h": ["Elfmeterdrama im Finale: {W} gewinnt die Champions League!", "Vom Punkt zum Henkelpott: {W} triumphiert"],
@@ -101,11 +101,11 @@ returns jsonb language sql immutable as $$
 select '{
   "sieg": {"w": 95,
     "h": ["{W} holt den Supercup", "Supercup: {W} schlägt {L}", "Erster Titel der Saison für {W}"],
-    "b": ["Der erste Titel der Saison geht an {W}: {E} gegen {L}. Die Tore fielen {TW}, für {L} traf es {TL}.",
-          "{W} gewinnt den Supercup mit {E} gegen {L}. {W} traf {TW}, {L} {TL}."]},
+    "b": ["Der erste Titel der Saison geht an {W}: {E} gegen {L}. Die Tore fielen {TW}. {LT}",
+          "{W} gewinnt den Supercup mit {E} gegen {L}. {W} traf {TW}. {LT}"]},
   "klar": {"w": 95,
     "h": ["Supercup-Gala: {W} fegt {L} weg", "{W} deklassiert {L} im Supercup"],
-    "b": ["Eine einseitige Angelegenheit: {W} schlägt {L} mit {E}. Die Tore fielen {TW}. {L} traf {TL}."]},
+    "b": ["Eine einseitige Angelegenheit: {W} schlägt {L} mit {E}. Die Tore fielen {TW}. {LT}"]},
   "versaeumt": {"w": 92,
     "h": ["Supercup kampflos an {W}", "{L} erscheint nicht: Supercup für {W}"],
     "b": ["{L} hat keine Aufstellung abgegeben. Der Supercup geht mit 2:0 am grünen Tisch an {W}."]},
@@ -181,6 +181,11 @@ begin
               'S', coalesce(gw || ':' || gl, ''),
               'P', case when t.pen_a is null then '' when v_w = t.club_a then t.pen_a || ':' || t.pen_b else t.pen_b || ':' || t.pen_a end,
               'R', m.round_name,
+              'LOHN', case when (select international from public.clubs where id = v_w) then
+                        case when (select international from public.clubs where id = v_l) then ''
+                             else ' Für Platz zwei bekommt ' || (public._club_vars('L', v_l) ->> 'L') || ' 1 Bonus-Chance für die nächste Saison.' end
+                      when (select international from public.clubs where id = v_l) then ' Als Lohn gibt es 3 Bonus-Chancen für die nächste Saison.'
+                      else ' Als Lohn gibt es 3 Bonus-Chancen für die nächste Saison, ' || (public._club_vars('L', v_l) ->> 'L') || ' bekommt 1.' end,
               'Z', public._fmt_guess(t.guess_target), 'GW', public._fmt_guess(v_gw), 'GL', public._fmt_guess(v_gl),
               'X', case t.decided_by when 'schaetzfrage' then 'die Schätzfrage' when 'restchancen' then 'der Blick auf die übrigen Chancen'
                                      when 'abgabezeit' then 'die frühere Abgabe' when 'aktivitaet' then 'die Zahl der verpassten Abgaben'
@@ -213,6 +218,8 @@ begin
               'ER', s.home_goals || ':' || s.away_goals,
               'P', case when s.pen_home is null then '' when sw = 'heim' then s.pen_home || ':' || s.pen_away else s.pen_away || ':' || s.pen_home end,
               'TW', public._supercup_goal_text(s.play_log, sw), 'TL', public._supercup_goal_text(s.play_log, sl),
+              'LT', case when public._supercup_goal_text(s.play_log, sl) = 'gar nicht' then (public._club_vars('L', v_l) ->> 'L') || ' blieb ohne Tor.'
+                         else (public._club_vars('L', v_l) ->> 'L') || ' traf ' || public._supercup_goal_text(s.play_log, sl) || '.' end,
               'SY', s.system_name,
               'X', case s.decided_by when 'schaetzfrage' then 'die Schätzfrage' when 'abgabezeit' then 'die frühere Abgabe'
                                      when 'aktivitaet' then 'die Zahl der verpassten Abgaben' else 'Losfee Hilde Hirsch' end);
